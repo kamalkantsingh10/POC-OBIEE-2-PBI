@@ -1,7 +1,7 @@
 @echo off
 rem The only build path on Windows (Architecture AD-15). Keep in step with build.sh.
 rem
-rem   build.cmd                      compile, build build\obi2pbi.jar, run every test
+rem   build.cmd                      compile, build build\obi2pbi.jar and build\table-lineage.jar, run every test
 rem   build.cmd test [filter]        the same, running only tests whose name contains the filter
 rem   build.cmd compare ^<estate^> [table ...] [--kb ^<folder^>] [--source ^<estate folder^>] [--where column=v1,v2]
 rem                                  [--where-not column=value] [--show-explained n]
@@ -16,6 +16,8 @@ cd /d "%~dp0"
 set MAIN_OUT=build\classes\main
 set TEST_OUT=build\classes\test
 set JAR=build\obi2pbi.jar
+set LINEAGE_OUT=build\classes\table-lineage
+set LINEAGE_JAR=build\table-lineage.jar
 
 set ACTION=%1
 if "%ACTION%"=="" set ACTION=build
@@ -31,8 +33,10 @@ exit /b 2
 :compile
 if exist build\classes rmdir /s /q build\classes
 if exist %JAR% del %JAR%
+if exist %LINEAGE_JAR% del %LINEAGE_JAR%
 mkdir %MAIN_OUT%
 mkdir %TEST_OUT%
+mkdir %LINEAGE_OUT%
 rem javac reads backslashes in an argument file as escapes, so the paths are written with forward slashes.
 if exist build\main-sources.txt del build\main-sources.txt
 if exist build\test-sources.txt del build\test-sources.txt
@@ -46,13 +50,16 @@ for /r src\test\java %%f in (*.java) do (
 )
 javac --release 11 -encoding UTF-8 -Xlint:all -Werror -d %MAIN_OUT% @build\main-sources.txt || exit /b 1
 jar --create --file %JAR% --main-class obi2pbi.cli.Main -C %MAIN_OUT% . || exit /b 1
+rem The table-lineage handout is a jar of its own: javac compiles its entry point and only the classes it uses.
+javac --release 11 -encoding UTF-8 -Xlint:all -Werror -sourcepath src/main/java -d %LINEAGE_OUT% src/main/java/obi2pbi/cli/TableLineageMain.java || exit /b 1
+jar --create --file %LINEAGE_JAR% --main-class obi2pbi.cli.TableLineageMain -C %LINEAGE_OUT% . || exit /b 1
 javac --release 11 -encoding UTF-8 -Xlint:all -Werror -cp %MAIN_OUT% -d %TEST_OUT% @build\test-sources.txt || exit /b 1
 exit /b 0
 
 :build
 call :compile || exit /b 1
 java -cp "%MAIN_OUT%;%TEST_OUT%" obi2pbi.TestRunner || exit /b 1
-echo built %JAR%
+echo built %JAR% and %LINEAGE_JAR%
 exit /b 0
 
 :test

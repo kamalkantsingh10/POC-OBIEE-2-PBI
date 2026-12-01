@@ -32,7 +32,7 @@ You need a JDK, version 11 or later. Nothing is downloaded.
 build.cmd             # Windows
 ```
 
-This compiles with `javac --release 11`, builds `build/obi2pbi.jar`, and runs every test with the project's own test runner. Each test is printed as `PASS`, `FAIL` or `SKIP`; the build fails if any test fails.
+This compiles with `javac --release 11`, builds `build/obi2pbi.jar` and `build/table-lineage.jar`, and runs every test with the project's own test runner. Each test is printed as `PASS`, `FAIL` or `SKIP`; the build fails if any test fails.
 
 | Command | Does |
 |---|---|
@@ -277,6 +277,18 @@ Things to know:
 - The column `rpd_id` holds the estate name. It keeps its name from the first Knowledge Base.
 - The files are plain CSV: UTF-8, every field quoted, line feeds, rows sorted. Text is exactly as the source wrote it. **Do not open a table in a spreadsheet and save it:** a spreadsheet can alter values that start with `=`, `-`, `+` or `@`, or that look like numbers.
 - The same input always gives the same bytes, apart from the time stamp in `manifest.csv`.
+
+## The table-lineage sheet, a jar of its own
+
+A handout for people planning the migration: one flat CSV with one row per chain from a presentation table to the database, for one or more Knowledge Bases. It is its own small jar (`build/table-lineage.jar`, about 20 KB, Java 11 or later), so it can be handed over without the rest.
+
+```
+java -jar build/table-lineage.jar kb/bi-analytics-2013 kb/sampleapp --out table-lineage.csv
+```
+
+Columns: `rpd_id`, `subject_area`, `presentation_table`, `logical_table`, `logical_table_source`, `physical_table_alias` (when the mapped table is an alias), `physical_table_original` (the table it stands for; names are `<container>.<name>`), `intermediate_view` (when that table is an opaque view defined by SQL in the repository), `final_table` (the view's SQL verbatim, otherwise the table's name in the database), and `comment`, always empty, for the reader. A presentation table with no lineage still gets a row; an empty cell means not recorded. Rows are sorted, so a re-run is identical. It prints the number of rows, aliases, opaque views and rows with no physical table, and warns when some values would be altered by a spreadsheet (a leading `=`, `+`, `-` or `@`, or numbers such as `00123`): import the file as text to keep them. Exit 0 on success; 2 for wrong usage or a folder that is not a usable Knowledge Base, nothing written.
+
+On the sample estates `bi-analytics-2013` and `sampleapp` it gives the same bytes as the Python handout, `reference/analysis/table-lineage.csv` (157 rows; `TableLineageTest` checks this when both are present).
 
 ## Cut a Slice for a subject area
 
