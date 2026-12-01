@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The only build path (Architecture AD-15): javac --release 11, jar, and the project's own test runner.
 #
-#   ./build.sh                      compile, build build/obi2pbi.jar and build/table-lineage.jar, run every test
+#   ./build.sh                      compile, build build/obi2pbi.jar, build/kb-extract.jar and build/table-lineage.jar, run every test
 #   ./build.sh test [filter]        the same, running only tests whose name contains the filter
 #   ./build.sh compare <estate> [table ...] [--kb <folder>] [--source <estate folder>] [--where column=v1,v2]
 #                                   [--where-not column=value] [--show-explained n]
@@ -21,10 +21,12 @@ TEST_OUT=build/classes/test
 JAR=build/obi2pbi.jar
 LINEAGE_OUT=build/classes/table-lineage
 LINEAGE_JAR=build/table-lineage.jar
+EXTRACT_OUT=build/classes/kb-extract
+EXTRACT_JAR=build/kb-extract.jar
 
 compile() {
-    rm -rf build/classes "$JAR" "$LINEAGE_JAR"
-    mkdir -p "$MAIN_OUT" "$TEST_OUT" "$LINEAGE_OUT"
+    rm -rf build/classes "$JAR" "$LINEAGE_JAR" "$EXTRACT_JAR"
+    mkdir -p "$MAIN_OUT" "$TEST_OUT" "$LINEAGE_OUT" "$EXTRACT_OUT"
     find src/main/java -name '*.java' | sort > build/main-sources.txt
     find src/test/java -name '*.java' | sort > build/test-sources.txt
     javac --release 11 -encoding UTF-8 -Xlint:all -Werror -d "$MAIN_OUT" @build/main-sources.txt
@@ -33,6 +35,10 @@ compile() {
     javac --release 11 -encoding UTF-8 -Xlint:all -Werror -sourcepath src/main/java -d "$LINEAGE_OUT" \
         src/main/java/obi2pbi/cli/TableLineageMain.java
     jar --create --file "$LINEAGE_JAR" --main-class obi2pbi.cli.TableLineageMain -C "$LINEAGE_OUT" .
+    # The extractor alone, likewise: what builds a Knowledge Base, without the other commands.
+    javac --release 11 -encoding UTF-8 -Xlint:all -Werror -sourcepath src/main/java -d "$EXTRACT_OUT" \
+        src/main/java/obi2pbi/cli/KbExtractMain.java
+    jar --create --file "$EXTRACT_JAR" --main-class obi2pbi.cli.KbExtractMain -C "$EXTRACT_OUT" .
     javac --release 11 -encoding UTF-8 -Xlint:all -Werror -cp "$MAIN_OUT" -d "$TEST_OUT" @build/test-sources.txt
 }
 
@@ -40,7 +46,7 @@ case "${1:-build}" in
     build)
         compile
         java -cp "$MAIN_OUT:$TEST_OUT" obi2pbi.TestRunner
-        echo "built $JAR and $LINEAGE_JAR"
+        echo "built $JAR, $EXTRACT_JAR and $LINEAGE_JAR"
         ;;
     test)
         shift

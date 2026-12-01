@@ -32,7 +32,7 @@ You need a JDK, version 11 or later. Nothing is downloaded.
 build.cmd             # Windows
 ```
 
-This compiles with `javac --release 11`, builds `build/obi2pbi.jar` and `build/table-lineage.jar`, and runs every test with the project's own test runner. Each test is printed as `PASS`, `FAIL` or `SKIP`; the build fails if any test fails.
+This compiles with `javac --release 11`, builds `build/obi2pbi.jar`, `build/kb-extract.jar` and `build/table-lineage.jar`, and runs every test with the project's own test runner. Each test is printed as `PASS`, `FAIL` or `SKIP`; the build fails if any test fails.
 
 | Command | Does |
 |---|---|
@@ -106,6 +106,8 @@ Then:
 ```
 java -jar build/obi2pbi.jar extract estates/<estate>
 ```
+
+The extractor is also a jar of its own, `build/kb-extract.jar`, with the same arguments, output and exit codes, for handing over without the other commands: `java -jar build/kb-extract.jar estates/<estate>`.
 
 | Argument | Meaning |
 |---|---|
