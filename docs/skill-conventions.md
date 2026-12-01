@@ -341,3 +341,35 @@ The Slice has one table of its own, `tab_fields`: one row per FSD item that need
 **Required rows** are those of a subject-area Slice for the rows the Slice holds (section 7; presentation columns only where confirmed), plus every row of `tab_fields`: a to-be document cites each item, confirmed or not, so that none is lost.
 
 `slice --tab` prints the decisions and how many items are confirmed and not, the subject areas touched and, for each, whether `as-is/<estate>/<subject-area>.md` exists (with its status line). Exit 2, nothing written: no `decisions.csv`, or no confirmed column. Exit 3, nothing written: a confirmed `row_id` that is not a presentation, logical or report column of the Knowledge Base, a confirmed decision with an empty `row_id` and not exactly one proposal, or a decision for an item that is not in `fsd_items.csv`.
+
+## 11. The developer test: answering the quiz
+
+`docs/templates/as-is-template.md` ("The developer test") explains the purpose. The jar writes the questions and the key; an answerer who has only the document writes the answers; the jar marks them.
+
+```
+java -jar build/obi2pbi.jar quiz --slice slices/<estate>/<area> --out work/quiz/<area> [--per-category 3] [--seed 1]
+java -jar build/obi2pbi.jar quiz-score --questions work/quiz/<area> --answers work/quiz/<area>/answers.md
+```
+
+**Files.** `questions.md` (for the answerer: numbered questions, each with how to write its answer); `answer-key.csv` (never for the answerer: `question_id`, `category`, `question`, `expected`, `answer_kind` (`name`, `text`, `ordered_list`, `unordered_list`), `row_ids`, `not_recorded`); `score.csv` (written by `quiz-score`: `question_id`, `category`, `expected`, `given`, `verdict` (`right`, `wrong`, `missing`), `reason`).
+
+**The answers file.** Markdown, one line per question:
+
+```
+Q1: SAMP_REVENUE_F.REVENUE
+Q2: Dim Time Total; Year; Half Year; Quarter; Month
+Q3: not recorded
+Q4: not in the document
+Q5: select 'VALUEOF(NQ_SESSION.PREFERED_CURRENCY)'
+from dual
+```
+
+- `Q<n>:` starts an answer (a bold label `**Q<n>:**` is accepted). Lines that follow without a label of their own continue it, for a long formula or SQL text. Backticks or a code fence around an answer are taken off.
+- `not in the document`: the document does not give the answer. It is scored **missing**.
+- `not recorded`: the document says the export does not hold it. It is **right** exactly when the key's `not_recorded` is `true`, and **wrong** otherwise; any other answer to a `not_recorded` question is wrong.
+- Lists: items separated by semicolons, in the order the question asks for.
+- A CSV file with the columns `question_id` and `answer` is accepted too.
+
+**How answers are compared.** A name: letter case, quotation marks and white space (also around `.`, `=`, `;`, `:`, parentheses and commas) are ignored, and one full stop at the end. A formula or SQL text: only runs of white space are collapsed; letter case and quotation marks count. A list: item by item as names, in order for `ordered_list`, as a set for `unordered_list`.
+
+**Pass mark.** `quiz-score` exits 0 only when every answer is right (a right `not recorded` included), and 3 otherwise. A wrong answer is a defect of the document; a missing one is a gap in the document or the template.

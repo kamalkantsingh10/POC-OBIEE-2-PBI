@@ -497,6 +497,19 @@ The Operator writes `work/<tab>/decisions.csv` by hand; no program writes it. `s
 
 Copy a `row_id` from `matches.csv` or from `find-columns` (without the square brackets and the `kb:` before it), and run `check-matches` again afterwards: it checks the decisions too.
 
+## The developer test of a document
+
+A developer must be able to read an as-is document and know the subject area as it is today without going to the source (`docs/templates/as-is-template.md`). The test measures that.
+
+```
+java -jar build/obi2pbi.jar quiz --slice slices/sampleapp/sample-sales --out work/quiz/sample-sales
+java -jar build/obi2pbi.jar quiz-score --questions work/quiz/sample-sales --answers work/quiz/sample-sales/answers.md
+```
+
+`quiz` generates questions from a Slice, the same ones on every run for the same `--per-category` (default 3) and `--seed` (default 1), spread over tables. Categories: a field's database column through a named source, a measure's aggregation, a column's formula, a source's content filter, grain, and tables and joins, business-model joins, database joins, hierarchy levels and level keys, the parent-child definition, a variable's default and init SQL, row filters, permissions, a column's type and nullability, a table's key, a query table's SQL, and report formulas when the Slice holds reports. Questions name objects as a developer would, never by Row identifier. It writes `questions.md` (give it, with the document, to the answerer) and `answer-key.csv` (the answers, exactly as in the Slice, with the rows they come from and `not_recorded` where the export does not hold the answer; never give it to the answerer). It prints the number of questions per category.
+
+`quiz-score` reads the answers (`Q<n>: <answer>` per line; `not in the document`, `not recorded`; `docs/skill-conventions.md`, section 11), marks each right, wrong or missing, writes `score.csv` beside the key and prints the counts per category. Names are compared ignoring case, quotes and white space; formulas and SQL ignoring runs of white space only; lists item by item. Exit 0 only when every answer is right; 3 otherwise; 2 for wrong usage.
+
 ## Compare with the reference Knowledge Base
 
 `reference/knowledge-base/` holds the Python extractor's output for the sample estates `sampleapp` and `bi-analytics-2013` (repositories) and `sampleapp-v607` (catalog). To check the jar against it:

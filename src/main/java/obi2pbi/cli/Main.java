@@ -20,7 +20,9 @@ public final class Main {
             new FsdTextCommand(),
             new FindColumnsCommand(),
             new CheckMatchesCommand(),
-            new FindPagesCommand());
+            new FindPagesCommand(),
+            new QuizCommand(),
+            new QuizScoreCommand());
 
     private Main() {
     }
