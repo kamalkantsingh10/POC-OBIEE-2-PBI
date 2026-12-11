@@ -1,0 +1,3 @@
+"row_id","rpd_id","business_model","name","source_count","is_lookup_table"
+"sampleapp::bmm::Population.Population","sampleapp","Population","Population","1",""
+"sampleapp::bmm::Population.Region","sampleapp","Population","Region","2",""

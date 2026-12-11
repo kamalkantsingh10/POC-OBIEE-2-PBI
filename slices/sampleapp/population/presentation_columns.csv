@@ -1,0 +1,4 @@
+"row_id","rpd_id","table_id","name","logical_column_id","override_logical_name","display_name"
+"sampleapp::pres::Population.Facts.Population","sampleapp","sampleapp::pres::Population.Facts","Population","sampleapp::bmm::Population.Population.Population","false",""
+"sampleapp::pres::Population.Region.City","sampleapp","sampleapp::pres::Population.Region","City","sampleapp::bmm::Population.Region.City","false",""
+"sampleapp::pres::Population.Region.State","sampleapp","sampleapp::pres::Population.Region","State","sampleapp::bmm::Population.Region.State","false",""

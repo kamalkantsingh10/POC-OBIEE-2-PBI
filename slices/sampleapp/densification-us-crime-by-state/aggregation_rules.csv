@@ -1,0 +1,2 @@
+"row_id","rpd_id","logical_column_id","name","is_default","expr_text","expr_text_desc","expr_refs"
+"sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE.CRIME_COUNT#aggr0","sampleapp","sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE.CRIME_COUNT","AggRule_2050:28381395573933","true"," SUM(""%1"")"," SUM(""Densification - US Crime By State"".""US_CRIME_BY_STATE"".""CRIME_COUNT"")","sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE.CRIME_COUNT"

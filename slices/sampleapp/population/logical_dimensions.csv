@@ -1,0 +1,2 @@
+"row_id","rpd_id","name","business_model","is_value_based","is_ragged","is_skipped","default_root_level_id","level_count","is_time"
+"sampleapp::bmm::Population.RegionDim","sampleapp","RegionDim","Population","false","false","false","sampleapp::bmm::Population.RegionDim.Grand Total","3",""

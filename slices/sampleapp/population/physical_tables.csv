@@ -1,0 +1,4 @@
+"row_id","rpd_id","container","name","table_type","max_conn","source_table_id","description","member_key_column_id","parent_key_column_id","distance_column_id","leaf_column_id"
+"sampleapp::phys::xe.SAMPLESALES.POP_CITY","sampleapp","xe.SAMPLESALES","POP_CITY","none","0","","","","","",""
+"sampleapp::phys::xe.SAMPLESALES.POP_POPULATION","sampleapp","xe.SAMPLESALES","POP_POPULATION","none","0","","","","","",""
+"sampleapp::phys::xe.SAMPLESALES.POP_STATE","sampleapp","xe.SAMPLESALES","POP_STATE","none","0","","","","","",""

@@ -1,0 +1,3 @@
+"row_id","rpd_id","table_id","name","columns"
+"sampleapp::phys::xe.SAMPLESALES.POP_CITY.key.ID","sampleapp","sampleapp::phys::xe.SAMPLESALES.POP_CITY","ID","sampleapp::phys::xe.SAMPLESALES.POP_CITY.ID"
+"sampleapp::phys::xe.SAMPLESALES.POP_STATE.key.ID","sampleapp","sampleapp::phys::xe.SAMPLESALES.POP_STATE","ID","sampleapp::phys::xe.SAMPLESALES.POP_STATE.ID"

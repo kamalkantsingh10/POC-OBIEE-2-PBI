@@ -1,0 +1,3 @@
+"row_id","rpd_id","name","refresh_period","is_session","is_enabled","init_string"
+"sampleapp::var::init.Init Block Translations","sampleapp","Init Block Translations","","true","","select MSG_NUM, MSG_TEXT from TRANSLATIONS where MSG_LANG_ID = 'VALUEOF(NQ_SESSION.WEBLANGUAGE)'"
+"sampleapp::var::init.initBlockPrefCurrency","sampleapp","initBlockPrefCurrency","","true","","select 'VALUEOF(NQ_SESSION.PREFERED_CURRENCY)' from dual"

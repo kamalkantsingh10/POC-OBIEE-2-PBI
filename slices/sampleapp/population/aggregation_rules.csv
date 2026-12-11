@@ -1,0 +1,2 @@
+"row_id","rpd_id","logical_column_id","name","is_default","expr_text","expr_text_desc","expr_refs"
+"sampleapp::bmm::Population.Population.Population#aggr0","sampleapp","sampleapp::bmm::Population.Population.Population","AggRule_2050:23461384665375","true"," SUM(""%1"")"," SUM(""Population"".""Population"".""Population"")","sampleapp::bmm::Population.Population.Population"

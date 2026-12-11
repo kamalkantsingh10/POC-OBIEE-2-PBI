@@ -1,0 +1,8 @@
+"row_id","rpd_id","table_id","name","data_type","special_type","precision","nullable","external_name","scale","position","source_column_id"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.CRIME","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","CRIME","VARCHAR","none","50","true","samplesales","","1",""
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.CRIME_COUNT","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","CRIME_COUNT","DOUBLE","none","22","true","samplesales","","2",""
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.STATE","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","STATE","VARCHAR","none","20","true","samplesales","","3",""
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.STATE_ID","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","STATE_ID","INT","none","","","","","6",""
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.TYPE_OF_CRIME","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","TYPE_OF_CRIME","VARCHAR","none","50","true","samplesales","","4",""
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.YEAR_NUM","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","YEAR_NUM","DOUBLE","none","22","true","samplesales","","5",""
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS.Year","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS","Year","INT","none","","","","","1",""

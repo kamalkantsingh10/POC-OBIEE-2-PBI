@@ -1,0 +1,3 @@
+"row_id","rpd_id","kind","name","table1_id","table2_id","cardinality","expr_text","expr_text_desc","expr_refs","columns","referenced_columns"
+"sampleapp::phys::xe.SAMPLESALES.POP_POPULATION.CITY_ID","sampleapp","foreign_key","CITY_ID","sampleapp::phys::xe.SAMPLESALES.POP_POPULATION","sampleapp::phys::xe.SAMPLESALES.POP_CITY","","","","","sampleapp::phys::xe.SAMPLESALES.POP_POPULATION.CITY_ID","sampleapp::phys::xe.SAMPLESALES.POP_CITY.ID"
+"sampleapp::phys::xe.SAMPLESALES.POP_POPULATION.STATE_ID","sampleapp","foreign_key","STATE_ID","sampleapp::phys::xe.SAMPLESALES.POP_POPULATION","sampleapp::phys::xe.SAMPLESALES.POP_STATE","","","","","sampleapp::phys::xe.SAMPLESALES.POP_POPULATION.STATE_ID","sampleapp::phys::xe.SAMPLESALES.POP_STATE.ID"

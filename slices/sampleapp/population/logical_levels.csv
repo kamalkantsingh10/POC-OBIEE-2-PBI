@@ -1,0 +1,4 @@
+"row_id","rpd_id","dimension_id","position","name","member_count","is_grand_total","drill_key_column_id","child_level_ids","parent_level_ids"
+"sampleapp::bmm::Population.RegionDim.City","sampleapp","sampleapp::bmm::Population.RegionDim","2","City","1","false","sampleapp::bmm::Population.Region.City","","sampleapp::bmm::Population.RegionDim.State"
+"sampleapp::bmm::Population.RegionDim.Grand Total","sampleapp","sampleapp::bmm::Population.RegionDim","0","Grand Total","1","true","","sampleapp::bmm::Population.RegionDim.State",""
+"sampleapp::bmm::Population.RegionDim.State","sampleapp","sampleapp::bmm::Population.RegionDim","1","State","1","false","sampleapp::bmm::Population.Region.State","sampleapp::bmm::Population.RegionDim.City","sampleapp::bmm::Population.RegionDim.Grand Total"

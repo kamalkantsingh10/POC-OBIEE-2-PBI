@@ -1,0 +1,33 @@
+"row_id","rpd_id","table_id","database","text"
+"sampleapp::phys::xe.SAMPLESALES.EMP_PARENT_CHILD.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.EMP_PARENT_CHILD","DefaultMulDB","EMP_PARENT_CHILD"
+"sampleapp::phys::xe.SAMPLESALES.FactCrossJoin.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.FactCrossJoin","DefaultMulDB","select 1 Preserve from dual"
+"sampleapp::phys::xe.SAMPLESALES.FactCrossJoin1.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.FactCrossJoin1","DefaultMulDB","select 1 Preserve from dual"
+"sampleapp::phys::xe.SAMPLESALES.SAMP_PRODUCTS_D_TRANSLATION.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.SAMP_PRODUCTS_D_TRANSLATION","DefaultMulDB","SAMP_PRODUCTS_D_TRANSLATION"
+"sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_A.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_A","DefaultMulDB","SAMP_REVENUE_A"
+"sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_A_YR.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_A_YR","DefaultMulDB","SAMP_REVENUE_A_YR"
+"sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F","DefaultMulDB","SAMP_REVENUE_F"
+"sampleapp::phys::xe.SAMPLESALES.SAMP_TARGETS_F.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.SAMP_TARGETS_F","DefaultMulDB","SAMP_TARGETS_F"
+"sampleapp::phys::xe.SAMPLESALES.SAMP_TIME_DAY_D.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.SAMP_TIME_DAY_D","DefaultMulDB","SAMP_TIME_DAY_D"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","DefaultMulDB","US_CRIME_BY_STATE"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEARS.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEARS","DefaultMulDB","US_CRIME_YEARS"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS","DefaultMulDB","SELECT '2010' YEAR FROM dual
+UNION
+SELECT '2009' Year from dual
+UNION
+SELECT '2008' Year from dual
+UNION
+SELECT '2007' Year from dual
+UNION
+SELECT '2006' Year from dual
+UNION
+SELECT '2005' Year from dual
+UNION
+SELECT '2004' Year from dual
+UNION
+SELECT '2003' Year from dual
+UNION
+SELECT '2002' Year from dual
+UNION
+SELECT '2001' Year from dual
+UNION
+SELECT '2000' Year from dual"

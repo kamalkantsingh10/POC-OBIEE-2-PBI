@@ -1,0 +1,3 @@
+"row_id","rpd_id","source_id","position","physical_table_id"
+"sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE.src.US_CRIME_BY_STATE#table0","sampleapp","sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE.src.US_CRIME_BY_STATE","0","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE"
+"sampleapp::bmm::Densification - US Crime By State.US_CRIME_YEAR_2K_ONWARDS.src.US_CRIME_YEAR_2K_ONWARDS#table0","sampleapp","sampleapp::bmm::Densification - US Crime By State.US_CRIME_YEAR_2K_ONWARDS.src.US_CRIME_YEAR_2K_ONWARDS","0","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS"

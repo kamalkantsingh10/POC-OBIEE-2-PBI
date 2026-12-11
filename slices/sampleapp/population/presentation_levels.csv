@@ -1,0 +1,4 @@
+"row_id","rpd_id","hierarchy_id","position","name","logical_level_id"
+"sampleapp::pres::Population.Region.RegionDim.City","sampleapp","sampleapp::pres::Population.Region.RegionDim","2","City","sampleapp::bmm::Population.RegionDim.City"
+"sampleapp::pres::Population.Region.RegionDim.Grand Total","sampleapp","sampleapp::pres::Population.Region.RegionDim","0","Grand Total","sampleapp::bmm::Population.RegionDim.Grand Total"
+"sampleapp::pres::Population.Region.RegionDim.State","sampleapp","sampleapp::pres::Population.Region.RegionDim","1","State","sampleapp::bmm::Population.RegionDim.State"

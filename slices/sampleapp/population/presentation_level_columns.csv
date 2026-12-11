@@ -1,0 +1,3 @@
+"row_id","rpd_id","level_id","position","presentation_column_id"
+"sampleapp::pres::Population.Region.RegionDim.City.0","sampleapp","sampleapp::pres::Population.Region.RegionDim.City","0","sampleapp::pres::Population.Region.City"
+"sampleapp::pres::Population.Region.RegionDim.State.0","sampleapp","sampleapp::pres::Population.Region.RegionDim.State","0","sampleapp::pres::Population.Region.State"

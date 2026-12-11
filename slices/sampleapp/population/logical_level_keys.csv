@@ -1,0 +1,5 @@
+"row_id","rpd_id","level_id","name","is_primary","is_chronological","is_for_drill_down","columns"
+"sampleapp::bmm::Population.RegionDim.City.key.CITY","sampleapp","sampleapp::bmm::Population.RegionDim.City","CITY","true","","true","sampleapp::bmm::Population.Region.City"
+"sampleapp::bmm::Population.RegionDim.City.key.City ID","sampleapp","sampleapp::bmm::Population.RegionDim.City","City ID","","","","sampleapp::bmm::Population.Region.City ID"
+"sampleapp::bmm::Population.RegionDim.State.key.STATE","sampleapp","sampleapp::bmm::Population.RegionDim.State","STATE","","","true","sampleapp::bmm::Population.Region.State"
+"sampleapp::bmm::Population.RegionDim.State.key.State ID","sampleapp","sampleapp::bmm::Population.RegionDim.State","State ID","true","","","sampleapp::bmm::Population.Region.State ID"

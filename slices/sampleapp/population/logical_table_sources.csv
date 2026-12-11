@@ -1,0 +1,4 @@
+"row_id","rpd_id","logical_table_id","name","is_active","priority","fragment_text","fragment_text_desc","fragment_refs","where_text","where_text_desc","where_refs","group_by_text","group_by_text_desc","group_by_refs","closure_table_id"
+"sampleapp::bmm::Population.Population.src.POP_POPULATION","sampleapp","sampleapp::bmm::Population.Population","POP_POPULATION","true","","","","","","","","","","",""
+"sampleapp::bmm::Population.Region.src.POP_CITY","sampleapp","sampleapp::bmm::Population.Region","POP_CITY","true","","","","","","","","","","",""
+"sampleapp::bmm::Population.Region.src.POP_STATE","sampleapp","sampleapp::bmm::Population.Region","POP_STATE","true","","","","","","","","","","",""

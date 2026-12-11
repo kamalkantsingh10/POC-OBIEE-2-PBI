@@ -1,0 +1,2 @@
+"row_id","rpd_id","logical_table_id","name","is_primary","columns"
+"sampleapp::bmm::Population.Region.key.ID","sampleapp","sampleapp::bmm::Population.Region","ID","true","sampleapp::bmm::Population.Region.City ID"

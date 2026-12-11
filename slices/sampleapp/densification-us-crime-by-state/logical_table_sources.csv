@@ -1,0 +1,3 @@
+"row_id","rpd_id","logical_table_id","name","is_active","priority","fragment_text","fragment_text_desc","fragment_refs","where_text","where_text_desc","where_refs","group_by_text","group_by_text_desc","group_by_refs","closure_table_id"
+"sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE.src.US_CRIME_BY_STATE","sampleapp","sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE","US_CRIME_BY_STATE","true","","","","","","","","","","",""
+"sampleapp::bmm::Densification - US Crime By State.US_CRIME_YEAR_2K_ONWARDS.src.US_CRIME_YEAR_2K_ONWARDS","sampleapp","sampleapp::bmm::Densification - US Crime By State.US_CRIME_YEAR_2K_ONWARDS","US_CRIME_YEAR_2K_ONWARDS","true","","","","","","","","","","",""

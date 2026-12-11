@@ -1,0 +1,4 @@
+"row_id","rpd_id","source_id","position","physical_table_id"
+"sampleapp::bmm::Population.Population.src.POP_POPULATION#table0","sampleapp","sampleapp::bmm::Population.Population.src.POP_POPULATION","0","sampleapp::phys::xe.SAMPLESALES.POP_POPULATION"
+"sampleapp::bmm::Population.Region.src.POP_CITY#table0","sampleapp","sampleapp::bmm::Population.Region.src.POP_CITY","0","sampleapp::phys::xe.SAMPLESALES.POP_CITY"
+"sampleapp::bmm::Population.Region.src.POP_STATE#table0","sampleapp","sampleapp::bmm::Population.Region.src.POP_STATE","0","sampleapp::phys::xe.SAMPLESALES.POP_STATE"

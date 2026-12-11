@@ -1,0 +1,2 @@
+"row_id","rpd_id","name","join_type","table1_id","multiplicity1","is_aggregate1","table2_id","multiplicity2","is_aggregate2"
+"sampleapp::bmm::joins.Relationship_2004:28311395573922","sampleapp","Relationship_2004:28311395573922","RightOuter","sampleapp::bmm::Densification - US Crime By State.US_CRIME_BY_STATE","0..n","false","sampleapp::bmm::Densification - US Crime By State.US_CRIME_YEAR_2K_ONWARDS","0..1","false"

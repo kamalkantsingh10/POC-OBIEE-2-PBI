@@ -1,7 +1,4 @@
-/build/
+# Handover copy: the jars in build/ and the examples in kb/ and slices/ are part of this copy, so they are not ignored.
+/build/classes/
+/build/main-sources.txt
 /estates/
-/kb/
-/slices/
-# Test material copied from POC-RPD (its Knowledge Base, sample files, Python source).
-# Kept on the development machine only: it holds values from public sample data that look like credentials.
-/reference/

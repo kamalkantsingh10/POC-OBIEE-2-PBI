@@ -1,0 +1,2 @@
+"row_id","rpd_id","kind","name","table1_id","table2_id","cardinality","expr_text","expr_text_desc","expr_refs","columns","referenced_columns"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.US_CRIME_BY_STATE_Foreign Key#1","sampleapp","foreign_key","US_CRIME_BY_STATE_Foreign Key#1","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS","","","","","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.YEAR_NUM","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS.Year"

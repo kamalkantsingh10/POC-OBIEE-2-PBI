@@ -1,0 +1,23 @@
+"row_id","rpd_id","table_id","database","text"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_BY_STATE","DefaultMulDB","US_CRIME_BY_STATE"
+"sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS.def.DefaultMulDB","sampleapp","sampleapp::phys::xe.SAMPLESALES.US_CRIME_YEAR_2K_ONWARDS","DefaultMulDB","SELECT '2010' YEAR FROM dual
+UNION
+SELECT '2009' Year from dual
+UNION
+SELECT '2008' Year from dual
+UNION
+SELECT '2007' Year from dual
+UNION
+SELECT '2006' Year from dual
+UNION
+SELECT '2005' Year from dual
+UNION
+SELECT '2004' Year from dual
+UNION
+SELECT '2003' Year from dual
+UNION
+SELECT '2002' Year from dual
+UNION
+SELECT '2001' Year from dual
+UNION
+SELECT '2000' Year from dual"
