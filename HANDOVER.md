@@ -7,7 +7,7 @@ A trimmed copy of the POC-OBIEE-2-PBI repository (branch `handover`, cut from co
 1. Unzip, and open the top folder itself (the one holding this file) in Claude Code, VS Code with GitHub Copilot, or another agent client. The agent and skills are found only when this folder is the one opened.
 2. Ask for the OBIEE migration agent, or say "describe the subject area Sample Sales of sampleapp".
 
-**The one thing the machine must have is Java 11 or later** (`java -version`). The jars use nothing but the JDK: there are no other libraries to install. Java itself is not in this copy.
+**The one thing the machine must have is Java 11 or later** (on Windows: open a Command Prompt and run `java -version`). The jars use nothing but the JDK: there are no other libraries to install. Java itself is not in this copy.
 
 ## What is here
 

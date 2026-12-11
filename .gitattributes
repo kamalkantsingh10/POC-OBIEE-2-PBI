@@ -1,0 +1,4 @@
+# Windows batch files need CRLF line endings, also in a zip download.
+*.cmd -text
+*.jar binary
+*.docx binary
