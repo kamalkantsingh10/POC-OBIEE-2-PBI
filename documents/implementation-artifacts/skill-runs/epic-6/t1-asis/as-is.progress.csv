@@ -1,0 +1,63 @@
+unit_id,status,last_question,note
+_run,start,0,2026-12-11T00:00:00Z
+overview,written,0,
+table-01-fact-revenue,written,3,
+table-02-fact-target,written,4,
+table-03-dim-offices,written,4,
+table-04-dim-products,written,5,
+table-05-dim-products-translated,written,5,
+table-06-dim-sales-rep,written,6,
+table-07-dim-time,written,6,
+dbtable-01-employee,written,6,
+dbtable-02-emp-parent-child,written,6,
+dbtable-03-factcrossjoin,written,6,
+dbtable-04-samp-offices-d,written,6,
+dbtable-05-samp-products-d,written,6,
+dbtable-06-samp-products-d-translation,written,6,
+dbtable-07-samp-revenue-a,written,7,
+dbtable-08-samp-revenue-a-mth,written,7,
+dbtable-09-samp-revenue-a-yr,written,7,
+dbtable-10-samp-revenue-f,written,7,
+dbtable-11-samp-targets-f,written,7,
+dbtable-12-samp-time-day-d,written,7,
+dbtable-13-samp-time-mth-d,written,7,
+joins,written,7,
+hierarchies,written,7,
+variables,written,9,
+security,written,9,
+reports,written,9,
+gaps,written,9,
+table-01-fact-revenue,written,9,Q3 settled
+security,written,9,
+reports,written,9,
+gaps,written,9,
+overview,reviewed,9,1 findings
+table-01-fact-revenue,reviewed,9,0 findings
+table-02-fact-target,reviewed,9,0 findings
+table-03-dim-offices,reviewed,9,0 findings
+table-04-dim-products,reviewed,9,0 findings
+table-05-dim-products-translated,reviewed,9,0 findings
+table-06-dim-sales-rep,reviewed,9,0 findings
+table-07-dim-time,reviewed,9,0 findings
+dbtable-01-employee,reviewed,9,0 findings
+dbtable-02-emp-parent-child,reviewed,9,0 findings
+dbtable-03-factcrossjoin,reviewed,9,0 findings
+dbtable-04-samp-offices-d,reviewed,9,0 findings
+dbtable-05-samp-products-d,reviewed,9,0 findings
+dbtable-06-samp-products-d-translation,reviewed,9,0 findings
+dbtable-07-samp-revenue-a,reviewed,9,0 findings
+dbtable-08-samp-revenue-a-mth,reviewed,9,0 findings
+dbtable-09-samp-revenue-a-yr,reviewed,9,1 findings
+dbtable-10-samp-revenue-f,reviewed,9,0 findings
+dbtable-11-samp-targets-f,reviewed,9,0 findings
+dbtable-12-samp-time-day-d,reviewed,9,0 findings
+dbtable-13-samp-time-mth-d,reviewed,9,0 findings
+joins,reviewed,9,0 findings
+hierarchies,reviewed,9,0 findings
+variables,reviewed,9,1 findings
+security,reviewed,9,0 findings
+reports,reviewed,9,0 findings
+gaps,reviewed,9,0 findings
+_questions,reviewed,9,
+_summary,reviewed,9,
+_document,reviewed,9,2026-12-11

@@ -1,0 +1,511 @@
+# Every command the trial run made, in order, with the first lines of what each printed.
+# Model: Claude Haiku, fresh context. Taken from the run's own record on 2026-12-11.
+
+Files read: 
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-migration-agent/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/report.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/confirm.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/report.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/confirm.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/samples/sampleapp/artifacts/research/2026-12-11/where-samp-revenue-f-is-used.md
+
+--- 1
+$ python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/sampleapp/knowledge
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 13
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 2
+$ python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/sampleapp/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 3
+$ python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table = 'SAMP_REVENUE_F'" --limit 50 --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM schema WHERE [table] = 'SAMP_REVENUE_F'" --knowledge samples/sampleapp/knowledge
+query: SELECT [table], [column], holds_list FROM schema WHERE references_table = 'SAMP_REVENUE_F'
+rows:  0
+note:  no row matched. This is not proof that the thing does not exist: check the spelling and the letter case, the watch-outs of the tables used, and the tables errors and unparsed.
+query: SELECT count(*) FROM schema WHERE [table] = 'SAMP_REVENUE_F'
+rows:  1
+column: count(*)
+
+--- 4
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/sampleapp/knowledge
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 13
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 5
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/sampleapp/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 6
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table = 'SAMP_REVENUE_F'" --limit 50 --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM schema WHERE [table] = 'SAMP_REVENUE_F'" --knowledge samples/sampleapp/knowledge
+query: SELECT [table], [column], holds_list FROM schema WHERE references_table = 'SAMP_REVENUE_F'
+rows:  0
+note:  no row matched. This is not proof that the thing does not exist: check the spelling and the letter case, the watch-outs of the tables used, and the tables errors and unparsed.
+query: SELECT count(*) FROM schema WHERE [table] = 'SAMP_REVENUE_F'
+rows:  1
+column: count(*)
+
+--- 7
+$ python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = 'physical_tables'" --full --knowledge samples/sampleapp/knowledge
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::phys::<container>.<table name>.
+   references_table: (empty)
+
+--- 8
+$ python3 tools/kb.py sql "SELECT count(*) FROM physical_tables WHERE name = 'SAMP_REVENUE_F'" --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT row_id, name FROM physical_tables WHERE name LIKE '%revenue%'" --limit 20 --knowledge samples/sampleapp/knowledge
+query: SELECT count(*) FROM physical_tables WHERE name = 'SAMP_REVENUE_F'
+rows:  1
+column: count(*)
+1. 1
+query: SELECT row_id, name FROM physical_tables WHERE name LIKE '%revenue%'
+rows:  4
+
+--- 9
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = 'physical_tables'" --full --knowledge samples/sampleapp/knowledge
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::phys::<container>.<table name>.
+   references_table: (empty)
+
+--- 10
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT count(*) FROM physical_tables WHERE name = 'SAMP_REVENUE_F'" --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT row_id, name FROM physical_tables WHERE name LIKE '%revenue%'" --limit 20 --knowledge samples/sampleapp/knowledge
+query: SELECT count(*) FROM physical_tables WHERE name = 'SAMP_REVENUE_F'
+rows:  1
+column: count(*)
+1. 1
+query: SELECT row_id, name FROM physical_tables WHERE name LIKE '%revenue%'
+rows:  4
+
+--- 11
+$ python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'" --limit 50 --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE holds_list = 'true' AND references_table = ''" --limit 50 --knowledge samples/sampleapp/knowledge
+query: SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'
+rows:  11
+1.
+   table: physical_tables
+   column: source_table_id
+   holds_list: false
+
+--- 12
+$ python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(source_table_id = '') AS not_alias FROM physical_tables"  --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH RECURSIVE found(id) AS (SELECT row_id FROM physical_tables WHERE name = 'SAMP_REVENUE_F' UNION SELECT t.row_id FROM physical_tables t JOIN found f ON t.source_table_id = f.id) SELECT p.row_id, p.name, p.source_table_id FROM physical_tables p WHERE p.row_id IN (SELECT id FROM found)" --limit 20 --knowledge samples/sampleapp/knowledge
+query: SELECT count(*) AS all_rows, sum(source_table_id = '') AS not_alias FROM physical_tables
+rows:  1
+1.
+   all_rows: 22
+   not_alias: 22
+query: WITH RECURSIVE found(id) AS (SELECT row_id FROM physical_tables WHERE name = 'SAMP_REVENUE_F' UNION SELECT t.row_id FROM physical_tables t JOIN found f ON t.source_table_id = f.id) SELECT p.row_id, p.name, p.source_table_id FROM physical_tables p WHERE p.row_id IN (SELECT id FROM found)
+
+--- 13
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'" --limit 50 --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE holds_list = 'true' AND references_table = ''" --limit 50 --knowledge samples/sampleapp/knowledge
+query: SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'
+rows:  11
+1.
+   table: physical_tables
+   column: source_table_id
+   holds_list: false
+
+--- 14
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(source_table_id = '') AS not_alias FROM physical_tables"  --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH RECURSIVE found(id) AS (SELECT row_id FROM physical_tables WHERE name = 'SAMP_REVENUE_F' UNION SELECT t.row_id FROM physical_tables t JOIN found f ON t.source_table_id = f.id) SELECT p.row_id, p.name, p.source_table_id FROM physical_tables p WHERE p.row_id IN (SELECT id FROM found)" --limit 20 --knowledge samples/sampleapp/knowledge
+query: SELECT count(*) AS all_rows, sum(source_table_id = '') AS not_alias FROM physical_tables
+rows:  1
+1.
+   all_rows: 22
+   not_alias: 22
+query: WITH RECURSIVE found(id) AS (SELECT row_id FROM physical_tables WHERE name = 'SAMP_REVENUE_F' UNION SELECT t.row_id FROM physical_tables t JOIN found f ON t.source_table_id = f.id) SELECT p.row_id, p.name, p.source_table_id FROM physical_tables p WHERE p.row_id IN (SELECT id FROM found)
+
+--- 15
+$ for t in lts_tables logical_table_sources; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'lts_tables' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 16
+$ for t in lineage; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done; python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table IN ('lts_tables','logical_table_sources','logical_tables')" --limit 50 --knowledge samples/sampleapp/knowledge
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'lineage' ORDER BY CAST(position AS INTEGER)
+rows:  7
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 17
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && for t in lts_tables logical_table_sources; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'lts_tables' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 18
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && for t in lineage; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done; python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table IN ('lts_tables','logical_table_sources','logical_tables')" --limit 50 --knowledge samples/sampleapp/knowledge
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'lineage' ORDER BY CAST(position AS INTEGER)
+rows:  7
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 19
+$ for t in lts_column_map physical_columns; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'lts_column_map' ORDER BY CAST(position AS INTEGER)
+rows:  11
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 20
+$ for t in logical_columns; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'logical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  16
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 21
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && for t in lts_column_map physical_columns; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'lts_column_map' ORDER BY CAST(position AS INTEGER)
+rows:  11
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 22
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && for t in logical_columns; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge samples/sampleapp/knowledge; done
+query: SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = 'logical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  16
+1.
+   column: row_id
+   references_table: (empty)
+   holds_list: false
+
+--- 23
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY CAST(position AS INTEGER)" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lts_tables_on_table, sum(source_id = '') AS source_empty FROM lts_tables WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, t.source_id, s.name AS source_name, s.logical_table_id, s.is_active FROM lts_tables t JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --limit 50 --knowledge $K
+query: SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+column: columns_of_table
+1. 12
+query: SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY CAST(position AS INTEGER)
+rows:  12
+
+--- 24
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows_on_table FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT pc.row_id) AS physical_columns_in_list_map FROM physical_columns pc WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_via_list, sum(l.value = '') AS entries_empty FROM lts_column_map__physical_expr_refs l JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_via_first_link FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K
+query: SELECT count(*) AS lineage_rows_on_table FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+column: lineage_rows_on_table
+1. 13
+query: SELECT count(DISTINCT pc.row_id) AS physical_columns_in_list_map FROM physical_columns pc WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+
+--- 25
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY CAST(position AS INTEGER)" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lts_tables_on_table, sum(source_id = '') AS source_empty FROM lts_tables WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, t.source_id, s.name AS source_name, s.logical_table_id, s.is_active FROM lts_tables t JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --limit 50 --knowledge $K
+query: SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+column: columns_of_table
+1. 12
+query: SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY CAST(position AS INTEGER)
+rows:  12
+
+--- 26
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows_on_table FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT pc.row_id) AS physical_columns_in_list_map FROM physical_columns pc WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_via_list, sum(l.value = '') AS entries_empty FROM lts_column_map__physical_expr_refs l JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_via_first_link FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K
+query: SELECT count(*) AS lineage_rows_on_table FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+column: lineage_rows_on_table
+1. 13
+query: SELECT count(DISTINCT pc.row_id) AS physical_columns_in_list_map FROM physical_columns pc WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+
+--- 27
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT DISTINCT m.logical_column_id, lc.name AS logical_column, lc.table_id AS logical_table FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value JOIN logical_columns lc ON lc.row_id = m.logical_column_id WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY lc.name" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --knowledge $K; for t in presentation_columns; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done
+query: SELECT DISTINCT m.logical_column_id, lc.name AS logical_column, lc.table_id AS logical_table FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value JOIN logical_columns lc ON lc.row_id = m.logical_column_id WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY lc.name
+rows:  17
+1.
+   logical_column_id: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.All Months Revenue]
+   logical_column: All Months Revenue
+   logical_table: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue]
+
+--- 28
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT l.row_id AS lineage_row, l.presentation_column_id, pc.name AS presentation_column, l.logical_column_id, lc.name AS logical_column, l.source_id, l.physical_column_id FROM lineage l LEFT JOIN presentation_columns pc ON pc.row_id = l.presentation_column_id LEFT JOIN logical_columns lc ON lc.row_id = l.logical_column_id WHERE l.physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY pc.name" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows, count(DISTINCT presentation_column_id) AS presentation_columns, sum(presentation_column_id = '') AS no_presentation_column FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K
+query: SELECT l.row_id AS lineage_row, l.presentation_column_id, pc.name AS presentation_column, l.logical_column_id, lc.name AS logical_column, l.source_id, l.physical_column_id FROM lineage l LEFT JOIN presentation_columns pc ON pc.row_id = l.presentation_column_id LEFT JOIN logical_columns lc ON lc.row_id = l.logical_column_id WHERE l.physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY pc.name
+rows:  13
+1.
+   lineage_row: [kb:sampleapp::pres::Sample Sales.Fact Revenue.All Months Revenue#sampleapp::bmm::SAMPLESALES.Fact Revenue.src.SAMP_REVENUE_F]
+   presentation_column_id: [kb:sampleapp::pres::Sample Sales.Fact Revenue.All Months Revenue]
+   presentation_column: 
+
+--- 29
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT DISTINCT m.logical_column_id, lc.name AS logical_column, lc.table_id AS logical_table FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value JOIN logical_columns lc ON lc.row_id = m.logical_column_id WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY lc.name" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --knowledge $K; for t in presentation_columns; do python3 tools/kb.py sql "SELECT [column], references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done
+query: SELECT DISTINCT m.logical_column_id, lc.name AS logical_column, lc.table_id AS logical_table FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value JOIN logical_columns lc ON lc.row_id = m.logical_column_id WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY lc.name
+rows:  17
+1.
+   logical_column_id: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.All Months Revenue]
+   logical_column: All Months Revenue
+   logical_table: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue]
+
+--- 30
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT l.row_id AS lineage_row, l.presentation_column_id, pc.name AS presentation_column, l.logical_column_id, lc.name AS logical_column, l.source_id, l.physical_column_id FROM lineage l LEFT JOIN presentation_columns pc ON pc.row_id = l.presentation_column_id LEFT JOIN logical_columns lc ON lc.row_id = l.logical_column_id WHERE l.physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY pc.name" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows, count(DISTINCT presentation_column_id) AS presentation_columns, sum(presentation_column_id = '') AS no_presentation_column FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --knowledge $K
+query: SELECT l.row_id AS lineage_row, l.presentation_column_id, pc.name AS presentation_column, l.logical_column_id, lc.name AS logical_column, l.source_id, l.physical_column_id FROM lineage l LEFT JOIN presentation_columns pc ON pc.row_id = l.presentation_column_id LEFT JOIN logical_columns lc ON lc.row_id = l.logical_column_id WHERE l.physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' ORDER BY pc.name
+rows:  13
+1.
+   lineage_row: [kb:sampleapp::pres::Sample Sales.Fact Revenue.All Months Revenue#sampleapp::bmm::SAMPLESALES.Fact Revenue.src.SAMP_REVENUE_F]
+   presentation_column_id: [kb:sampleapp::pres::Sample Sales.Fact Revenue.All Months Revenue]
+   presentation_column: 
+
+--- 31
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH RECURSIVE found(id) AS (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' UNION SELECT d.row_id FROM logical_columns__derived_expr_refs d JOIN found f ON d.value = f.id) SELECT count(*) AS logical_columns_in_all_depths FROM found" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS derived_rows_pointing_at_mapped, count(DISTINCT d.row_id) AS calculated_columns FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT row_id) AS sources_whose_where_uses_table_columns FROM logical_table_sources__where_refs w WHERE w.value IN (SELECT row_id FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column], references_table, holds_list FROM schema WHERE [table] IN ('presentation_tables','aggregation_rules','presentation_subject_areas') AND references_table <> ''" --knowledge $K
+query: WITH RECURSIVE found(id) AS (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' UNION SELECT d.row_id FROM logical_columns__derived_expr_refs d JOIN found f ON d.value = f.id) SELECT count(*) AS logical_columns_in_all_depths FROM found
+rows:  1
+column: logical_columns_in_all_depths
+1. 18
+query: SELECT count(*) AS derived_rows_pointing_at_mapped, count(DISTINCT d.row_id) AS calculated_columns FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_colu
+
+--- 32
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH RECURSIVE found(id) AS (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' UNION SELECT d.row_id FROM logical_columns__derived_expr_refs d JOIN found f ON d.value = f.id) SELECT count(*) AS logical_columns_in_all_depths FROM found" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS derived_rows_pointing_at_mapped, count(DISTINCT d.row_id) AS calculated_columns FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT row_id) AS sources_whose_where_uses_table_columns FROM logical_table_sources__where_refs w WHERE w.value IN (SELECT row_id FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column], references_table, holds_list FROM schema WHERE [table] IN ('presentation_tables','aggregation_rules','presentation_subject_areas') AND references_table <> ''" --knowledge $K
+query: WITH RECURSIVE found(id) AS (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' UNION SELECT d.row_id FROM logical_columns__derived_expr_refs d JOIN found f ON d.value = f.id) SELECT count(*) AS logical_columns_in_all_depths FROM found
+rows:  1
+column: logical_columns_in_all_depths
+1. 18
+query: SELECT count(*) AS derived_rows_pointing_at_mapped, count(DISTINCT d.row_id) AS calculated_columns FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_colu
+
+--- 33 (failed)
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F') --full --knowledge $K; python3 tools/kb.py sql "SELECT d.row_id AS calc, d.value AS uses, d.position FROM logical_columns__derived_expr_refs d WHERE d.row_id IN (SELECT d2.row_id FROM logical_columns__derived_expr_refs d2 WHERE d2.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT p.row_id AS presentation_column, p.name, p.logical_column_id, pt.name AS presentation_table, sa.name AS subject_area FROM presentation_columns p JOIN presentation_tables pt ON pt.row_id = p.table_id JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE p.logical_column_id IN (SELECT d.row_id FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')) OR p.row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --limit 50 --knowledge $K
+Exit code 2
+/bin/bash: eval: line 1: syntax error near unexpected token `('
+/bin/bash: eval: line 1: `K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F') --full --knowledge $K; python3 tools/kb.py sql "SELECT d.row_id AS calc, d.value AS uses, d.position FROM logica
+
+--- 34 (failed)
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F') --full --knowledge $K; python3 tools/kb.py sql "SELECT d.row_id AS calc, d.value AS uses, d.position FROM logical_columns__derived_expr_refs d WHERE d.row_id IN (SELECT d2.row_id FROM logical_columns__derived_expr_refs d2 WHERE d2.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT p.row_id AS presentation_column, p.name, p.logical_column_id, pt.name AS presentation_table, sa.name AS subject_area FROM presentation_columns p JOIN presentation_tables pt ON pt.row_id = p.table_id JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE p.logical_column_id IN (SELECT d.row_id FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')) OR p.row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --limit 50 --knowledge $K
+Exit code 2
+/bin/bash: eval: line 1: syntax error near unexpected token `('
+/bin/bash: eval: line 1: `K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F') --full --knowledge $K; python3 tools/kb.py sql "SELECT d.row_id AS calc, d.value AS uses, d.position FROM logica
+
+--- 35
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --full --knowledge $K; python3 tools/kb.py sql "SELECT d.row_id AS calc, d.value AS uses, d.position FROM logical_columns__derived_expr_refs d WHERE d.row_id IN (SELECT d2.row_id FROM logical_columns__derived_expr_refs d2 WHERE d2.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT p.row_id AS presentation_column, p.name, p.logical_column_id, pt.name AS presentation_table, sa.name AS subject_area FROM presentation_columns p JOIN presentation_tables pt ON pt.row_id = p.table_id JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE p.logical_column_id IN (SELECT d.row_id FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')) OR p.row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --limit 50 --knowledge $K
+query: SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')
+rows:  3
+1.
+   calculated_column: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.Preferred Currency]
+   name: Preferred Currency
+   table_id: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue]
+
+--- 36
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --full --knowledge $K; python3 tools/kb.py sql "SELECT d.row_id AS calc, d.value AS uses, d.position FROM logical_columns__derived_expr_refs d WHERE d.row_id IN (SELECT d2.row_id FROM logical_columns__derived_expr_refs d2 WHERE d2.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT p.row_id AS presentation_column, p.name, p.logical_column_id, pt.name AS presentation_table, sa.name AS subject_area FROM presentation_columns p JOIN presentation_tables pt ON pt.row_id = p.table_id JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE p.logical_column_id IN (SELECT d.row_id FROM logical_columns__derived_expr_refs d WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')) OR p.row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')" --limit 50 --knowledge $K
+query: SELECT d.row_id AS calculated_column, lc.name, lc.table_id, lc.derived_expr_text FROM logical_columns__derived_expr_refs d JOIN logical_columns lc ON lc.row_id = d.row_id WHERE d.value IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')
+rows:  3
+1.
+   calculated_column: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.Preferred Currency]
+   name: Preferred Currency
+   table_id: [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue]
+
+--- 37
+$ K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS physical_joins_on_table FROM physical_joins WHERE table1_id = '$T' OR table2_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS physical_keys_on_table FROM physical_keys WHERE table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS definitions_of_table FROM physical_table_definitions WHERE table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lts_joins_on_table FROM lts_joins WHERE table1_id = '$T' OR table2_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS logical_table_sources_closure FROM logical_table_sources WHERE closure_table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS errors_rows FROM errors" --knowledge $K; python3 tools/kb.py sql "SELECT kind, count(*) AS n FROM unparsed GROUP BY kind ORDER BY n DESC" --limit 30 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS unparsed_rows FROM unparsed" --knowledge $K
+query: SELECT count(*) AS physical_joins_on_table FROM physical_joins WHERE table1_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' OR table2_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+column: physical_joins_on_table
+1. 5
+query: SELECT count(*) AS physical_keys_on_table FROM physical_keys WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+
+--- 38
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS physical_joins_on_table FROM physical_joins WHERE table1_id = '$T' OR table2_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS physical_keys_on_table FROM physical_keys WHERE table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS definitions_of_table FROM physical_table_definitions WHERE table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lts_joins_on_table FROM lts_joins WHERE table1_id = '$T' OR table2_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS logical_table_sources_closure FROM logical_table_sources WHERE closure_table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS errors_rows FROM errors" --knowledge $K; python3 tools/kb.py sql "SELECT kind, count(*) AS n FROM unparsed GROUP BY kind ORDER BY n DESC" --limit 30 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS unparsed_rows FROM unparsed" --knowledge $K
+query: SELECT count(*) AS physical_joins_on_table FROM physical_joins WHERE table1_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' OR table2_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+column: physical_joins_on_table
+1. 5
+query: SELECT count(*) AS physical_keys_on_table FROM physical_keys WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  1
+
+--- 39
+$ K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT j.row_id, j.name, j.table1_id, j.table2_id FROM physical_joins j WHERE j.table1_id = '$T' OR j.table2_id = '$T'" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE [table] = 'unparsed'" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 30 --knowledge $K
+query: SELECT j.row_id, j.name, j.table1_id, j.table2_id FROM physical_joins j WHERE j.table1_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' OR j.table2_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  5
+1.
+   row_id: [kb:sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F.SAMP_REVENUE_F_FKey]
+   name: SAMP_REVENUE_F_FKey
+   table1_id: [kb:sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F]
+
+--- 40
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT j.row_id, j.name, j.table1_id, j.table2_id FROM physical_joins j WHERE j.table1_id = '$T' OR j.table2_id = '$T'" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE [table] = 'unparsed'" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 30 --knowledge $K
+query: SELECT j.row_id, j.name, j.table1_id, j.table2_id FROM physical_joins j WHERE j.table1_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' OR j.table2_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'
+rows:  5
+1.
+   row_id: [kb:sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F.SAMP_REVENUE_F_FKey]
+   name: SAMP_REVENUE_F_FKey
+   table1_id: [kb:sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F]
+
+--- 41
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS unparsed_mentioning_table FROM unparsed WHERE detail LIKE '%SAMP_REVENUE_F%' OR detail LIKE '%Fact Revenue%'" --knowledge $K; python3 tools/kb.py sql "SELECT object_type, kind, count(*) AS n FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalSourceFolder','PresentationTable','PresentationCatalog') GROUP BY object_type, kind" --limit 30 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS report_lineage_rows FROM report_lineage" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS errors_for_path FROM errors" --knowledge $K
+query: SELECT count(*) AS unparsed_mentioning_table FROM unparsed WHERE detail LIKE '%SAMP_REVENUE_F%' OR detail LIKE '%Fact Revenue%'
+rows:  1
+column: unparsed_mentioning_table
+1. 0
+query: SELECT object_type, kind, count(*) AS n FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalSourceFolder','PresentationTable','PresentationCatalog') GROUP BY object_type, kind
+rows:  8
+
+--- 42
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS unparsed_mentioning_table FROM unparsed WHERE detail LIKE '%SAMP_REVENUE_F%' OR detail LIKE '%Fact Revenue%'" --knowledge $K; python3 tools/kb.py sql "SELECT object_type, kind, count(*) AS n FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalSourceFolder','PresentationTable','PresentationCatalog') GROUP BY object_type, kind" --limit 30 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS report_lineage_rows FROM report_lineage" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS errors_for_path FROM errors" --knowledge $K
+query: SELECT count(*) AS unparsed_mentioning_table FROM unparsed WHERE detail LIKE '%SAMP_REVENUE_F%' OR detail LIKE '%Fact Revenue%'
+rows:  1
+column: unparsed_mentioning_table
+1. 0
+query: SELECT object_type, kind, count(*) AS n FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalSourceFolder','PresentationTable','PresentationCatalog') GROUP BY object_type, kind
+rows:  8
+
+--- 43
+$ K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS presentation_columns_all, sum(logical_column_id = '') AS without_logical_column FROM presentation_columns" --knowledge $K; python3 tools/kb.py sql "WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')) SELECT r.pres AS presentation_column, p.name FROM reached r JOIN presentation_columns p ON p.row_id = r.pres ORDER BY p.name" --limit 50 --knowledge $K; python3 tools/kb.py sql "WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')) SELECT count(*) AS second_derivation_count FROM reached" --knowledge $K; python3 tools/kb.py sql "SELECT presentation_column_id FROM lineage WHERE physical_table_id = '$T' EXCEPT SELECT p.row_id FROM presentation_columns p" --knowledge $K
+query: SELECT count(*) AS presentation_columns_all, sum(logical_column_id = '') AS without_logical_column FROM presentation_columns
+rows:  1
+1.
+   presentation_columns_all: 59
+   without_logical_column: 0
+query: WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_i
+
+--- 44
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS presentation_columns_all, sum(logical_column_id = '') AS without_logical_column FROM presentation_columns" --knowledge $K; python3 tools/kb.py sql "WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')) SELECT r.pres AS presentation_column, p.name FROM reached r JOIN presentation_columns p ON p.row_id = r.pres ORDER BY p.name" --limit 50 --knowledge $K; python3 tools/kb.py sql "WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')) SELECT count(*) AS second_derivation_count FROM reached" --knowledge $K; python3 tools/kb.py sql "SELECT presentation_column_id FROM lineage WHERE physical_table_id = '$T' EXCEPT SELECT p.row_id FROM presentation_columns p" --knowledge $K
+query: SELECT count(*) AS presentation_columns_all, sum(logical_column_id = '') AS without_logical_column FROM presentation_columns
+rows:  1
+1.
+   presentation_columns_all: 59
+   without_logical_column: 0
+query: WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_i
+
+--- 45
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'physical_tables', 'physical_columns', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'logical_table_sources', 'logical_table_sources__where_refs', 'lineage', 'logical_columns', 'logical_columns__derived_expr_refs', 'presentation_columns', 'presentation_tables', 'presentation_subject_areas', 'logical_tables', 'physical_joins', 'physical_table_definitions', 'physical_keys', 'lts_joins', 'errors', 'unparsed', 'report_lineage', 'analyses')" --limit 50 --full --knowledge $K
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'physical_tables', 'physical_columns', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'logical_table_sources', 'logical_table_sources__where_refs', 'lineage', 'logical_columns', 'logical_columns__derived_expr_refs', 'presentation_columns', 'presentation_tables', 'presentation_subject_areas', 'logical_tables', 'physical_joins', 'physical_table_definitions', 'physical_keys', 'lts_joins', 'errors', 'unparsed', 'report_lineage', 'analyses')
+rows:  10
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table
+
+--- 46
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'physical_tables', 'physical_columns', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'logical_table_sources', 'logical_table_sources__where_refs', 'lineage', 'logical_columns', 'logical_columns__derived_expr_refs', 'presentation_columns', 'presentation_tables', 'presentation_subject_areas', 'logical_tables', 'physical_joins', 'physical_table_definitions', 'physical_keys', 'lts_joins', 'errors', 'unparsed', 'report_lineage', 'analyses')" --limit 50 --full --knowledge $K
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'physical_tables', 'physical_columns', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'logical_table_sources', 'logical_table_sources__where_refs', 'lineage', 'logical_columns', 'logical_columns__derived_expr_refs', 'presentation_columns', 'presentation_tables', 'presentation_subject_areas', 'logical_tables', 'physical_joins', 'physical_table_definitions', 'physical_keys', 'lts_joins', 'errors', 'unparsed', 'report_lineage', 'analyses')
+rows:  10
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table
+
+--- 47
+$ K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS presentation_columns_for_mapped_not_in_lineage FROM presentation_columns WHERE logical_column_id IN ('[kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (EUR)]','x')" --knowledge $K >/dev/null 2>&1; python3 tools/kb.py sql "SELECT p.row_id, p.name FROM presentation_columns p WHERE p.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T') AND p.row_id NOT IN (SELECT presentation_column_id FROM lineage)" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS aggregation_rules_on_path FROM aggregation_rules WHERE logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mapped_not_in_presentation FROM (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T' AND m.logical_column_id NOT IN (SELECT logical_column_id FROM presentation_columns WHERE logical_column_id <> ''))" --knowledge $K; date +%F; ls samples/sampleapp/artifacts 2>&1 | head; ls samples/sampleapp/artifacts/research 2>&1 | head
+query: SELECT p.row_id, p.name FROM presentation_columns p WHERE p.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F') AND p.row_id NOT IN (SELECT presentation_column_id FROM lineage)
+rows:  0
+note:  no row matched. This is not proof that the thing does not exist: check the spelling and the letter case, the watch-outs of the tables used, and the tables errors and unparsed.
+query: SELECT count(*) AS aggregation_rules_on_path FROM aggregation_rules WHERE logical_column_id IN (SELECT DIS
+
+--- 48
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS presentation_columns_for_mapped_not_in_lineage FROM presentation_columns WHERE logical_column_id IN ('[kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (EUR)]','x')" --knowledge $K >/dev/null 2>&1; python3 tools/kb.py sql "SELECT p.row_id, p.name FROM presentation_columns p WHERE p.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T') AND p.row_id NOT IN (SELECT presentation_column_id FROM lineage)" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS aggregation_rules_on_path FROM aggregation_rules WHERE logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mapped_not_in_presentation FROM (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T' AND m.logical_column_id NOT IN (SELECT logical_column_id FROM presentation_columns WHERE logical_column_id <> ''))" --knowledge $K; date +%F; ls samples/sampleapp/artifacts 2>&1 | head; ls samples/sampleapp/artifacts/research 2>&1 | head
+query: SELECT p.row_id, p.name FROM presentation_columns p WHERE p.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F') AND p.row_id NOT IN (SELECT presentation_column_id FROM lineage)
+rows:  0
+note:  no row matched. This is not proof that the thing does not exist: check the spelling and the letter case, the watch-outs of the tables used, and the tables errors and unparsed.
+query: SELECT count(*) AS aggregation_rules_on_path FROM aggregation_rules WHERE logical_column_id IN (SELECT DIS
+
+--- 49
+$ ls -la samples/sampleapp/artifacts/research/2026-12-11; K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT a.row_id, a.logical_column_id, lc.name AS logical_column FROM aggregation_rules a JOIN logical_columns lc ON lc.row_id = a.logical_column_id WHERE a.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')" --limit 20 --knowledge $K
+total 8
+drwxrwxr-x 2 kamal kamal 4096 Dec 11 09:01 .
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 09:01 ..
+query: SELECT a.row_id, a.logical_column_id, lc.name AS logical_column FROM aggregation_rules a JOIN logical_columns lc ON lc.row_id = a.logical_column_id WHERE a.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')
+rows:  8
+1.
+
+--- 50
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls -la samples/sampleapp/artifacts/research/2026-12-11; K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT a.row_id, a.logical_column_id, lc.name AS logical_column FROM aggregation_rules a JOIN logical_columns lc ON lc.row_id = a.logical_column_id WHERE a.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')" --limit 20 --knowledge $K
+total 8
+drwxrwxr-x 2 kamal kamal 4096 Dec 11 09:01 .
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 09:01 ..
+query: SELECT a.row_id, a.logical_column_id, lc.name AS logical_column FROM aggregation_rules a JOIN logical_columns lc ON lc.row_id = a.logical_column_id WHERE a.logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')
+rows:  8
+1.
+
+--- 51
+$ K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS entries_on_path_mappings, sum(value = '') AS entries_empty FROM lts_column_map__physical_expr_refs WHERE row_id IN (SELECT DISTINCT l.row_id FROM lts_column_map__physical_expr_refs l WHERE l.value IN (SELECT row_id FROM physical_columns WHERE table_id = '$T'))" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_with_empty_entry_on_path FROM lts_column_map__physical_expr_refs WHERE value = '' AND row_id IN (SELECT row_id FROM lts_column_map WHERE logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T'))" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_with_empty_entry_overall, (SELECT count(*) FROM lts_column_map__physical_expr_refs WHERE value = '') AS empty_entries_overall FROM lts_column_map__physical_expr_refs WHERE value = ''" --knowledge $K
+query: SELECT count(*) AS entries_on_path_mappings, sum(value = '') AS entries_empty FROM lts_column_map__physical_expr_refs WHERE row_id IN (SELECT DISTINCT l.row_id FROM lts_column_map__physical_expr_refs l WHERE l.value IN (SELECT row_id FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))
+rows:  1
+1.
+   entries_on_path_mappings: 17
+   entries_empty: 0
+query: SELECT count(*) AS mappings_with_empty_entry_on_path FROM lts_column_map__physical_expr_refs WHERE value = '' AND row_id IN (SELECT row_id FROM lts_column_map WHERE logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id
+
+--- 52
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "SELECT count(*) AS entries_on_path_mappings, sum(value = '') AS entries_empty FROM lts_column_map__physical_expr_refs WHERE row_id IN (SELECT DISTINCT l.row_id FROM lts_column_map__physical_expr_refs l WHERE l.value IN (SELECT row_id FROM physical_columns WHERE table_id = '$T'))" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_with_empty_entry_on_path FROM lts_column_map__physical_expr_refs WHERE value = '' AND row_id IN (SELECT row_id FROM lts_column_map WHERE logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T'))" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_with_empty_entry_overall, (SELECT count(*) FROM lts_column_map__physical_expr_refs WHERE value = '') AS empty_entries_overall FROM lts_column_map__physical_expr_refs WHERE value = ''" --knowledge $K
+query: SELECT count(*) AS entries_on_path_mappings, sum(value = '') AS entries_empty FROM lts_column_map__physical_expr_refs WHERE row_id IN (SELECT DISTINCT l.row_id FROM lts_column_map__physical_expr_refs l WHERE l.value IN (SELECT row_id FROM physical_columns WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))
+rows:  1
+1.
+   entries_on_path_mappings: 17
+   entries_empty: 0
+query: SELECT count(*) AS mappings_with_empty_entry_on_path FROM lts_column_map__physical_expr_refs WHERE value = '' AND row_id IN (SELECT row_id FROM lts_column_map WHERE logical_column_id IN (SELECT DISTINCT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id
+
+--- 53
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT pt.row_id AS presentation_table, pt.name, sa.row_id AS subject_area, sa.name AS subject_area_name FROM presentation_tables pt JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE pt.row_id IN (SELECT table_id FROM presentation_columns WHERE row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))" --limit 10 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, table_id FROM physical_table_definitions WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --limit 5 --knowledge $K
+query: SELECT pt.row_id AS presentation_table, pt.name, sa.row_id AS subject_area, sa.name AS subject_area_name FROM presentation_tables pt JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE pt.row_id IN (SELECT table_id FROM presentation_columns WHERE row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))
+rows:  1
+1.
+   presentation_table: [kb:sampleapp::pres::Sample Sales.Fact Revenue]
+   name: Fact Revenue
+   subject_area: [kb:sampleapp::pres::Sample Sales]
+
+--- 54
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT pt.row_id AS presentation_table, pt.name, sa.row_id AS subject_area, sa.name AS subject_area_name FROM presentation_tables pt JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE pt.row_id IN (SELECT table_id FROM presentation_columns WHERE row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))" --limit 10 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, table_id FROM physical_table_definitions WHERE table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'" --limit 5 --knowledge $K
+query: SELECT pt.row_id AS presentation_table, pt.name, sa.row_id AS subject_area, sa.name AS subject_area_name FROM presentation_tables pt JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE pt.row_id IN (SELECT table_id FROM presentation_columns WHERE row_id IN (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'))
+rows:  1
+1.
+   presentation_table: [kb:sampleapp::pres::Sample Sales.Fact Revenue]
+   name: Fact Revenue
+   subject_area: [kb:sampleapp::pres::Sample Sales]
+
+--- 55
+$ K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')), first(pres) AS (SELECT presentation_column_id FROM lineage WHERE physical_table_id = '$T' UNION SELECT row_id FROM presentation_columns WHERE logical_column_id = 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Preferred Currency') SELECT 'second_not_in_first' AS side, count(*) AS n FROM (SELECT pres FROM reached EXCEPT SELECT pres FROM first) UNION ALL SELECT 'first_not_in_second', count(*) FROM (SELECT pres FROM first EXCEPT SELECT pres FROM reached) UNION ALL SELECT 'first_total', count(*) FROM first" --knowledge $K
+query: WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')), first(pres) AS (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' UNION SELECT ro
+
+--- 56
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; T='sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F'; python3 tools/kb.py sql "WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = '$T')), first(pres) AS (SELECT presentation_column_id FROM lineage WHERE physical_table_id = '$T' UNION SELECT row_id FROM presentation_columns WHERE logical_column_id = 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Preferred Currency') SELECT 'second_not_in_first' AS side, count(*) AS n FROM (SELECT pres FROM reached EXCEPT SELECT pres FROM first) UNION ALL SELECT 'first_not_in_second', count(*) FROM (SELECT pres FROM first EXCEPT SELECT pres FROM reached) UNION ALL SELECT 'first_total', count(*) FROM first" --knowledge $K
+query: WITH RECURSIVE down(pres, id) AS (SELECT p.row_id, p.logical_column_id FROM presentation_columns p WHERE p.logical_column_id <> '' UNION SELECT down.pres, d.value FROM down JOIN logical_columns__derived_expr_refs d ON d.row_id = down.id), reached(pres) AS (SELECT DISTINCT dn.pres FROM down dn WHERE dn.id IN (SELECT m.logical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs l ON l.row_id = m.row_id JOIN physical_columns pc ON pc.row_id = l.value WHERE pc.table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F')), first(pres) AS (SELECT presentation_column_id FROM lineage WHERE physical_table_id = 'sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_F' UNION SELECT ro
+
+--- 57
+$ python3 tools/kb.py check-citations samples/sampleapp/artifacts/research/2026-12-11/where-samp-revenue-f-is-used.md --knowledge samples/sampleapp/knowledge; echo "exit=$?"
+document:  samples/sampleapp/artifacts/research/2026-12-11/where-samp-revenue-f-is-used.md
+citations: 65, naming 65 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 58
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/sampleapp/artifacts/research/2026-12-11/where-samp-revenue-f-is-used.md --knowledge samples/sampleapp/knowledge; echo "exit=$?"
+document:  samples/sampleapp/artifacts/research/2026-12-11/where-samp-revenue-f-is-used.md
+citations: 65, naming 65 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+

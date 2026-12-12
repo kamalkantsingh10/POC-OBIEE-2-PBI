@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<sawd:dashboard xmlns:sawd="com.siebel.analytics.web/dashboard/v1.1" xmlns:saw="com.siebel.analytics.web/report/v1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlVersion="200810300">
+<sawd:dashboardPageRef path="Monthly" type="catalog" hidden="false"/>
+<sawd:dashboardPageRef path="By Product" type="catalog" hidden="false"/>
+</sawd:dashboard>

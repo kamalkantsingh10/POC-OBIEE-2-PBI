@@ -1,0 +1,25 @@
+item_id,status,last_question,note
+_run,start,0,
+_area:pilot-sales,found,0,"Status: reviewed 2026-12-11 (19 findings corrected, 0 turned into questions, 10 questions open; reviewed in the same session as the writing)"
+revenue-by-product-c0-0,written,0,T02.C02
+revenue-by-product-c0-1,written,0,T02.C03
+revenue-by-product-c0-2,written,0,T02.C04
+revenue-by-product-c0-3,written,0,M03
+revenue-by-product-c0-4,written,0,M04
+units-by-region-c0-0,written,0,T03.C02
+units-by-region-c0-1,written,0,T02.C02
+units-by-region-c0-2,written,1,M04
+_document,assembled,1,
+revenue-by-product-c0-0,reviewed,2,0 findings
+revenue-by-product-c0-1,reviewed,2,0 findings
+revenue-by-product-c0-2,reviewed,2,0 findings
+revenue-by-product-c0-3,reviewed,2,0 findings
+revenue-by-product-c0-4,reviewed,2,0 findings
+units-by-region-c0-0,reviewed,2,0 findings
+units-by-region-c0-1,reviewed,2,0 findings
+units-by-region-c0-2,reviewed,2,0 findings
+_fields,reviewed,2,0 findings
+_filters,reviewed,2,0 findings
+_questions,reviewed,2,2 findings
+_summary,reviewed,2,0 findings
+_document,reviewed,2,2026-12-11

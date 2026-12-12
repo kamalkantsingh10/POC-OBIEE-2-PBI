@@ -1,0 +1,3 @@
+"row_id","rpd_id","logical_table_id","name","is_active","priority","fragment_text","fragment_text_desc","fragment_refs","where_text","where_text_desc","where_refs","group_by_text","group_by_text_desc","group_by_refs","closure_table_id"
+"linked-estate::bmm::Linked BM.Fact.src.A Detail","linked-estate","linked-estate::bmm::Linked BM.Fact","A Detail","true","","","","","","","","","","",""
+"linked-estate::bmm::Linked BM.Fact.src.B Aggregate","linked-estate","linked-estate::bmm::Linked BM.Fact","B Aggregate","true","","","","","","","","","","",""

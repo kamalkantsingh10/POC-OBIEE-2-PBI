@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PresentationTable mdsid="ptab_prod" name="Product" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/PresentationCatalog/pilot-sales.xml#sa_sales">
+<PresentationColumn mdsid="pcol_line" name="Product Line" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-product.xml#lc_line"/>
+<PresentationColumn mdsid="pcol_brand" name="Brand" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-product.xml#lc_brand"/>
+<PresentationColumn mdsid="pcol_pname" name="Product" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-product.xml#lc_pname"/>
+<PresentationColumn mdsid="pcol_pack" name="Pack Size" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-product.xml#lc_pack"/>
+</PresentationTable>

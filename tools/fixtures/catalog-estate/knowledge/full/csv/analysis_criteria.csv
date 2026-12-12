@@ -1,0 +1,7 @@
+"row_id","rpd_id","analysis_id","position","subject_area"
+"linked-estate::cat::shared/linked/area in other case#criteria0","linked-estate","linked-estate::cat::shared/linked/area in other case","0","""linked sa"""
+"linked-estate::cat::shared/linked/area is a dataset#criteria0","linked-estate","linked-estate::cat::shared/linked/area is a dataset","0","XSA('u'.'d')"
+"linked-estate::cat::shared/linked/area not in estate#criteria0","linked-estate","linked-estate::cat::shared/linked/area not in estate","0","""Nowhere"""
+"linked-estate::cat::shared/linked/area not stated#criteria0","linked-estate","linked-estate::cat::shared/linked/area not stated","0",""
+"linked-estate::cat::shared/linked/area without quotes#criteria0","linked-estate","linked-estate::cat::shared/linked/area without quotes","0","Linked SA"
+"linked-estate::cat::shared/linked/every outcome#criteria0","linked-estate","linked-estate::cat::shared/linked/every outcome","0","""Linked SA"""

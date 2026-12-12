@@ -1,0 +1,10 @@
+## Findings
+
+### F1. The logical keys of the three dimension tables are made of the fields Month, Product and Region, while the physical keys are made of DATE_KEY, PRODUCT_KEY and REGION_KEY: a possible mismatch
+Kind: possible key mismatch
+Found in: table-02-dim-date, table-03-dim-product, table-04-dim-region, dbtable-01-w-date-d, dbtable-02-w-product-d, dbtable-03-w-region-d
+What the export shows: the logical key "Dim Date Key" of Dim Date is made of the field Month [kb:pilot-estate::bmm::Pilot Sales BM.Dim Date.key.Dim Date Key]; the physical key W_DATE_D_PK of W_DATE_D is made of the column DATE_KEY [kb:pilot-estate::phys::Pilot Warehouse.PILOT_DW.W_DATE_D.key.W_DATE_D_PK] (section Database table W_DATE_D). The logical key "Dim Product Key" of Dim Product is made of the field Product [kb:pilot-estate::bmm::Pilot Sales BM.Dim Product.key.Dim Product Key]; the physical key W_PRODUCT_D_PK of W_PRODUCT_D is made of the column PRODUCT_KEY [kb:pilot-estate::phys::Pilot Warehouse.PILOT_DW.W_PRODUCT_D.key.W_PRODUCT_D_PK] (section Database table W_PRODUCT_D). The logical key "Dim Region Key" of Dim Region is made of the field Region [kb:pilot-estate::bmm::Pilot Sales BM.Dim Region.key.Dim Region Key]; the physical key W_REGION_D_PK of W_REGION_D is made of the column REGION_KEY [kb:pilot-estate::phys::Pilot Warehouse.PILOT_DW.W_REGION_D.key.W_REGION_D_PK] (section Database table W_REGION_D). The three foreign keys of W_SALES_F point at the columns DATE_KEY, PRODUCT_KEY and REGION_KEY (section Database table W_SALES_F).
+Why it may matter: the repository records each logical key as primary. If the logical keys were meant to identify the same rows as the physical keys, they are built from different columns, and the same would be carried into the new platform.
+How to check: in the OBIEE Administration Tool, open each business table (Dim Date, Dim Product, Dim Region) and its key, and bring back the key's columns as recorded there. Then bring back the same for the physical keys W_DATE_D_PK, W_PRODUCT_D_PK and W_REGION_D_PK. Record whether the logical keys were chosen on purpose.
+Closing:
+

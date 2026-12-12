@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PresentationTable mdsid="ptab_reg" name="Region" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/PresentationCatalog/pilot-sales.xml#sa_sales">
+<PresentationColumn mdsid="pcol_region" name="Region" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-region.xml#lc_region"/>
+<PresentationColumn mdsid="pcol_country" name="Country" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-region.xml#lc_country"/>
+</PresentationTable>

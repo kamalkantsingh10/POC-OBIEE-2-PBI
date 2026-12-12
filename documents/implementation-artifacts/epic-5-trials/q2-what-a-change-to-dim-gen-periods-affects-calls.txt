@@ -1,0 +1,741 @@
+# Every command the trial run made, in order, with the first lines of what each printed.
+# Model: Claude Haiku, fresh context. Taken from the run's own record on 2026-12-11.
+
+Files read: 
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-migration-agent/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/report.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/confirm.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/report.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/confirm.md
+
+--- 1
+$ ls -la tools/ samples/bi-analytics-2013/ samples/bi-analytics-2013/knowledge/ 2>&1; ls samples/bi-analytics-2013/knowledge/full/csv 2>&1 | head -50; ls samples/bi-analytics-2013/artifacts 2>&1; which python3 python; python3 --version
+samples/bi-analytics-2013/:
+total 12
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:50 .
+drwxrwxr-x 6 kamal kamal 4096 Dec 11 08:58 ..
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:58 knowledge
+
+
+--- 2
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls -la tools/ samples/bi-analytics-2013/ samples/bi-analytics-2013/knowledge/ 2>&1; ls samples/bi-analytics-2013/knowledge/full/csv 2>&1 | head -50; ls samples/bi-analytics-2013/artifacts 2>&1; which python3 python; python3 --version
+samples/bi-analytics-2013/:
+total 12
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:50 .
+drwxrwxr-x 6 kamal kamal 4096 Dec 11 08:58 ..
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:58 knowledge
+
+
+--- 3
+$ python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/bi-analytics-2013/knowledge
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 22
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 4
+$ python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/bi-analytics-2013/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 5
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/bi-analytics-2013/knowledge
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 22
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 6
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/bi-analytics-2013/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 7
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = 'physical_tables'" --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::phys::<container>.<table name>.
+   references_table: (empty)
+
+--- 8
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = 'physical_tables'" --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::phys::<container>.<table name>.
+   references_table: (empty)
+
+--- 9
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM physical_tables WHERE name = 'DIM_GEN_PERIODS'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) FROM physical_tables WHERE lower(name) = 'dim_gen_periods'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, container, table_type, source_table_id FROM physical_tables WHERE name LIKE '%gen_period%'" --limit 20 --full --knowledge $K
+query: SELECT count(*) FROM physical_tables WHERE name = 'DIM_GEN_PERIODS'
+rows:  1
+column: count(*)
+1. 1
+query: SELECT count(*) FROM physical_tables WHERE lower(name) = 'dim_gen_periods'
+rows:  1
+
+--- 10
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM physical_tables WHERE name = 'DIM_GEN_PERIODS'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) FROM physical_tables WHERE lower(name) = 'dim_gen_periods'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, container, table_type, source_table_id FROM physical_tables WHERE name LIKE '%gen_period%'" --limit 20 --full --knowledge $K
+query: SELECT count(*) FROM physical_tables WHERE name = 'DIM_GEN_PERIODS'
+rows:  1
+column: count(*)
+1. 1
+query: SELECT count(*) FROM physical_tables WHERE lower(name) = 'dim_gen_periods'
+rows:  1
+
+--- 11
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE holds_list = 'true' AND references_table = ''" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM physical_tables WHERE source_table_id = '[kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS]'" --limit 20 --knowledge $K
+query: SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'
+rows:  11
+1.
+   table: physical_tables
+   column: source_table_id
+   holds_list: false
+
+--- 12
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE holds_list = 'true' AND references_table = ''" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM physical_tables WHERE source_table_id = '[kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS]'" --limit 20 --knowledge $K
+query: SELECT [table], [column], holds_list FROM schema WHERE references_table = 'physical_tables'
+rows:  11
+1.
+   table: physical_tables
+   column: source_table_id
+   holds_list: false
+
+--- 13
+$ K=samples/bi-analytics-2013/knowledge; for T in physical_columns physical_joins physical_keys physical_table_definitions; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <table row_id>.<column name>.
+   references_table: (empty)
+
+--- 14
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for T in physical_columns physical_joins physical_keys physical_table_definitions; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <table row_id>.<column name>.
+   references_table: (empty)
+
+--- 15
+$ K=samples/bi-analytics-2013/knowledge; for T in lts_tables lts_joins lts_column_map; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'lts_tables' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: row_id
+   meaning: Row identifier: <source row_id>#table<n>, n being position.
+   references_table: (empty)
+
+--- 16
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for T in lts_tables lts_joins lts_column_map; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'lts_tables' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: row_id
+   meaning: Row identifier: <source row_id>#table<n>, n being position.
+   references_table: (empty)
+
+--- 17
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = '$T' ORDER BY CAST(position AS INTEGER)" --limit 200 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, kind, name, table1_id, table2_id, cardinality FROM physical_joins WHERE table1_id = '$T' OR table2_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, columns FROM physical_keys WHERE table_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, database, text FROM physical_table_definitions WHERE table_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, table_type, source_table_id FROM physical_tables WHERE row_id = '$T'" --knowledge $K
+query: SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+column: columns_of_table
+1. 8
+query: SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' ORDER BY CAST(position AS INTEGER)
+rows:  8
+
+--- 18
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = '$T' ORDER BY CAST(position AS INTEGER)" --limit 200 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, kind, name, table1_id, table2_id, cardinality FROM physical_joins WHERE table1_id = '$T' OR table2_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, columns FROM physical_keys WHERE table_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, database, text FROM physical_table_definitions WHERE table_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, table_type, source_table_id FROM physical_tables WHERE row_id = '$T'" --knowledge $K
+query: SELECT count(*) AS columns_of_table FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+column: columns_of_table
+1. 8
+query: SELECT row_id, name, data_type, position FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' ORDER BY CAST(position AS INTEGER)
+rows:  8
+
+--- 19
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT count(*) AS lts_tables_using_table, count(DISTINCT source_id) AS sources FROM lts_tables WHERE physical_table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, t.source_id, t.position, s.name AS logical_table_source_name FROM lts_tables t LEFT JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS joins_naming_table, sum(table1_id = '$T') AS as_table1, sum(table2_id = '$T') AS as_table2 FROM lts_joins WHERE table1_id = '$T' OR table2_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, source_id, join_type, cardinality, table1_id, table2_id, physical_join_id FROM lts_joins WHERE table1_id = '$T' OR table2_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows_using_table FROM lineage WHERE physical_table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS closure_uses FROM logical_table_sources WHERE closure_table_id = '$T'" --knowledge $K
+query: SELECT count(*) AS lts_tables_using_table, count(DISTINCT source_id) AS sources FROM lts_tables WHERE physical_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+1.
+   lts_tables_using_table: 0
+   sources: 0
+query: SELECT t.row_id, t.source_id, t.position, s.name AS logical_table_source_name FROM lts_tables t LEFT JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+
+--- 20
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT count(*) AS lts_tables_using_table, count(DISTINCT source_id) AS sources FROM lts_tables WHERE physical_table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, t.source_id, t.position, s.name AS logical_table_source_name FROM lts_tables t LEFT JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS joins_naming_table, sum(table1_id = '$T') AS as_table1, sum(table2_id = '$T') AS as_table2 FROM lts_joins WHERE table1_id = '$T' OR table2_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, source_id, join_type, cardinality, table1_id, table2_id, physical_join_id FROM lts_joins WHERE table1_id = '$T' OR table2_id = '$T'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows_using_table FROM lineage WHERE physical_table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS closure_uses FROM logical_table_sources WHERE closure_table_id = '$T'" --knowledge $K
+query: SELECT count(*) AS lts_tables_using_table, count(DISTINCT source_id) AS sources FROM lts_tables WHERE physical_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+1.
+   lts_tables_using_table: 0
+   sources: 0
+query: SELECT t.row_id, t.source_id, t.position, s.name AS logical_table_source_name FROM lts_tables t LEFT JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+
+--- 21
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT count(*) AS mappings_by_single_link FROM lts_column_map WHERE physical_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = '$T')" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT l.row_id AS mapping, l.position, c.name AS physical_column, m.source_id, m.logical_column_id, m.logical_expr_text_desc FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value JOIN lts_column_map m ON m.row_id = l.row_id WHERE c.table_id = '$T' ORDER BY l.row_id" --limit 200 --full --knowledge $K
+query: SELECT count(*) AS mappings_by_single_link FROM lts_column_map WHERE physical_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS')
+rows:  1
+column: mappings_by_single_link
+1. 0
+query: SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+
+--- 22
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT count(*) AS mappings_by_single_link FROM lts_column_map WHERE physical_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = '$T')" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T'" --knowledge $K; python3 tools/kb.py sql "SELECT l.row_id AS mapping, l.position, c.name AS physical_column, m.source_id, m.logical_column_id, m.logical_expr_text_desc FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value JOIN lts_column_map m ON m.row_id = l.row_id WHERE c.table_id = '$T' ORDER BY l.row_id" --limit 200 --full --knowledge $K
+query: SELECT count(*) AS mappings_by_single_link FROM lts_column_map WHERE physical_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS')
+rows:  1
+column: mappings_by_single_link
+1. 0
+query: SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+
+--- 23
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(physical_column_id = '') AS single_link_empty, sum(physical_expr_refs = '') AS list_cell_empty FROM lts_column_map" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(physical_table_id = '') AS table_link_empty FROM lts_tables" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, physical_expr_text_desc, logical_column_id FROM lts_column_map WHERE physical_expr_text_desc LIKE '%GEN_PERIODS%' OR physical_expr_text LIKE '%GEN_PERIODS%'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM lineage WHERE physical_table_id = ''" --knowledge $K
+query: SELECT count(*) AS all_rows, sum(physical_column_id = '') AS single_link_empty, sum(physical_expr_refs = '') AS list_cell_empty FROM lts_column_map
+rows:  1
+1.
+   all_rows: 940
+   single_link_empty: 0
+   list_cell_empty: 0
+
+--- 24
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(physical_column_id = '') AS single_link_empty, sum(physical_expr_refs = '') AS list_cell_empty FROM lts_column_map" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(physical_table_id = '') AS table_link_empty FROM lts_tables" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, physical_expr_text_desc, logical_column_id FROM lts_column_map WHERE physical_expr_text_desc LIKE '%GEN_PERIODS%' OR physical_expr_text LIKE '%GEN_PERIODS%'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM lineage WHERE physical_table_id = ''" --knowledge $K
+query: SELECT count(*) AS all_rows, sum(physical_column_id = '') AS single_link_empty, sum(physical_expr_refs = '') AS list_cell_empty FROM lts_column_map
+rows:  1
+1.
+   all_rows: 940
+   single_link_empty: 0
+   list_cell_empty: 0
+
+--- 25
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE ([column] LIKE '%text%' OR [column] LIKE '%formula%' OR [column] LIKE '%expr%' OR [column] LIKE '%where%' OR [column] LIKE '%fragment%' OR [column] LIKE '%group%' OR [column] LIKE '%filter%' OR [column] LIKE '%definition%') AND [column] NOT LIKE '%_refs' AND [column] NOT LIKE '%_refs_%' ORDER BY [table], [column]" --limit 200 --knowledge $K
+query: SELECT [table], [column] FROM schema WHERE ([column] LIKE '%text%' OR [column] LIKE '%formula%' OR [column] LIKE '%expr%' OR [column] LIKE '%where%' OR [column] LIKE '%fragment%' OR [column] LIKE '%group%' OR [column] LIKE '%filter%' OR [column] LIKE '%definition%') AND [column] NOT LIKE '%_refs' AND [column] NOT LIKE '%_refs_%' ORDER BY [table], [column]
+rows:  32
+1.
+   table: aggregation_rules
+   column: expr_text
+2.
+
+--- 26
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE ([column] LIKE '%text%' OR [column] LIKE '%formula%' OR [column] LIKE '%expr%' OR [column] LIKE '%where%' OR [column] LIKE '%fragment%' OR [column] LIKE '%group%' OR [column] LIKE '%filter%' OR [column] LIKE '%definition%') AND [column] NOT LIKE '%_refs' AND [column] NOT LIKE '%_refs_%' ORDER BY [table], [column]" --limit 200 --knowledge $K
+query: SELECT [table], [column] FROM schema WHERE ([column] LIKE '%text%' OR [column] LIKE '%formula%' OR [column] LIKE '%expr%' OR [column] LIKE '%where%' OR [column] LIKE '%fragment%' OR [column] LIKE '%group%' OR [column] LIKE '%filter%' OR [column] LIKE '%definition%') AND [column] NOT LIKE '%_refs' AND [column] NOT LIKE '%_refs_%' ORDER BY [table], [column]
+rows:  32
+1.
+   table: aggregation_rules
+   column: expr_text
+2.
+
+--- 27
+$ K=samples/bi-analytics-2013/knowledge; Q="SELECT 'aggregation_rules.expr_text' AS source, count(*) AS n FROM aggregation_rules WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_columns.formula', count(*) FROM analysis_columns WHERE formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_filters.expr_text', count(*) FROM analysis_filters WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_prompts.column_formula', count(*) FROM analysis_prompts WHERE column_formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text', count(*) FROM logical_columns WHERE derived_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text_desc', count(*) FROM logical_columns WHERE derived_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.mapping_expr_text', count(*) FROM logical_columns WHERE mapping_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.mapping_expr_text_desc', count(*) FROM logical_columns WHERE mapping_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.fragment_text', count(*) FROM logical_table_sources WHERE fragment_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.fragment_text_desc', count(*) FROM logical_table_sources WHERE fragment_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.group_by_text', count(*) FROM logical_table_sources WHERE group_by_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.group_by_text_desc', count(*) FROM logical_table_sources WHERE group_by_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.where_text', count(*) FROM logical_table_sources WHERE where_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.where_text_desc', count(*) FROM logical_table_sources WHERE where_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'lts_column_map.logical_expr_text', count(*) FROM lts_column_map WHERE logical_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'lts_column_map.logical_expr_text_desc', count(*) FROM lts_column_map WHERE logical_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'lts_column_map.physical_expr_text_desc', count(*) FROM lts_column_map WHERE physical_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'physical_joins.expr_text', count(*) FROM physical_joins WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'physical_joins.expr_text_desc', count(*) FROM physical_joins WHERE expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'physical_table_definitions.text', count(*) FROM physical_table_definitions WHERE text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'report_lineage.reference_text', count(*) FROM report_lineage WHERE reference_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'saved_filters.expr_text', count(*) FROM saved_filters WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'security_rls.expr_text', count(*) FROM security_rls WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'security_rls.expr_text_desc', count(*) FROM security_rls WHERE expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'variables.expr_text', count(*) FROM variables WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'variables.expr_text_desc', count(*) FROM variables WHERE expr_text_desc LIKE '%GEN_PERIOD%'"; python3 tools/kb.py sql "$Q" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE [table] IN ('physical_tables','physical_columns') AND 1=0" --knowledge $K >/dev/null; python3 tools/kb.py sql "SELECT count(*) AS rows_in_errors_or_unparsed_mentioning FROM (SELECT * FROM unparsed) WHERE 0" --knowledge $K >/dev/null; python3 tools/kb.py sql "SELECT count(*) AS n FROM errors" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed" --knowledge $K
+query: SELECT 'aggregation_rules.expr_text' AS source, count(*) AS n FROM aggregation_rules WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_columns.formula', count(*) FROM analysis_columns WHERE formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_filters.expr_text', count(*) FROM analysis_filters WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_prompts.column_formula', count(*) FROM analysis_prompts WHERE column_formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text', count(*) FROM logical_columns WHERE derived_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text_desc', count(*) FROM logical_columns WHERE d
+
+--- 28
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; Q="SELECT 'aggregation_rules.expr_text' AS source, count(*) AS n FROM aggregation_rules WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_columns.formula', count(*) FROM analysis_columns WHERE formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_filters.expr_text', count(*) FROM analysis_filters WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_prompts.column_formula', count(*) FROM analysis_prompts WHERE column_formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text', count(*) FROM logical_columns WHERE derived_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text_desc', count(*) FROM logical_columns WHERE derived_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.mapping_expr_text', count(*) FROM logical_columns WHERE mapping_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.mapping_expr_text_desc', count(*) FROM logical_columns WHERE mapping_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.fragment_text', count(*) FROM logical_table_sources WHERE fragment_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.fragment_text_desc', count(*) FROM logical_table_sources WHERE fragment_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.group_by_text', count(*) FROM logical_table_sources WHERE group_by_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.group_by_text_desc', count(*) FROM logical_table_sources WHERE group_by_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.where_text', count(*) FROM logical_table_sources WHERE where_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_table_sources.where_text_desc', count(*) FROM logical_table_sources WHERE where_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'lts_column_map.logical_expr_text', count(*) FROM lts_column_map WHERE logical_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'lts_column_map.logical_expr_text_desc', count(*) FROM lts_column_map WHERE logical_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'lts_column_map.physical_expr_text_desc', count(*) FROM lts_column_map WHERE physical_expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'physical_joins.expr_text', count(*) FROM physical_joins WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'physical_joins.expr_text_desc', count(*) FROM physical_joins WHERE expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'physical_table_definitions.text', count(*) FROM physical_table_definitions WHERE text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'report_lineage.reference_text', count(*) FROM report_lineage WHERE reference_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'saved_filters.expr_text', count(*) FROM saved_filters WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'security_rls.expr_text', count(*) FROM security_rls WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'security_rls.expr_text_desc', count(*) FROM security_rls WHERE expr_text_desc LIKE '%GEN_PERIOD%' UNION ALL SELECT 'variables.expr_text', count(*) FROM variables WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'variables.expr_text_desc', count(*) FROM variables WHERE expr_text_desc LIKE '%GEN_PERIOD%'"; python3 tools/kb.py sql "$Q" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE [table] IN ('physical_tables','physical_columns') AND 1=0" --knowledge $K >/dev/null; python3 tools/kb.py sql "SELECT count(*) AS rows_in_errors_or_unparsed_mentioning FROM (SELECT * FROM unparsed) WHERE 0" --knowledge $K >/dev/null; python3 tools/kb.py sql "SELECT count(*) AS n FROM errors" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed" --knowledge $K
+query: SELECT 'aggregation_rules.expr_text' AS source, count(*) AS n FROM aggregation_rules WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_columns.formula', count(*) FROM analysis_columns WHERE formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_filters.expr_text', count(*) FROM analysis_filters WHERE expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'analysis_prompts.column_formula', count(*) FROM analysis_prompts WHERE column_formula LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text', count(*) FROM logical_columns WHERE derived_expr_text LIKE '%GEN_PERIOD%' UNION ALL SELECT 'logical_columns.derived_expr_text_desc', count(*) FROM logical_columns WHERE d
+
+--- 29
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT 'physical_joins.columns' AS list, count(DISTINCT l.row_id) AS rows_found, count(*) AS entries FROM physical_joins__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T' UNION ALL SELECT 'physical_joins.referenced_columns', count(DISTINCT l.row_id), count(*) FROM physical_joins__referenced_columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T' UNION ALL SELECT 'physical_keys.columns', count(DISTINCT l.row_id), count(*) FROM physical_keys__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T' UNION ALL SELECT 'physical_columns.source_column_id (aliases of its columns)', count(*), 0 FROM physical_columns WHERE source_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = '$T')" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS unparsed_mentioning_table FROM unparsed WHERE 1=1 AND (object_name LIKE '%GEN_PERIOD%' OR content LIKE '%GEN_PERIOD%')" --knowledge $K; python3 tools/kb.py sql "SELECT * FROM unparsed LIMIT 1" --knowledge $K
+query: SELECT 'physical_joins.columns' AS list, count(DISTINCT l.row_id) AS rows_found, count(*) AS entries FROM physical_joins__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' UNION ALL SELECT 'physical_joins.referenced_columns', count(DISTINCT l.row_id), count(*) FROM physical_joins__referenced_columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' UNION ALL SELECT 'physical_keys.columns', count(DISTINCT l.row_id), count(*) FROM physical_keys__columns l JOIN physical_columns c ON c.ro
+
+--- 30
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT 'physical_joins.columns' AS list, count(DISTINCT l.row_id) AS rows_found, count(*) AS entries FROM physical_joins__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T' UNION ALL SELECT 'physical_joins.referenced_columns', count(DISTINCT l.row_id), count(*) FROM physical_joins__referenced_columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T' UNION ALL SELECT 'physical_keys.columns', count(DISTINCT l.row_id), count(*) FROM physical_keys__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$T' UNION ALL SELECT 'physical_columns.source_column_id (aliases of its columns)', count(*), 0 FROM physical_columns WHERE source_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = '$T')" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS unparsed_mentioning_table FROM unparsed WHERE 1=1 AND (object_name LIKE '%GEN_PERIOD%' OR content LIKE '%GEN_PERIOD%')" --knowledge $K; python3 tools/kb.py sql "SELECT * FROM unparsed LIMIT 1" --knowledge $K
+query: SELECT 'physical_joins.columns' AS list, count(DISTINCT l.row_id) AS rows_found, count(*) AS entries FROM physical_joins__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' UNION ALL SELECT 'physical_joins.referenced_columns', count(DISTINCT l.row_id), count(*) FROM physical_joins__referenced_columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' UNION ALL SELECT 'physical_keys.columns', count(DISTINCT l.row_id), count(*) FROM physical_keys__columns l JOIN physical_columns c ON c.ro
+
+--- 31
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT c.row_id, c.name, c.table_id, s.row_id AS aliased_column, s.table_id AS aliased_table_id FROM physical_columns c JOIN physical_columns s ON s.row_id = c.source_column_id WHERE s.table_id = '$T'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM physical_columns WHERE source_column_id = '' " --knowledge $K
+query: SELECT c.row_id, c.name, c.table_id, s.row_id AS aliased_column, s.table_id AS aliased_table_id FROM physical_columns c JOIN physical_columns s ON s.row_id = c.source_column_id WHERE s.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  8
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods.END_DT]
+   name: END_DT
+   table_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods]
+
+--- 32
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT c.row_id, c.name, c.table_id, s.row_id AS aliased_column, s.table_id AS aliased_table_id FROM physical_columns c JOIN physical_columns s ON s.row_id = c.source_column_id WHERE s.table_id = '$T'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM physical_columns WHERE source_column_id = '' " --knowledge $K
+query: SELECT c.row_id, c.name, c.table_id, s.row_id AS aliased_column, s.table_id AS aliased_table_id FROM physical_columns c JOIN physical_columns s ON s.row_id = c.source_column_id WHERE s.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  8
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods.END_DT]
+   name: END_DT
+   table_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods]
+
+--- 33
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT row_id, name, container, table_type, source_table_id, description FROM physical_tables WHERE row_id = '$P' OR name = 'Periods' OR lower(name) = 'periods'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS columns_of_periods FROM physical_columns WHERE table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS periods_aliases FROM physical_tables WHERE source_table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, sum(source_table_id = '') AS empty_source FROM physical_tables WHERE table_type = 'none' AND 1=1" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lts_tables_using_periods FROM lts_tables WHERE physical_table_id = '$P'" --knowledge $K
+query: SELECT row_id, name, container, table_type, source_table_id, description FROM physical_tables WHERE row_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods' OR name = 'Periods' OR lower(name) = 'periods'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods]
+   name: Periods
+   container: Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW
+
+--- 34
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT row_id, name, container, table_type, source_table_id, description FROM physical_tables WHERE row_id = '$P' OR name = 'Periods' OR lower(name) = 'periods'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS columns_of_periods FROM physical_columns WHERE table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS periods_aliases FROM physical_tables WHERE source_table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, sum(source_table_id = '') AS empty_source FROM physical_tables WHERE table_type = 'none' AND 1=1" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lts_tables_using_periods FROM lts_tables WHERE physical_table_id = '$P'" --knowledge $K
+query: SELECT row_id, name, container, table_type, source_table_id, description FROM physical_tables WHERE row_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods' OR name = 'Periods' OR lower(name) = 'periods'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods]
+   name: Periods
+   container: Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW
+
+--- 35
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT row_id, name, source_table_id FROM physical_tables WHERE source_table_id = '$T'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, t.source_id, t.position, t.physical_table_id, s.name AS logical_table_source_name, s.logical_table_id FROM lts_tables t LEFT JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = '$P'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS joins_naming_periods, sum(table1_id = '$P') AS as_table1, sum(table2_id = '$P') AS as_table2 FROM lts_joins WHERE table1_id = '$P' OR table2_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows FROM lineage WHERE physical_table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS closure_uses FROM logical_table_sources WHERE closure_table_id IN ('$T','$P')" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_by_single_link FROM lts_column_map WHERE physical_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = '$P')" --knowledge $K
+query: SELECT row_id, name, source_table_id FROM physical_tables WHERE source_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods]
+   name: Periods
+   source_table_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS]
+
+--- 36
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT row_id, name, source_table_id FROM physical_tables WHERE source_table_id = '$T'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, t.source_id, t.position, t.physical_table_id, s.name AS logical_table_source_name, s.logical_table_id FROM lts_tables t LEFT JOIN logical_table_sources s ON s.row_id = t.source_id WHERE t.physical_table_id = '$P'" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS joins_naming_periods, sum(table1_id = '$P') AS as_table1, sum(table2_id = '$P') AS as_table2 FROM lts_joins WHERE table1_id = '$P' OR table2_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS lineage_rows FROM lineage WHERE physical_table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS closure_uses FROM logical_table_sources WHERE closure_table_id IN ('$T','$P')" --knowledge $K; python3 tools/kb.py sql "SELECT count(DISTINCT l.row_id) AS mappings_by_list, count(*) AS entries FROM lts_column_map__physical_expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mappings_by_single_link FROM lts_column_map WHERE physical_column_id IN (SELECT row_id FROM physical_columns WHERE table_id = '$P')" --knowledge $K
+query: SELECT row_id, name, source_table_id FROM physical_tables WHERE source_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods]
+   name: Periods
+   source_table_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS]
+
+--- 37
+$ K=samples/bi-analytics-2013/knowledge; for T in logical_columns logical_tables logical_table_sources lineage; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  16
+1.
+   column: row_id
+   meaning: Row identifier: <logical table row_id>.<column name>.
+   references_table: (empty)
+
+--- 38
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for T in logical_columns logical_tables logical_table_sources lineage; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  16
+1.
+   column: row_id
+   meaning: Row identifier: <logical table row_id>.<column name>.
+   references_table: (empty)
+
+--- 39
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT m.row_id AS mapping, pc.name AS physical_column, lc.name AS logical_column, lt.name AS logical_table, s.name AS table_source, s.is_active, m.logical_column_id, m.physical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id JOIN logical_columns lc ON lc.row_id = m.logical_column_id JOIN logical_tables lt ON lt.row_id = lc.table_id JOIN logical_table_sources s ON s.row_id = m.source_id WHERE pc.table_id = '$P' ORDER BY pc.name, lt.name" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mapped_logical_columns, count(DISTINCT m.logical_column_id) AS distinct_logical_columns FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS derived_columns_reading_them FROM logical_columns__derived_expr_refs l WHERE l.value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')" --knowledge $K
+query: SELECT m.row_id AS mapping, pc.name AS physical_column, lc.name AS logical_column, lt.name AS logical_table, s.name AS table_source, s.is_active, m.logical_column_id, m.physical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id JOIN logical_columns lc ON lc.row_id = m.logical_column_id JOIN logical_tables lt ON lt.row_id = lc.table_id JOIN logical_table_sources s ON s.row_id = m.source_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods' ORDER BY pc.name, lt.name
+rows:  8
+1.
+   mapping: [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.src.Periods#map0]
+   physical_column: END_DT
+   logical_column:
+
+--- 40
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT m.row_id AS mapping, pc.name AS physical_column, lc.name AS logical_column, lt.name AS logical_table, s.name AS table_source, s.is_active, m.logical_column_id, m.physical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id JOIN logical_columns lc ON lc.row_id = m.logical_column_id JOIN logical_tables lt ON lt.row_id = lc.table_id JOIN logical_table_sources s ON s.row_id = m.source_id WHERE pc.table_id = '$P' ORDER BY pc.name, lt.name" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS mapped_logical_columns, count(DISTINCT m.logical_column_id) AS distinct_logical_columns FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P'" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS derived_columns_reading_them FROM logical_columns__derived_expr_refs l WHERE l.value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')" --knowledge $K
+query: SELECT m.row_id AS mapping, pc.name AS physical_column, lc.name AS logical_column, lt.name AS logical_table, s.name AS table_source, s.is_active, m.logical_column_id, m.physical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id JOIN logical_columns lc ON lc.row_id = m.logical_column_id JOIN logical_tables lt ON lt.row_id = lc.table_id JOIN logical_table_sources s ON s.row_id = m.source_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods' ORDER BY pc.name, lt.name
+rows:  8
+1.
+   mapping: [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.src.Periods#map0]
+   physical_column: END_DT
+   logical_column:
+
+--- 41
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT j.row_id, s.name AS table_source, lt.name AS logical_table, j.source_table_id, j.join_type, j.cardinality, j.table1_id, j.table2_id, j.physical_join_id FROM lts_joins j JOIN logical_table_sources s ON s.row_id = j.source_id JOIN logical_tables lt ON lt.row_id = s.logical_table_id WHERE j.table1_id = '$P' OR j.table2_id = '$P'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, s.name, lt.name AS logical_table FROM lts_tables t JOIN logical_table_sources s ON s.row_id = t.source_id JOIN logical_tables lt ON lt.row_id = s.logical_table_id WHERE t.source_id = 'bi-analytics-2013::bmm::Anton_Tserakhau.Operations.src.Operations'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT l.row_id AS lineage_row, pc.name AS presentation_column, lc.name AS logical_column, l.source_id, l.physical_column_id FROM lineage l JOIN presentation_columns pc ON pc.row_id = l.presentation_column_id JOIN logical_columns lc ON lc.row_id = l.logical_column_id WHERE l.physical_table_id = '$P' ORDER BY pc.name" --limit 50 --full --knowledge $K
+query: SELECT j.row_id, s.name AS table_source, lt.name AS logical_table, j.source_table_id, j.join_type, j.cardinality, j.table1_id, j.table2_id, j.physical_join_id FROM lts_joins j JOIN logical_table_sources s ON s.row_id = j.source_id JOIN logical_tables lt ON lt.row_id = s.logical_table_id WHERE j.table1_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods' OR j.table2_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'
+rows:  2
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Operations.src.Operations#table0.join0]
+   table_source: Operations
+   logical_table: Operations
+
+--- 42
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; python3 tools/kb.py sql "SELECT j.row_id, s.name AS table_source, lt.name AS logical_table, j.source_table_id, j.join_type, j.cardinality, j.table1_id, j.table2_id, j.physical_join_id FROM lts_joins j JOIN logical_table_sources s ON s.row_id = j.source_id JOIN logical_tables lt ON lt.row_id = s.logical_table_id WHERE j.table1_id = '$P' OR j.table2_id = '$P'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT t.row_id, s.name, lt.name AS logical_table FROM lts_tables t JOIN logical_table_sources s ON s.row_id = t.source_id JOIN logical_tables lt ON lt.row_id = s.logical_table_id WHERE t.source_id = 'bi-analytics-2013::bmm::Anton_Tserakhau.Operations.src.Operations'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT l.row_id AS lineage_row, pc.name AS presentation_column, lc.name AS logical_column, l.source_id, l.physical_column_id FROM lineage l JOIN presentation_columns pc ON pc.row_id = l.presentation_column_id JOIN logical_columns lc ON lc.row_id = l.logical_column_id WHERE l.physical_table_id = '$P' ORDER BY pc.name" --limit 50 --full --knowledge $K
+query: SELECT j.row_id, s.name AS table_source, lt.name AS logical_table, j.source_table_id, j.join_type, j.cardinality, j.table1_id, j.table2_id, j.physical_join_id FROM lts_joins j JOIN logical_table_sources s ON s.row_id = j.source_id JOIN logical_tables lt ON lt.row_id = s.logical_table_id WHERE j.table1_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods' OR j.table2_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'
+rows:  2
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Operations.src.Operations#table0.join0]
+   table_source: Operations
+   logical_table: Operations
+
+--- 43
+$ K=samples/bi-analytics-2013/knowledge; for T in presentation_columns presentation_tables presentation_subject_areas bmm_joins; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'presentation_columns' ORDER BY CAST(position AS INTEGER)
+rows:  7
+1.
+   column: row_id
+   meaning: Row identifier: <presentation table row_id>.<column name>.
+   references_table: (empty)
+
+--- 44
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for T in presentation_columns presentation_tables presentation_subject_areas bmm_joins; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'presentation_columns' ORDER BY CAST(position AS INTEGER)
+rows:  7
+1.
+   column: row_id
+   meaning: Row identifier: <presentation table row_id>.<column name>.
+   references_table: (empty)
+
+--- 45
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT row_id, kind, name, table1_id, table2_id, cardinality, columns, referenced_columns FROM physical_joins WHERE table1_id IN ('$P','$T') OR table2_id IN ('$P','$T') OR row_id LIKE '%Operations_Foreign Key#3%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS periods_fk_refs FROM physical_joins__referenced_columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('$P','$T')" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, columns FROM physical_keys WHERE table_id IN ('$P','$T')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT pc.row_id, pc.name, pt.name AS presentation_table, sa.name AS subject_area FROM presentation_columns pc JOIN presentation_tables pt ON pt.row_id = pc.table_id JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE pc.logical_column_id IN (SELECT l.logical_column_id FROM lineage l WHERE l.physical_table_id = '$P') ORDER BY pt.name, pc.name" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS presentation_columns_from_lineage_columns FROM presentation_columns WHERE logical_column_id IN (SELECT logical_column_id FROM lineage WHERE physical_table_id = '$P')" --knowledge $K
+query: SELECT row_id, kind, name, table1_id, table2_id, cardinality, columns, referenced_columns FROM physical_joins WHERE table1_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') OR table2_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') OR row_id LIKE '%Operations_Foreign Key#3%'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Operations.Operations_Foreign Key#3]
+   kind: foreign_key
+   name: Operations_Foreign Key#3
+
+--- 46
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; python3 tools/kb.py sql "SELECT row_id, kind, name, table1_id, table2_id, cardinality, columns, referenced_columns FROM physical_joins WHERE table1_id IN ('$P','$T') OR table2_id IN ('$P','$T') OR row_id LIKE '%Operations_Foreign Key#3%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS periods_fk_refs FROM physical_joins__referenced_columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('$P','$T')" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, columns FROM physical_keys WHERE table_id IN ('$P','$T')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT pc.row_id, pc.name, pt.name AS presentation_table, sa.name AS subject_area FROM presentation_columns pc JOIN presentation_tables pt ON pt.row_id = pc.table_id JOIN presentation_subject_areas sa ON sa.row_id = pt.subject_area_id WHERE pc.logical_column_id IN (SELECT l.logical_column_id FROM lineage l WHERE l.physical_table_id = '$P') ORDER BY pt.name, pc.name" --limit 50 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS presentation_columns_from_lineage_columns FROM presentation_columns WHERE logical_column_id IN (SELECT logical_column_id FROM lineage WHERE physical_table_id = '$P')" --knowledge $K
+query: SELECT row_id, kind, name, table1_id, table2_id, cardinality, columns, referenced_columns FROM physical_joins WHERE table1_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') OR table2_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') OR row_id LIKE '%Operations_Foreign Key#3%'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Operations.Operations_Foreign Key#3]
+   kind: foreign_key
+   name: Operations_Foreign Key#3
+
+--- 47
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [table], [column], references_table FROM schema WHERE holds_list = 'true' ORDER BY [table], [column]" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column], meaning FROM schema WHERE [table] IN ('bmm_joins','logical_keys','logical_level_keys','logical_levels','logical_dimensions','variables','security_rls','aggregation_rules') AND (references_table LIKE 'logical%' OR references_table = 'physical_columns' OR references_table = 'logical_tables' OR [column] LIKE '%table%' OR [column] LIKE '%column%')" --limit 100 --knowledge $K
+query: SELECT [table], [column], references_table FROM schema WHERE holds_list = 'true' ORDER BY [table], [column]
+rows:  18
+1.
+   table: aggregation_rules
+   column: expr_refs
+   references_table: (empty)
+
+--- 48
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT [table], [column], references_table FROM schema WHERE holds_list = 'true' ORDER BY [table], [column]" --limit 100 --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column], meaning FROM schema WHERE [table] IN ('bmm_joins','logical_keys','logical_level_keys','logical_levels','logical_dimensions','variables','security_rls','aggregation_rules') AND (references_table LIKE 'logical%' OR references_table = 'physical_columns' OR references_table = 'logical_tables' OR [column] LIKE '%table%' OR [column] LIKE '%column%')" --limit 100 --knowledge $K
+query: SELECT [table], [column], references_table FROM schema WHERE holds_list = 'true' ORDER BY [table], [column]
+rows:  18
+1.
+   table: aggregation_rules
+   column: expr_refs
+   references_table: (empty)
+
+--- 49
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; cat > /tmp/claude-1000/s/070271171684/scratchpad/periods_refs.sql 2>/dev/null || true; mkdir -p /tmp/claude-1000/s/070271171684/scratchpad; cat > /tmp/claude-1000/s/070271171684/scratchpad/periods_refs.sql <<EOF
+WITH lc(id) AS (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P'),
+lt(id) AS (SELECT row_id FROM logical_tables WHERE name = 'Periods' OR name = 'Operations')
+SELECT 'logical_keys.columns (list)' AS place, count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_level_keys.columns (list)', count(DISTINCT row_id) FROM logical_level_keys__columns WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_columns.derived_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__derived_expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_columns.mapping_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__mapping_expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_table_sources.where_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__where_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_table_sources.group_by_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__group_by_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_table_sources.fragment_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__fragment_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'lts_column_map.logical_expr_refs (list)', count(DISTINCT row_id) FROM lts_column_map__logical_expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'aggregation_rules.expr_refs (list)', count(DISTINCT row_id) FROM aggregation_rules__expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'variables.expr_refs (list)', count(DISTINCT row_id) FROM variables__expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'security_rls.expr_refs (list)', count(DISTINCT row_id) FROM security_rls__expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'aggregation_rules.logical_column_id (single)', count(*) FROM aggregation_rules WHERE logical_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_columns.descriptor_id_column_id (single)', count(*) FROM logical_columns WHERE descriptor_id_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'presentation_subject_areas.implicit_fact_column_id (single)', count(*) FROM presentation_subject_areas WHERE implicit_fact_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'lts_column_map.logical_column_id (single)', count(*) FROM lts_column_map WHERE logical_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_keys rows on Periods or Operations table', count(*) FROM logical_keys WHERE logical_table_id IN (SELECT id FROM lt)
+UNION ALL SELECT 'bmm_joins rows naming Periods or Operations (table1 or table2)', count(*) FROM bmm_joins WHERE table1_id IN (SELECT id FROM lt) OR table2_id IN (SELECT id FROM lt)
+UNION ALL SELECT 'logical_table_sources (Periods or Operations logical tables)', count(*) FROM logical_table_sources WHERE logical_table_id IN (SELECT id FROM lt)
+EOF
+python3 tools/kb.py sql --file /tmp/claude-1000/s/070271171684/scratchpad/periods_refs.sql --limit 50 --knowledge $K
+Command did not complete within its 120s timeout and was moved to the background (ID: bxe1odhl1). Output is being written to: /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output. You will be notified when it completes. It is running now: do not start a second copy while it runs. No output had been read from it when it was moved. A program that buffers its output, or a pipe into one such as tail, can keep the output file empty until the command finishes. To check interim output, use Read on that file path.
+
+--- 50
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; cat > /tmp/claude-1000/s/070271171684/scratchpad/periods_refs.sql 2>/dev/null || true; mkdir -p /tmp/claude-1000/s/070271171684/scratchpad; cat > /tmp/claude-1000/s/070271171684/scratchpad/periods_refs.sql <<EOF
+WITH lc(id) AS (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P'),
+lt(id) AS (SELECT row_id FROM logical_tables WHERE name = 'Periods' OR name = 'Operations')
+SELECT 'logical_keys.columns (list)' AS place, count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_level_keys.columns (list)', count(DISTINCT row_id) FROM logical_level_keys__columns WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_columns.derived_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__derived_expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_columns.mapping_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__mapping_expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_table_sources.where_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__where_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_table_sources.group_by_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__group_by_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_table_sources.fragment_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__fragment_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'lts_column_map.logical_expr_refs (list)', count(DISTINCT row_id) FROM lts_column_map__logical_expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'aggregation_rules.expr_refs (list)', count(DISTINCT row_id) FROM aggregation_rules__expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'variables.expr_refs (list)', count(DISTINCT row_id) FROM variables__expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'security_rls.expr_refs (list)', count(DISTINCT row_id) FROM security_rls__expr_refs WHERE value IN (SELECT id FROM lc)
+UNION ALL SELECT 'aggregation_rules.logical_column_id (single)', count(*) FROM aggregation_rules WHERE logical_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_columns.descriptor_id_column_id (single)', count(*) FROM logical_columns WHERE descriptor_id_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'presentation_subject_areas.implicit_fact_column_id (single)', count(*) FROM presentation_subject_areas WHERE implicit_fact_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'lts_column_map.logical_column_id (single)', count(*) FROM lts_column_map WHERE logical_column_id IN (SELECT id FROM lc)
+UNION ALL SELECT 'logical_keys rows on Periods or Operations table', count(*) FROM logical_keys WHERE logical_table_id IN (SELECT id FROM lt)
+UNION ALL SELECT 'bmm_joins rows naming Periods or Operations (table1 or table2)', count(*) FROM bmm_joins WHERE table1_id IN (SELECT id FROM lt) OR table2_id IN (SELECT id FROM lt)
+UNION ALL SELECT 'logical_table_sources (Periods or Operations logical tables)', count(*) FROM logical_table_sources WHERE logical_table_id IN (SELECT id FROM lt)
+EOF
+python3 tools/kb.py sql --file /tmp/claude-1000/s/070271171684/scratchpad/periods_refs.sql --limit 50 --knowledge $K
+Command did not complete within its 120s timeout and was moved to the background (ID: bxe1odhl1). Output is being written to: /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output. You will be notified when it completes. It is running now: do not start a second copy while it runs. No output had been read from it when it was moved. A program that buffers its output, or a pipe into one such as tail, can keep the output file empty until the command finishes. To check interim output, use Read on that file path.
+
+--- 51
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT kind, count(*) AS n FROM unparsed GROUP BY kind ORDER BY n DESC" --limit 50 --knowledge $K
+query: SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC
+rows:  26
+1.
+   kind: unmodelled_type
+   object_type: QueryPrivilege
+   n: 72
+
+--- 52
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT kind, count(*) AS n FROM unparsed GROUP BY kind ORDER BY n DESC" --limit 50 --knowledge $K
+query: SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC
+rows:  26
+1.
+   kind: unmodelled_type
+   object_type: QueryPrivilege
+   n: 72
+
+--- 53
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n, sum(detail LIKE '%Periods%' OR detail LIKE '%GEN_PERIOD%' OR detail LIKE '%Operations%') AS mention_periods_or_operations FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','PresentationTable','LogicalComplexJoin','Dimension','PresentationHierarchy') GROUP BY kind, object_type" --limit 50 --knowledge $K
+query: SELECT kind, object_type, count(*) AS n, sum(detail LIKE '%Periods%' OR detail LIKE '%GEN_PERIOD%' OR detail LIKE '%Operations%') AS mention_periods_or_operations FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','PresentationTable','LogicalComplexJoin','Dimension','PresentationHierarchy') GROUP BY kind, object_type
+rows:  10
+1.
+   kind: unread_attribute
+   object_type: Dimension
+   n: 7
+
+--- 54
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n, sum(detail LIKE '%Periods%' OR detail LIKE '%GEN_PERIOD%' OR detail LIKE '%Operations%') AS mention_periods_or_operations FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','PresentationTable','LogicalComplexJoin','Dimension','PresentationHierarchy') GROUP BY kind, object_type" --limit 50 --knowledge $K
+query: SELECT kind, object_type, count(*) AS n, sum(detail LIKE '%Periods%' OR detail LIKE '%GEN_PERIOD%' OR detail LIKE '%Operations%') AS mention_periods_or_operations FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','PresentationTable','LogicalComplexJoin','Dimension','PresentationHierarchy') GROUP BY kind, object_type
+rows:  10
+1.
+   kind: unread_attribute
+   object_type: Dimension
+   n: 7
+
+--- 55
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTableSource') LIMIT 4" --limit 4 --knowledge $K; cat /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output 2>/dev/null | tail -50
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTableSource') LIMIT 4
+rows:  4
+1.
+   kind: unread_attribute
+   object_type: LogicalTableSource
+   detail: Expr@mdsid
+
+--- 56
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTableSource') LIMIT 4" --limit 4 --knowledge $K; cat /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output 2>/dev/null | tail -50
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTableSource') LIMIT 4
+rows:  4
+1.
+   kind: unread_attribute
+   object_type: LogicalTableSource
+   detail: Expr@mdsid
+
+--- 57
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalComplexJoin','PresentationTable') ORDER BY object_type, detail" --limit 60 --full --knowledge $K
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalComplexJoin','PresentationTable') ORDER BY object_type, detail
+rows:  46
+1.
+   kind: unread_attribute
+   object_type: LogicalComplexJoin
+   detail: LogicalComplexJoin@mdsid
+
+--- 58
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalComplexJoin','PresentationTable') ORDER BY object_type, detail" --limit 60 --full --knowledge $K
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PhysicalTable','LogicalTable','LogicalTableSource','LogicalComplexJoin','PresentationTable') ORDER BY object_type, detail
+rows:  46
+1.
+   kind: unread_attribute
+   object_type: LogicalComplexJoin
+   detail: LogicalComplexJoin@mdsid
+
+--- 59 (failed)
+$ sleep 60; cat /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output 2>/dev/null | tail -60; ps aux | grep -c "kb.py"
+<tool_use_error>Blocked: sleep 60 followed by: cat /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output tail -60 ps aux grep -c "kb.py". To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command you started, use run_in_background: true. Do not chain shorter sleeps to work around this block.</tool_use_error>
+
+--- 60
+$ cat /tmp/claude-1000/-home-kamal-office-work-POC-OBIEE-2-PBI/37dc4d3f-0c47-431e-aca2-76f4a4d203fe/tasks/bxe1odhl1.output 2>/dev/null | tail -60; ps aux | grep "kb.py" | grep -v grep | head -3
+kamal     380278  0.0  0.0   5040  3932 ?        Ss   09:02   0:00 /bin/bash -c source /home/kamal/.claude/shell-snapshots/snapshot-bash-1796963928451-dfb6o1.sh 2>/dev/null || true && \builtin shopt -u extglob failglob 2>/dev/null || true && { \builtin unalias -- 'which'; \builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && { 'eval' 'case ":${LD_LIBRARY_PATH:-/}:" in *[:\;[:cntrl:]][!/]*) __cc_lib_rest="${LD_LIBRARY_PATH}:"; __cc_lib_kept=; __cc_lib_drop=; while :; do case "$__cc_lib_rest" in '"'"''"'"') break;; esac; __cc_lib_size=${#__cc_lib_rest}; __cc_lib_entry="${__cc_lib_rest%%[:;[:cnt
+
+--- 61
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; time python3 tools/kb.py sql "SELECT m.logical_column_id AS id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P'" --limit 20 --knowledge $K; time python3 tools/kb.py sql "SELECT count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')" --knowledge $K
+query: SELECT m.logical_column_id AS id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'
+rows:  8
+column: id
+1. [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.End date]
+2. [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.Period code]
+3. [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.Period description]
+
+--- 62
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; time python3 tools/kb.py sql "SELECT m.logical_column_id AS id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P'" --limit 20 --knowledge $K; time python3 tools/kb.py sql "SELECT count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')" --knowledge $K
+query: SELECT m.logical_column_id AS id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'
+rows:  8
+column: id
+1. [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.End date]
+2. [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.Period code]
+3. [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.Period description]
+
+--- 63
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; L="(SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')"; timeout 100 python3 tools/kb.py sql "SELECT 'logical_keys.columns (list)' AS place, count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN $L UNION ALL SELECT 'logical_level_keys.columns (list)', count(DISTINCT row_id) FROM logical_level_keys__columns WHERE value IN $L UNION ALL SELECT 'logical_columns.derived_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__derived_expr_refs WHERE value IN $L UNION ALL SELECT 'logical_columns.mapping_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__mapping_expr_refs WHERE value IN $L UNION ALL SELECT 'logical_table_sources.where_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__where_refs WHERE value IN $L UNION ALL SELECT 'logical_table_sources.group_by_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__group_by_refs WHERE value IN $L UNION ALL SELECT 'logical_table_sources.fragment_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__fragment_refs WHERE value IN $L UNION ALL SELECT 'lts_column_map.logical_expr_refs (list)', count(DISTINCT row_id) FROM lts_column_map__logical_expr_refs WHERE value IN $L UNION ALL SELECT 'aggregation_rules.expr_refs (list)', count(DISTINCT row_id) FROM aggregation_rules__expr_refs WHERE value IN $L UNION ALL SELECT 'variables.expr_refs (list)', count(DISTINCT row_id) FROM variables__expr_refs WHERE value IN $L UNION ALL SELECT 'security_rls.expr_refs (list)', count(DISTINCT row_id) FROM security_rls__expr_refs WHERE value IN $L UNION ALL SELECT 'aggregation_rules.logical_column_id (single)', count(*) FROM aggregation_rules WHERE logical_column_id IN $L UNION ALL SELECT 'logical_columns.descriptor_id_column_id (single)', count(*) FROM logical_columns WHERE descriptor_id_column_id IN $L UNION ALL SELECT 'presentation_subject_areas.implicit_fact_column_id (single)', count(*) FROM presentation_subject_areas WHERE implicit_fact_column_id IN $L" --limit 50 --knowledge $K; echo "exit=$?"
+query: SELECT 'logical_keys.columns (list)' AS place, count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods') UNION ALL SELECT 'logical_level_keys.columns (list)', count(DISTINCT row_id) FROM logical_level_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods') UNION ALL SELECT 'logical_columns.derived
+
+--- 64
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; L="(SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')"; timeout 100 python3 tools/kb.py sql "SELECT 'logical_keys.columns (list)' AS place, count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN $L UNION ALL SELECT 'logical_level_keys.columns (list)', count(DISTINCT row_id) FROM logical_level_keys__columns WHERE value IN $L UNION ALL SELECT 'logical_columns.derived_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__derived_expr_refs WHERE value IN $L UNION ALL SELECT 'logical_columns.mapping_expr_refs (list)', count(DISTINCT row_id) FROM logical_columns__mapping_expr_refs WHERE value IN $L UNION ALL SELECT 'logical_table_sources.where_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__where_refs WHERE value IN $L UNION ALL SELECT 'logical_table_sources.group_by_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__group_by_refs WHERE value IN $L UNION ALL SELECT 'logical_table_sources.fragment_refs (list)', count(DISTINCT row_id) FROM logical_table_sources__fragment_refs WHERE value IN $L UNION ALL SELECT 'lts_column_map.logical_expr_refs (list)', count(DISTINCT row_id) FROM lts_column_map__logical_expr_refs WHERE value IN $L UNION ALL SELECT 'aggregation_rules.expr_refs (list)', count(DISTINCT row_id) FROM aggregation_rules__expr_refs WHERE value IN $L UNION ALL SELECT 'variables.expr_refs (list)', count(DISTINCT row_id) FROM variables__expr_refs WHERE value IN $L UNION ALL SELECT 'security_rls.expr_refs (list)', count(DISTINCT row_id) FROM security_rls__expr_refs WHERE value IN $L UNION ALL SELECT 'aggregation_rules.logical_column_id (single)', count(*) FROM aggregation_rules WHERE logical_column_id IN $L UNION ALL SELECT 'logical_columns.descriptor_id_column_id (single)', count(*) FROM logical_columns WHERE descriptor_id_column_id IN $L UNION ALL SELECT 'presentation_subject_areas.implicit_fact_column_id (single)', count(*) FROM presentation_subject_areas WHERE implicit_fact_column_id IN $L" --limit 50 --knowledge $K; echo "exit=$?"
+query: SELECT 'logical_keys.columns (list)' AS place, count(DISTINCT row_id) AS n FROM logical_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods') UNION ALL SELECT 'logical_level_keys.columns (list)', count(DISTINCT row_id) FROM logical_level_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods') UNION ALL SELECT 'logical_columns.derived
+
+--- 65
+$ K=samples/bi-analytics-2013/knowledge; for T in logical_keys logical_level_keys logical_levels logical_dimensions presentation_hierarchies; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done 2>&1 | cut -c1-600
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_keys' ORDER BY CAST(position AS INTEGER)
+rows:  6
+1.
+   column: row_id
+   meaning: Row identifier: <logical table row_id>.key.<key name> (.key.unnamed-<n> when the key has no name).
+   references_table: (empty)
+
+--- 66
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for T in logical_keys logical_level_keys logical_levels logical_dimensions presentation_hierarchies; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$T' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$T'" --full --knowledge $K; done 2>&1 | cut -c1-600
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_keys' ORDER BY CAST(position AS INTEGER)
+rows:  6
+1.
+   column: row_id
+   meaning: Row identifier: <logical table row_id>.key.<key name> (.key.unnamed-<n> when the key has no name).
+   references_table: (empty)
+
+--- 67
+$ K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; L="(SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')"; timeout 100 python3 tools/kb.py sql "SELECT k.row_id AS logical_key, k.name AS key_name, k.is_primary, k.columns, lt.name AS logical_table FROM logical_keys k JOIN logical_tables lt ON lt.row_id = k.logical_table_id WHERE k.row_id IN (SELECT row_id FROM logical_keys__columns WHERE value IN $L)" --limit 20 --full --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT k.row_id AS level_key, k.name AS key_name, k.is_primary, k.is_chronological, k.is_for_drill_down, lv.name AS level, d.name AS dimension, d.is_value_based, d.is_time FROM logical_level_keys k JOIN logical_levels lv ON lv.row_id = k.level_id JOIN logical_dimensions d ON d.row_id = lv.dimension_id WHERE k.row_id IN (SELECT row_id FROM logical_level_keys__columns WHERE value IN $L)" --limit 20 --full --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT DISTINCT lv.name AS level, d.name AS dimension, ph.name AS presentation_hierarchy, pt.name AS presentation_table FROM logical_level_keys k JOIN logical_levels lv ON lv.row_id = k.level_id JOIN logical_dimensions d ON d.row_id = lv.dimension_id LEFT JOIN presentation_hierarchies ph ON ph.dimension_id = d.row_id LEFT JOIN presentation_tables pt ON pt.row_id = ph.table_id WHERE k.row_id IN (SELECT row_id FROM logical_level_keys__columns WHERE value IN $L)" --limit 20 --full --knowledge $K
+query: SELECT k.row_id AS logical_key, k.name AS key_name, k.is_primary, k.columns, lt.name AS logical_table FROM logical_keys k JOIN logical_tables lt ON lt.row_id = k.logical_table_id WHERE k.row_id IN (SELECT row_id FROM logical_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'))
+rows:  1
+1.
+   logical_key: [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.key.Periods_Key]
+   key_name: Periods_Key
+   is_primary: true
+
+--- 68
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; P='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'; L="(SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = '$P')"; timeout 100 python3 tools/kb.py sql "SELECT k.row_id AS logical_key, k.name AS key_name, k.is_primary, k.columns, lt.name AS logical_table FROM logical_keys k JOIN logical_tables lt ON lt.row_id = k.logical_table_id WHERE k.row_id IN (SELECT row_id FROM logical_keys__columns WHERE value IN $L)" --limit 20 --full --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT k.row_id AS level_key, k.name AS key_name, k.is_primary, k.is_chronological, k.is_for_drill_down, lv.name AS level, d.name AS dimension, d.is_value_based, d.is_time FROM logical_level_keys k JOIN logical_levels lv ON lv.row_id = k.level_id JOIN logical_dimensions d ON d.row_id = lv.dimension_id WHERE k.row_id IN (SELECT row_id FROM logical_level_keys__columns WHERE value IN $L)" --limit 20 --full --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT DISTINCT lv.name AS level, d.name AS dimension, ph.name AS presentation_hierarchy, pt.name AS presentation_table FROM logical_level_keys k JOIN logical_levels lv ON lv.row_id = k.level_id JOIN logical_dimensions d ON d.row_id = lv.dimension_id LEFT JOIN presentation_hierarchies ph ON ph.dimension_id = d.row_id LEFT JOIN presentation_tables pt ON pt.row_id = ph.table_id WHERE k.row_id IN (SELECT row_id FROM logical_level_keys__columns WHERE value IN $L)" --limit 20 --full --knowledge $K
+query: SELECT k.row_id AS logical_key, k.name AS key_name, k.is_primary, k.columns, lt.name AS logical_table FROM logical_keys k JOIN logical_tables lt ON lt.row_id = k.logical_table_id WHERE k.row_id IN (SELECT row_id FROM logical_keys__columns WHERE value IN (SELECT m.logical_column_id FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id WHERE pc.table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'))
+rows:  1
+1.
+   logical_key: [kb:bi-analytics-2013::bmm::Anton_Tserakhau.Periods.key.Periods_Key]
+   key_name: Periods_Key
+   is_primary: true
+
+--- 69
+$ K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT j.row_id, j.join_type, j.multiplicity1, j.multiplicity2, t1.name AS table1, t2.name AS table2 FROM bmm_joins j LEFT JOIN logical_tables t1 ON t1.row_id = j.table1_id LEFT JOIN logical_tables t2 ON t2.row_id = j.table2_id WHERE t1.name = 'Periods' OR t2.name = 'Periods' OR t1.name = 'Operations' OR t2.name = 'Operations'" --limit 20 --full --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS n FROM bmm_joins j WHERE j.table1_id = '' OR j.table2_id = ''" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS report_lineage_rows FROM report_lineage" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS subject_areas FROM presentation_subject_areas" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT name, business_model FROM presentation_subject_areas WHERE row_id IN (SELECT subject_area_id FROM presentation_tables WHERE row_id IN (SELECT table_id FROM presentation_columns WHERE logical_column_id IN (SELECT logical_column_id FROM lineage WHERE physical_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods')))" --knowledge $K
+query: SELECT j.row_id, j.join_type, j.multiplicity1, j.multiplicity2, t1.name AS table1, t2.name AS table2 FROM bmm_joins j LEFT JOIN logical_tables t1 ON t1.row_id = j.table1_id LEFT JOIN logical_tables t2 ON t2.row_id = j.table2_id WHERE t1.name = 'Periods' OR t2.name = 'Periods' OR t1.name = 'Operations' OR t2.name = 'Operations'
+rows:  4
+1.
+   row_id: [kb:bi-analytics-2013::bmm::joins.Relationship_2004:4069151380650836]
+   join_type: Inner
+   multiplicity1: n..n
+
+--- 70
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT j.row_id, j.join_type, j.multiplicity1, j.multiplicity2, t1.name AS table1, t2.name AS table2 FROM bmm_joins j LEFT JOIN logical_tables t1 ON t1.row_id = j.table1_id LEFT JOIN logical_tables t2 ON t2.row_id = j.table2_id WHERE t1.name = 'Periods' OR t2.name = 'Periods' OR t1.name = 'Operations' OR t2.name = 'Operations'" --limit 20 --full --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS n FROM bmm_joins j WHERE j.table1_id = '' OR j.table2_id = ''" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS report_lineage_rows FROM report_lineage" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS subject_areas FROM presentation_subject_areas" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT name, business_model FROM presentation_subject_areas WHERE row_id IN (SELECT subject_area_id FROM presentation_tables WHERE row_id IN (SELECT table_id FROM presentation_columns WHERE logical_column_id IN (SELECT logical_column_id FROM lineage WHERE physical_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods')))" --knowledge $K
+query: SELECT j.row_id, j.join_type, j.multiplicity1, j.multiplicity2, t1.name AS table1, t2.name AS table2 FROM bmm_joins j LEFT JOIN logical_tables t1 ON t1.row_id = j.table1_id LEFT JOIN logical_tables t2 ON t2.row_id = j.table2_id WHERE t1.name = 'Periods' OR t2.name = 'Periods' OR t1.name = 'Operations' OR t2.name = 'Operations'
+rows:  4
+1.
+   row_id: [kb:bi-analytics-2013::bmm::joins.Relationship_2004:4069151380650836]
+   join_type: Inner
+   multiplicity1: n..n
+
+--- 71
+$ K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS all_mappings, sum(m.physical_column_id <> '') AS mappings_with_column, count(DISTINCT CASE WHEN pt.row_id = '$T' OR pt.source_table_id = '$T' THEN m.row_id END) AS mappings_reaching_table_or_alias FROM lts_column_map m LEFT JOIN physical_columns pc ON pc.row_id = m.physical_column_id LEFT JOIN physical_tables pt ON pt.row_id = pc.table_id" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT m.row_id AS mapping, pt.name AS physical_table, pc.name AS physical_column, lt.name AS logical_table, lc.name AS logical_column, pres.name AS presentation_column, pres_t.name AS presentation_table, sa.name AS subject_area FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id JOIN physical_tables pt ON pt.row_id = pc.table_id JOIN logical_columns lc ON lc.row_id = m.logical_column_id JOIN logical_tables lt ON lt.row_id = lc.table_id LEFT JOIN presentation_columns pres ON pres.logical_column_id = lc.row_id LEFT JOIN presentation_tables pres_t ON pres_t.row_id = pres.table_id LEFT JOIN presentation_subject_areas sa ON sa.row_id = pres_t.subject_area_id WHERE pt.row_id = '$T' OR pt.source_table_id = '$T'" --limit 50 --knowledge $K
+query: SELECT count(*) AS all_mappings, sum(m.physical_column_id <> '') AS mappings_with_column, count(DISTINCT CASE WHEN pt.row_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' OR pt.source_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' THEN m.row_id END) AS mappings_reaching_table_or_alias FROM lts_column_map m LEFT JOIN physical_columns pc ON pc.row_id = m.physical_column_id LEFT JOIN physical_tables pt ON pt.row_id = pc.table_id
+rows:  1
+1.
+   all_mappings: 940
+   mappings_with_column: 940
+   mappings_reaching_table_or_alias: 8
+
+--- 72
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; T='bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS'; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS all_mappings, sum(m.physical_column_id <> '') AS mappings_with_column, count(DISTINCT CASE WHEN pt.row_id = '$T' OR pt.source_table_id = '$T' THEN m.row_id END) AS mappings_reaching_table_or_alias FROM lts_column_map m LEFT JOIN physical_columns pc ON pc.row_id = m.physical_column_id LEFT JOIN physical_tables pt ON pt.row_id = pc.table_id" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT m.row_id AS mapping, pt.name AS physical_table, pc.name AS physical_column, lt.name AS logical_table, lc.name AS logical_column, pres.name AS presentation_column, pres_t.name AS presentation_table, sa.name AS subject_area FROM lts_column_map m JOIN physical_columns pc ON pc.row_id = m.physical_column_id JOIN physical_tables pt ON pt.row_id = pc.table_id JOIN logical_columns lc ON lc.row_id = m.logical_column_id JOIN logical_tables lt ON lt.row_id = lc.table_id LEFT JOIN presentation_columns pres ON pres.logical_column_id = lc.row_id LEFT JOIN presentation_tables pres_t ON pres_t.row_id = pres.table_id LEFT JOIN presentation_subject_areas sa ON sa.row_id = pres_t.subject_area_id WHERE pt.row_id = '$T' OR pt.source_table_id = '$T'" --limit 50 --knowledge $K
+query: SELECT count(*) AS all_mappings, sum(m.physical_column_id <> '') AS mappings_with_column, count(DISTINCT CASE WHEN pt.row_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' OR pt.source_table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS' THEN m.row_id END) AS mappings_reaching_table_or_alias FROM lts_column_map m LEFT JOIN physical_columns pc ON pc.row_id = m.physical_column_id LEFT JOIN physical_tables pt ON pt.row_id = pc.table_id
+rows:  1
+1.
+   all_mappings: 940
+   mappings_with_column: 940
+   mappings_reaching_table_or_alias: 8
+
+--- 73
+$ K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT 'logical_columns.derived_expr_text' AS source, count(*) AS n FROM logical_columns WHERE derived_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_columns.mapping_expr_text', count(*) FROM logical_columns WHERE mapping_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.where_text', count(*) FROM logical_table_sources WHERE where_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.fragment_text', count(*) FROM logical_table_sources WHERE fragment_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.group_by_text', count(*) FROM logical_table_sources WHERE group_by_text LIKE '%Periods%' UNION ALL SELECT 'lts_column_map.logical_expr_text', count(*) FROM lts_column_map WHERE logical_expr_text LIKE '%Periods%' UNION ALL SELECT 'lts_column_map.physical_expr_text', count(*) FROM lts_column_map WHERE physical_expr_text LIKE '%Periods%' UNION ALL SELECT 'physical_joins.expr_text', count(*) FROM physical_joins WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'variables.expr_text', count(*) FROM variables WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'security_rls.expr_text', count(*) FROM security_rls WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'aggregation_rules.expr_text', count(*) FROM aggregation_rules WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'physical_table_definitions.text', count(*) FROM physical_table_definitions WHERE text LIKE '%Periods%' UNION ALL SELECT 'errors (all rows)', count(*) FROM errors" --limit 30 --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS periods_definitions FROM physical_table_definitions WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'" --knowledge $K
+query: SELECT 'logical_columns.derived_expr_text' AS source, count(*) AS n FROM logical_columns WHERE derived_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_columns.mapping_expr_text', count(*) FROM logical_columns WHERE mapping_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.where_text', count(*) FROM logical_table_sources WHERE where_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.fragment_text', count(*) FROM logical_table_sources WHERE fragment_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.group_by_text', count(*) FROM logical_table_sources WHERE group_by_text LIKE '%Periods%' UNION ALL SELECT 'lts_column_map.logical_expr_text', coun
+
+--- 74
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT 'logical_columns.derived_expr_text' AS source, count(*) AS n FROM logical_columns WHERE derived_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_columns.mapping_expr_text', count(*) FROM logical_columns WHERE mapping_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.where_text', count(*) FROM logical_table_sources WHERE where_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.fragment_text', count(*) FROM logical_table_sources WHERE fragment_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.group_by_text', count(*) FROM logical_table_sources WHERE group_by_text LIKE '%Periods%' UNION ALL SELECT 'lts_column_map.logical_expr_text', count(*) FROM lts_column_map WHERE logical_expr_text LIKE '%Periods%' UNION ALL SELECT 'lts_column_map.physical_expr_text', count(*) FROM lts_column_map WHERE physical_expr_text LIKE '%Periods%' UNION ALL SELECT 'physical_joins.expr_text', count(*) FROM physical_joins WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'variables.expr_text', count(*) FROM variables WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'security_rls.expr_text', count(*) FROM security_rls WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'aggregation_rules.expr_text', count(*) FROM aggregation_rules WHERE expr_text LIKE '%Periods%' UNION ALL SELECT 'physical_table_definitions.text', count(*) FROM physical_table_definitions WHERE text LIKE '%Periods%' UNION ALL SELECT 'errors (all rows)', count(*) FROM errors" --limit 30 --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT count(*) AS periods_definitions FROM physical_table_definitions WHERE table_id = 'bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods'" --knowledge $K
+query: SELECT 'logical_columns.derived_expr_text' AS source, count(*) AS n FROM logical_columns WHERE derived_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_columns.mapping_expr_text', count(*) FROM logical_columns WHERE mapping_expr_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.where_text', count(*) FROM logical_table_sources WHERE where_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.fragment_text', count(*) FROM logical_table_sources WHERE fragment_text LIKE '%Periods%' UNION ALL SELECT 'logical_table_sources.group_by_text', count(*) FROM logical_table_sources WHERE group_by_text LIKE '%Periods%' UNION ALL SELECT 'lts_column_map.logical_expr_text', coun
+
+--- 75
+$ K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs ORDER BY watch_out_id" --limit 50 --full --knowledge $K; python3 -c "import datetime; print(datetime.date.today())"
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs ORDER BY watch_out_id
+rows:  13
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+
+--- 76
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs ORDER BY watch_out_id" --limit 50 --full --knowledge $K; python3 -c "import datetime; print(datetime.date.today())"
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs ORDER BY watch_out_id
+rows:  13
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+
+--- 77
+$ K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT 'variables.expr_refs -> physical columns of Periods or DIM_GEN_PERIODS' AS place, count(*) AS n FROM variables__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'security_rls.expr_refs -> same columns', count(*) FROM security_rls__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'physical_joins.expr_refs -> same columns', count(*) FROM physical_joins__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'physical_joins.columns -> same columns (Periods FK source is Operations)', count(*) FROM physical_joins__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'report_lineage rows', count(*) FROM report_lineage UNION ALL SELECT 'dashboard_contents rows', count(*) FROM dashboard_contents UNION ALL SELECT 'analysis_criteria rows', count(*) FROM analysis_criteria" --limit 20 --knowledge $K
+query: SELECT 'variables.expr_refs -> physical columns of Periods or DIM_GEN_PERIODS' AS place, count(*) AS n FROM variables__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'security_rls.expr_refs -> same columns', count(*) FROM security_rls__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'p
+
+--- 78
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT 'variables.expr_refs -> physical columns of Periods or DIM_GEN_PERIODS' AS place, count(*) AS n FROM variables__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'security_rls.expr_refs -> same columns', count(*) FROM security_rls__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'physical_joins.expr_refs -> same columns', count(*) FROM physical_joins__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'physical_joins.columns -> same columns (Periods FK source is Operations)', count(*) FROM physical_joins__columns l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'report_lineage rows', count(*) FROM report_lineage UNION ALL SELECT 'dashboard_contents rows', count(*) FROM dashboard_contents UNION ALL SELECT 'analysis_criteria rows', count(*) FROM analysis_criteria" --limit 20 --knowledge $K
+query: SELECT 'variables.expr_refs -> physical columns of Periods or DIM_GEN_PERIODS' AS place, count(*) AS n FROM variables__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'security_rls.expr_refs -> same columns', count(*) FROM security_rls__expr_refs l JOIN physical_columns c ON c.row_id = l.value WHERE c.table_id IN ('bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.Periods','bi-analytics-2013::phys::Anton_Tserakhau_DW.ANTON_TSERAKHAU_DW.DIM_GEN_PERIODS') UNION ALL SELECT 'p
+
+--- 79
+$ K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT row_id, name FROM presentation_subject_areas WHERE name = 'Anton_Tserakhau'" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT row_id, name, subject_area_id FROM presentation_tables WHERE name = 'Periods'" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT row_id, name FROM presentation_hierarchies WHERE name LIKE 'Periods%'" --knowledge $K; mkdir -p /home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11 && ls /home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11/
+query: SELECT row_id, name FROM presentation_subject_areas WHERE name = 'Anton_Tserakhau'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::pres::Anton_Tserakhau]
+   name: Anton_Tserakhau
+query: SELECT row_id, name, subject_area_id FROM presentation_tables WHERE name = 'Periods'
+
+--- 80
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; timeout 100 python3 tools/kb.py sql "SELECT row_id, name FROM presentation_subject_areas WHERE name = 'Anton_Tserakhau'" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT row_id, name, subject_area_id FROM presentation_tables WHERE name = 'Periods'" --knowledge $K; timeout 100 python3 tools/kb.py sql "SELECT row_id, name FROM presentation_hierarchies WHERE name LIKE 'Periods%'" --knowledge $K; mkdir -p /home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11 && ls /home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11/
+query: SELECT row_id, name FROM presentation_subject_areas WHERE name = 'Anton_Tserakhau'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::pres::Anton_Tserakhau]
+   name: Anton_Tserakhau
+query: SELECT row_id, name, subject_area_id FROM presentation_tables WHERE name = 'Periods'
+
+--- 81
+$ python3 tools/kb.py check-citations samples/bi-analytics-2013/artifacts/research/2026-12-11/what-is-affected-if-dim-gen-periods-changes.md --knowledge samples/bi-analytics-2013/knowledge; echo "exit=$?"
+document:  samples/bi-analytics-2013/artifacts/research/2026-12-11/what-is-affected-if-dim-gen-periods-changes.md
+citations: 61, naming 60 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 82
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/bi-analytics-2013/artifacts/research/2026-12-11/what-is-affected-if-dim-gen-periods-changes.md --knowledge samples/bi-analytics-2013/knowledge; echo "exit=$?"
+document:  samples/bi-analytics-2013/artifacts/research/2026-12-11/what-is-affected-if-dim-gen-periods-changes.md
+citations: 61, naming 60 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 83
+$ ls -la samples/bi-analytics-2013/knowledge/full/ && ls samples/bi-analytics-2013/knowledge/full/csv | wc -l && ls -la samples/bi-analytics-2013/artifacts/research/2026-12-11/
+total 9020
+drwxrwxr-x 3 kamal kamal    4096 Dec 11 08:58 .
+drwxrwxr-x 3 kamal kamal    4096 Dec 11 08:58 ..
+drwxrwxr-x 2 kamal kamal    4096 Dec 11 08:50 csv
+-rw-r--r-- 1 kamal kamal 9224192 Dec 11 08:58 kb.sqlite
+47
+
+--- 84
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls -la samples/bi-analytics-2013/knowledge/full/ && ls samples/bi-analytics-2013/knowledge/full/csv | wc -l && ls -la samples/bi-analytics-2013/artifacts/research/2026-12-11/
+total 9020
+drwxrwxr-x 3 kamal kamal    4096 Dec 11 08:58 .
+drwxrwxr-x 3 kamal kamal    4096 Dec 11 08:58 ..
+drwxrwxr-x 2 kamal kamal    4096 Dec 11 08:50 csv
+-rw-r--r-- 1 kamal kamal 9224192 Dec 11 08:58 kb.sqlite
+47
+

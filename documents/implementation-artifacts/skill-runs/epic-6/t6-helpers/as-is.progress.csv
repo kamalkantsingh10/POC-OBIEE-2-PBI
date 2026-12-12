@@ -1,0 +1,14 @@
+unit_id,status,last_question,note
+_run,start,0,2026-12-11T00:00:00Z
+overview,written,1,
+table-01-us-crime-by-state,written,2,
+table-02-us-crime-year-2k-onwards,written,3,
+dbtable-01-us-crime-by-state,written,4,
+dbtable-02-us-crime-year-2k-onwards,written,4,
+joins,written,5,
+hierarchies,written,5,
+variables,written,5,
+security,written,5,
+reports,written,5,
+gaps,written,6,
+_document,assembled,6,

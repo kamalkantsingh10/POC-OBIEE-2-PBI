@@ -18,7 +18,7 @@ A `proposed` row scores 30 or more; an `unmatched` row less than 30.
 Start from the evidence, not from how much you would like the item matched.
 
 - **Evidence from an existing report outranks a name.** If the replaced page's report uses a column for this figure, that column scores 90 or more even if its name is odd; a column the page does not use, however well named, stays below 90.
-- **A name alone never passes 59.** "Whole name" in the output of `find-columns` says the words agree. It says nothing about meaning.
+- **A name alone never passes 59.** "Whole name" in the output of `find` says the words agree. It says nothing about meaning.
 - **Each further piece of evidence that fits moves the score up within the band; each thing left open moves it down.** Within 60-89: the name and the way it is summarised fit, 65 to 75; the table fits as well, 75 to 85; the as-is document or a formula also says what the FSD's definition says, up to 89.
 - **Two candidates about equally good**: the one you propose scores at most 59, and the other is named in the basis.
 - **A piece of a calculation** is scored for itself: how sure you are that this column is the part the basis says it is. If the way the pieces combine is your reading of the FSD and not something OBIEE records, no piece scores above 79, and the basis says "computed as …, not recorded in OBIEE".
@@ -30,7 +30,7 @@ Start from the evidence, not from how much you would like the item matched.
 
 One line, written so that a reviewer who runs the same lookups can check every word of it. It holds, in this order, separated by "; ":
 
-1. `searched "<term>"` for each lookup you ran for the item, with `--formula-contains "<text>"` when you used it, and `no subject area` when you searched the whole estate;
+1. `searched "<term>"` for each lookup you ran for the item, with `formula text "<text>"` when you looked inside the formulas (`find --formula`), and `no subject area` when you searched the whole estate;
 2. what the lookup showed about the proposed column: the group and words (`all words: product, brand`), whether it is a measure and how it is summarised, its table, its formula if it has one, the report column that uses it;
 3. anything else you used: `as-is section "<heading>" (reviewed)` or `(draft)` and what it says; `answer Q<n>`;
 4. for a piece of a calculation: how the item is computed and which piece this row is;

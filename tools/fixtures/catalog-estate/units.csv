@@ -1,0 +1,13 @@
+subject_area,unit_id,kind,title,required_rows,parts,sha256
+Linked SA,overview,overview,"Overview of subject area ""Linked SA""",2,1,99592b96ae06c7a7f711f9500520aa9366a5b5f4f9edf4d2ab0eea1f8aef5640
+Linked SA,table-01-fact,logical_table,"Logical table ""Fact""",9,1,1642f15c35e1c22951222995f2ef66c04e19233835b0c4dfed3343c11652645f
+Linked SA,dbtable-01-f-agg,physical_table,"Physical table ""F_AGG""",2,1,297e0407fd8dfcf2e811103ab5d646e74e0a3846a60138bc0d989f56ae3a1710
+Linked SA,dbtable-02-f-detail,physical_table,"Physical table ""F_DETAIL""",5,1,ca6b769945391324ab0e9eed5a4ee24802b198df5f7f13139f1f2b23b42b302f
+Linked SA,joins,joins,Joins: how the tables relate,0,1,519284f2ac8f5c7fb56ccb2a481b81611c369b7092bc2acf0e56ca4d93aa83c0
+Linked SA,hierarchies,hierarchies,Hierarchies: the drill paths,0,1,7375b916d12fa82cba6676260542077564b357f0dbdd18eb661fb88a6754a868
+Linked SA,variables,variables,Variables: values set per user or per repository,0,1,e57e54e89df01c937929be912bb4de2cf22b94c37bced7a66b479e9533f9b0a5
+Linked SA,security,security,Security: who may see or change what,0,1,f15ff1c91776b566c9f8dc07b1de14461f2b39fb44b82f79927ec58b151f0789
+Linked SA,reports-01-dash-one,reports,"Reports on dashboard ""Dash One""",5,1,067ea640797ce96d0e13a8d64016ef186c72f99b7ad8fab2d57b42bc10abe1ae
+Linked SA,reports-02-dash-two-with-a-very-long-name-that-goes,reports,"Reports on dashboard ""Dash: Two / with a very long name that goes past forty characters""",0,1,4a9c07daf8f7cf5c36091417faf836ee72604941e42ce3e8c0496793c40dfbbf
+Linked SA,saved-filters,saved_filters,Saved filters the reports use,0,1,35d5dbff63dc69a0164e7d73e43335a562869db906275ced9d0d8438b7461d7e
+Linked SA,gaps,gaps,"Gaps: what was not read, and what went wrong",0,1,ed0958deba295e713e9b02517b82f05b306b4fdcba1b1bde6b73670d5c5838c1

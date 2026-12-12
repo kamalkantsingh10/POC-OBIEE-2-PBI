@@ -1,0 +1,78 @@
+/// Reads the view vw_w_sales_f (T04).
+table 'Fact Sales'
+
+	/// M01. The cost of the sales; replaces OBIEE's measure Cost of Fact Sales.
+	measure Cost = SUM ( 'Fact Sales'[cost_amt] )
+		formatString: #,0.00
+		displayFolder: Sales Facts
+
+	/// M02. The revenue less the cost of the sales; replaces OBIEE's Gross Margin of Fact Sales.
+	measure 'Gross Margin' = [Revenue] - [Cost]
+		formatString: #,0.00
+		displayFolder: Sales Facts
+
+	/// M03. The revenue of the sales; replaces OBIEE's measure Revenue of Fact Sales.
+	measure Revenue = SUM ( 'Fact Sales'[sales_amt] )
+		formatString: #,0.00
+		displayFolder: Sales Facts
+
+	/// M04. The number of units sold; replaces OBIEE's measure Units Sold of Fact Sales.
+	measure 'Units Sold' = SUM ( 'Fact Sales'[units_sold] )
+		formatString: #,0
+		displayFolder: Sales Facts
+
+	/// M05. The margin as a percentage of revenue, as the report "margin by month" shows it; replaces the report column "Margin %".
+	measure 'Margin %' = DIVIDE ( [Gross Margin], [Revenue] ) * 100
+		formatString: #,0.0
+		displayFolder: Sales Facts
+
+	/// T04.C01, from W_SALES_F.DATE_KEY
+	column date_key
+		dataType: int64
+		sourceColumn: date_key
+		summarizeBy: none
+		isHidden
+
+	/// T04.C02, from W_SALES_F.PRODUCT_KEY
+	column product_key
+		dataType: int64
+		sourceColumn: product_key
+		summarizeBy: none
+		isHidden
+
+	/// T04.C03, from W_SALES_F.REGION_KEY
+	column region_key
+		dataType: int64
+		sourceColumn: region_key
+		summarizeBy: none
+		isHidden
+
+	/// T04.C04, from W_SALES_F.SALES_AMT
+	column sales_amt
+		dataType: decimal
+		sourceColumn: sales_amt
+		summarizeBy: none
+		isHidden
+
+	/// T04.C05, from W_SALES_F.UNITS_SOLD
+	column units_sold
+		dataType: decimal
+		sourceColumn: units_sold
+		summarizeBy: none
+		isHidden
+
+	/// T04.C06, from W_SALES_F.COST_AMT
+	column cost_amt
+		dataType: decimal
+		sourceColumn: cost_amt
+		summarizeBy: none
+		isHidden
+
+	partition 'Fact Sales' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Data = Source{[Schema="reporting", Item="vw_w_sales_f"]}[Data]
+				in
+				    Data

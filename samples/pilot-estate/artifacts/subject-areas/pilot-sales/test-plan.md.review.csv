@@ -1,0 +1,7 @@
+"unit","line","kind","detail","action"
+"_summary","13","wrong","Margin % was described as in total and one level below plus the Year and Month grain; it has two tests, in total and by Year and Month","corrected: Margin % in total and by Year and Month, the grain of the report"
+"M05","25","unsupported","Filters said the report's prompt on Year is not used; the printout gives the dashboard prompt no condition and nothing states that the prompt is unused","corrected: Filters: none; both queries leave out the report's prompt on Year, so every year is compared"
+"M01","12","bad_question","Assumed meanwhile said nothing, but the text assumes an OBIEE account that sees every row of Fact Sales","question rewritten"
+"M02","19","wrong","Why it matters said a sum of row values would give a different figure; a sum of row values of Revenue less Cost equals the total of Revenue less the total of Cost","corrected: an average of the row values or the value of the first row"
+"M05","26","unsupported","Why it matters said the formula gives no value for a zero revenue; the printout gives the formula and nothing on what it shows, the export records nothing","corrected: the formula divides by Revenue, and the export records what it shows when Revenue is zero: nothing"
+"M05","26","unsupported","DAX DIVIDE behaviour stated without the 'In Power BI generally,' form that a design or a test plan must use","corrected: In Power BI generally, DIVIDE gives a blank for a zero division by default"

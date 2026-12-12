@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PhysicalTable mdsid="pt_emp" name="W_STAFF_F" type="none" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Schema/pilot-dw.xml#psch">
+<DBMapItem name="DefaultMulDB"><Value>W_STAFF_F</Value></DBMapItem>
+<PhysicalColumn mdsid="pc_e_dept" name="DEPARTMENT_NAME" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_e_grade" name="GRADE_BAND" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_e_hc" name="HEADCOUNT" dataType="DOUBLE" nullable="true"/>
+</PhysicalTable>

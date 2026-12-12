@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<InitBlock mdsid="ib_region" name="Pilot Viewer Region" refreshPeriod="0" isSessionVar="true" isEnabled="true" xmlns="http://www.oracle.com/obis/repository" connectionPoolRef="/oracle/bi/server/base/ConnectionPool/pilot-pool.xml#pcp"><InitString><![CDATA[SELECT REGION_NAME
+FROM PILOT_DW.W_REGION_ACCESS
+WHERE VIEWER_KEY = VALUEOF(NQ_SESSION.USER)]]></InitString></InitBlock>

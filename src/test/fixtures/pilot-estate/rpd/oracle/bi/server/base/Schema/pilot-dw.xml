@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Schema mdsid="psch" name="PILOT_DW" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Database/pilot-db.xml#pdb"/>

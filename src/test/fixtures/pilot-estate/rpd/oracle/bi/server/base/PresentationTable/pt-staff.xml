@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PresentationTable mdsid="ptab_staff" name="Staff" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/PresentationCatalog/pilot-hr.xml#sa_hr">
+<PresentationColumn mdsid="pcol_dept" name="Department" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/staff.xml#lc_dept"/>
+<PresentationColumn mdsid="pcol_grade" name="Grade Band" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/staff.xml#lc_grade"/>
+<PresentationColumn mdsid="pcol_hc" name="Headcount" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/staff.xml#lc_hc"/>
+</PresentationTable>

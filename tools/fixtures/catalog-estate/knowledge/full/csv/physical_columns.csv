@@ -1,0 +1,6 @@
+"row_id","rpd_id","table_id","name","data_type","special_type","precision","nullable","external_name","scale","position","source_column_id"
+"linked-estate::phys::LK.F_AGG.AMOUNT","linked-estate","linked-estate::phys::LK.F_AGG","AMOUNT","DOUBLE","","","","","","1",""
+"linked-estate::phys::LK.F_DETAIL.AMOUNT","linked-estate","linked-estate::phys::LK.F_DETAIL","AMOUNT","DOUBLE","","","","","","1",""
+"linked-estate::phys::LK.F_DETAIL.QTY","linked-estate","linked-estate::phys::LK.F_DETAIL","QTY","DOUBLE","","","","","","2",""
+"linked-estate::phys::LK.F_DETAIL.REGION","linked-estate","linked-estate::phys::LK.F_DETAIL","REGION","VARCHAR","","","","","","3",""
+"linked-estate::phys::LK.F_DETAIL.REGION_UC","linked-estate","linked-estate::phys::LK.F_DETAIL","REGION_UC","VARCHAR","","","","","","4",""

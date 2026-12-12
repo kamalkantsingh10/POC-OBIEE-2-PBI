@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LogicalTable mdsid="lt_reg" name="Dim Region" xmlns="http://www.oracle.com/obis/repository" subjectAreaRef="/oracle/bi/server/base/BusinessModel/pilot-sales-bm.xml#bm_sales">
+<LogicalColumn mdsid="lc_region" name="Region" isWriteable="false"/>
+<LogicalColumn mdsid="lc_country" name="Country" isWriteable="false"/>
+<LogicalKey mdsid="lt_reg_key" name="Dim Region Key" isPrimary="true"><RefColumns><RefLogicalColumn refId="lt_reg_k1" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-region.xml#lc_region"/></RefColumns></LogicalKey>
+<RefTableSources><RefLogicalTableSource refId="lt_reg_s" logicalTableSourceRef="/oracle/bi/server/base/LogicalTableSource/lts-dim-region.xml#lt_reg_lts"/></RefTableSources>
+</LogicalTable>

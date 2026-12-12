@@ -1,0 +1,11 @@
+relationship R01
+	fromColumn: 'Fact Sales'.date_key
+	toColumn: 'Dim Date'.date_key
+
+relationship R02
+	fromColumn: 'Fact Sales'.product_key
+	toColumn: 'Dim Product'.product_key
+
+relationship R03
+	fromColumn: 'Fact Sales'.region_key
+	toColumn: 'Dim Region'.region_key

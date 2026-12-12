@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PrivilegePackage mdsid="pp_viewer" name="Pilot Viewer Package" xmlns="http://www.oracle.com/obis/repository" roleRef="/oracle/bi/server/base/Group/pilot-regional-viewer.xml#grp_viewer"><QueryPrivilegeMapping queryPrivilegeRef="/oracle/bi/server/base/QueryPrivilege/pilot-viewer-query.xml#qp_viewer"/></PrivilegePackage>

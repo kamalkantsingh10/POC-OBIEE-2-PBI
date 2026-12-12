@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ObjectPrivilege mdsid="op_viewer" name="Pilot Viewer Read" type="read" xmlns="http://www.oracle.com/obis/repository" privilegePackageRef="/oracle/bi/server/base/PrivilegePackage/pilot-viewer-package.xml#pp_viewer"><RefObjects><RefObject refId="op_viewer_1" objectRef="/oracle/bi/server/base/PresentationCatalog/pilot-sales.xml#sa_sales"/></RefObjects></ObjectPrivilege>

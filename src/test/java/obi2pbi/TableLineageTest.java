@@ -232,10 +232,10 @@ public final class TableLineageTest {
     public void testTheSheetMatchesThePythonHandoutByteForByte() throws Exception {
         Path root = TestSupport.root();
         Path reference = root.resolve("reference/analysis/table-lineage.csv");
-        Path bi = root.resolve("kb/bi-analytics-2013");
-        Path sampleapp = root.resolve("kb/sampleapp");
+        Path bi = root.resolve("samples/bi-analytics-2013/knowledge/full/csv");
+        Path sampleapp = root.resolve("samples/sampleapp/knowledge/full/csv");
         if (!Files.isRegularFile(reference) || !Files.isDirectory(bi) || !Files.isDirectory(sampleapp)) {
-            throw new SkipException("needs reference/analysis/table-lineage.csv and kb/bi-analytics-2013, kb/sampleapp");
+            throw new SkipException("needs reference/analysis/table-lineage.csv and the Knowledge Bases of samples/bi-analytics-2013 and samples/sampleapp");
         }
         Path out = TestSupport.work("table-lineage-reference").resolve("table-lineage.csv");
         Run run = run(bi.toString(), sampleapp.toString(), "--out", out.toString());

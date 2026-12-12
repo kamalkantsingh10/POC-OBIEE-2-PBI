@@ -57,7 +57,7 @@ public final class SkillCopiesTest {
             Check.that(text.startsWith("---\nname: " + folder.getFileName() + "\ndescription: "),
                     folder + "/SKILL.md starts with its name and a description");
         }
-        Check.equal(List.of("obiee-as-is", AGENT, "obiee-review", "obiee-to-be", "obiee-trace"), names, "the skills under skills/");
+        Check.equal(List.of("obiee-as-is", "obiee-ask", "obiee-dummy-data", AGENT, "obiee-review", "obiee-test-plan", "obiee-to-be", "obiee-trace"), names, "the skills under skills/");
         Check.that(Files.isRegularFile(skills().resolve("obiee-as-is/references/document-structure.md")),
                 "the as-is skill has its document structure");
         Check.that(Files.isRegularFile(skills().resolve("obiee-trace/references/scoring.md")),
@@ -109,16 +109,38 @@ public final class SkillCopiesTest {
         Check.contains(text, "{project-root}/.agents/skills/" + AGENT + "/SKILL.md", "the entry loads the agent's skill");
     }
 
-    /** AD-13: the target system has only Java, so nothing may lean on BMad's scripts, Python or uv. */
-    public void testSkillsDependOnNothingButJava() throws IOException {
+    /**
+     * AD-13, as changed on 11 December 2026: the jar builds the Knowledge Base, cuts Slices and checks documents;
+     * after that a skill may use Python, with nothing but its standard library, because the target system has
+     * Python and cannot install libraries. So nothing may lean on BMad's scripts, on uv, or on an installed
+     * package, and the skills use Python only to run tools/kb.py.
+     */
+    public void testSkillsDependOnNothingButJavaAndPlainPython() throws IOException {
         for (Path folder : skillFolders()) {
+            String skill = folder.getFileName().toString();
+            // Since Epic 7 every skill calls the tool, tools/kb.py, and nothing else of Python: no module run with -m.
+            boolean mayUsePython = true;
             for (String file : files(folder)) {
                 String text = Files.readString(folder.resolve(file), StandardCharsets.UTF_8);
-                for (String banned : new String[] {"uv run", "_bmad", "python3", "python -m", ".py", "{skill-root}"}) {
+                for (String banned : new String[] {"uv run", "_bmad", "{skill-root}", "pip install", "pip3 install", "conda ", "python -m", "python3 -m",
+                        "import pandas", "import numpy"}) {
+                    Check.that(!text.contains(banned), "skills/" + folder.getFileName() + "/" + file
+                            + " must not mention '" + banned + "'");
+                }
+                if (!mayUsePython) {
+                    for (String banned : new String[] {"python3", "python -m", ".py"}) {
+                        Check.that(!text.contains(banned), "skills/" + folder.getFileName() + "/" + file
+                                + " must not mention '" + banned + "'");
+                    }
+                }
+                // One tool, one way to call it: no other script, and no module run with -m.
+                for (String banned : new String[] {"python -m", "python3 -m", "tools/kbq"}) {
                     Check.that(!text.contains(banned), "skills/" + folder.getFileName() + "/" + file
                             + " must not mention '" + banned + "'");
                 }
             }
         }
+        Check.that(Files.isRegularFile(TestSupport.root().resolve("tools/kb.py")), "the tool the ask skill calls is there");
+        Check.that(!Files.exists(TestSupport.root().resolve("tools/kbq.py")), "the query library of 11 December is gone");
     }
 }

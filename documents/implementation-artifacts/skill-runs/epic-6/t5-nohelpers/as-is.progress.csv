@@ -1,0 +1,30 @@
+unit_id,status,last_question,note
+_run,start,0,2026-12-11T00:00:00Z
+overview,written,0,
+table-01-population,written,1,
+table-02-region,written,2,
+dbtable-01-pop-city,written,2,
+dbtable-02-pop-population,written,2,
+dbtable-03-pop-state,written,2,
+joins,written,3,
+hierarchies,written,3,
+variables,written,3,
+security,written,3,
+reports,written,3,
+gaps,written,3,
+_document,assembled,3,
+joins,reviewed,3,1 findings
+hierarchies,reviewed,3,1 findings
+variables,reviewed,3,1 findings
+security,reviewed,3,0 findings
+reports,reviewed,3,1 findings
+gaps,reviewed,3,1 findings
+overview,reviewed,0,0 findings
+table-01-population,reviewed,1,0 findings
+table-02-region,reviewed,2,0 findings
+dbtable-01-pop-city,reviewed,2,0 findings
+dbtable-02-pop-population,reviewed,2,0 findings
+dbtable-03-pop-state,reviewed,2,0 findings
+_questions,reviewed,3,
+_summary,reviewed,3,
+_document,reviewed,3,2026-12-11

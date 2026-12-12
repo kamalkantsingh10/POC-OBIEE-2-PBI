@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PresentationTable mdsid="ptab_facts" name="Sales Facts" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/PresentationCatalog/pilot-sales.xml#sa_sales">
+<PresentationColumn mdsid="pcol_rev" name="Revenue" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/fact-sales.xml#lc_rev"/>
+<PresentationColumn mdsid="pcol_units" name="Units Sold" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/fact-sales.xml#lc_units"/>
+<PresentationColumn mdsid="pcol_cost" name="Cost" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/fact-sales.xml#lc_cost"/>
+<PresentationColumn mdsid="pcol_margin" name="Gross Margin" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/fact-sales.xml#lc_margin"/>
+</PresentationTable>

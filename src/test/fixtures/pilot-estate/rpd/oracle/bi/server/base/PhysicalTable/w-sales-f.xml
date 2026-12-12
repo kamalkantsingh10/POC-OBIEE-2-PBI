@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PhysicalTable mdsid="pt_sales" name="W_SALES_F" type="none" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Schema/pilot-dw.xml#psch">
+<DBMapItem name="DefaultMulDB"><Value>W_SALES_F</Value></DBMapItem>
+<PhysicalColumn mdsid="pc_s_date" name="DATE_KEY" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_s_prod" name="PRODUCT_KEY" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_s_reg" name="REGION_KEY" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_s_amt" name="SALES_AMT" dataType="DOUBLE" nullable="true"/>
+<PhysicalColumn mdsid="pc_s_units" name="UNITS_SOLD" dataType="DOUBLE" nullable="true"/>
+<PhysicalColumn mdsid="pc_s_cost" name="COST_AMT" dataType="DOUBLE" nullable="true"/>
+<PhysicalForeignKey mdsid="fk_date" name="W_SALES_F_FK_DATE" counterPartKeyRef="/oracle/bi/server/base/PhysicalTable/w-date-d.xml#pk_date"><RefColumns><RefColumn columnRef="/oracle/bi/server/base/PhysicalTable/w-sales-f.xml#pc_s_date"/></RefColumns></PhysicalForeignKey>
+<PhysicalForeignKey mdsid="fk_prod" name="W_SALES_F_FK_PRODUCT" counterPartKeyRef="/oracle/bi/server/base/PhysicalTable/w-product-d.xml#pk_prod"><RefColumns><RefColumn columnRef="/oracle/bi/server/base/PhysicalTable/w-sales-f.xml#pc_s_prod"/></RefColumns></PhysicalForeignKey>
+<PhysicalForeignKey mdsid="fk_reg" name="W_SALES_F_FK_REGION" counterPartKeyRef="/oracle/bi/server/base/PhysicalTable/w-region-d.xml#pk_reg"><RefColumns><RefColumn columnRef="/oracle/bi/server/base/PhysicalTable/w-sales-f.xml#pc_s_reg"/></RefColumns></PhysicalForeignKey>
+</PhysicalTable>

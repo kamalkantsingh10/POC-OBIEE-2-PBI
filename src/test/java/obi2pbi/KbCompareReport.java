@@ -35,7 +35,7 @@ import obi2pbi.in.kb.CsvTable;
  * <p>What it does, in order:
  * <ol>
  * <li>Runs {@code java -jar build/obi2pbi.jar extract estates/&lt;estate&gt;} for each sample estate whose folder
- * exists, writing {@code kb/&lt;estate&gt;}. An estate whose folder is missing is reported as not confirmed.</li>
+ * exists, writing {@code samples/kb/&lt;estate&gt;lt;estatekb/&lt;estate&gt;gt;/knowledge/full/csv}. An estate whose folder is missing is reported as not confirmed.</li>
  * <li>Compares every reference table with {@link KbCompare#compare}, and {@code manifest.csv} key by key
  * here.</li>
  * <li>Builds two small estates with both halves under {@code build/compare-all/} (the first attempt's
@@ -57,6 +57,10 @@ public final class KbCompareReport {
     private static final int SHOWN = 140;
 
     /** One sentence for each deliberate difference this comparison can meet. The full list is in the port guide. */
+    /** Difference 16: the tables in which the Knowledge Base describes itself. The reference has none of them. */
+    private static final List<String> SCHEMA_TABLES = List.of("schema", "schema_tables", "schema_watch_outs", "variable_uses",
+            "report_column_uses");
+
     private static final Map<Integer, String> SENTENCE = new TreeMap<>();
 
     static {
@@ -80,8 +84,10 @@ public final class KbCompareReport {
                 + "skipped counts; the jar resolves it once.");
         SENTENCE.put(15, "The reference was written by one run over three estates; the jar is run once per estate, "
                 + "so its manifest names one estate.");
-        SENTENCE.put(16, "The jar writes two more tables, `schema_tables` and `schema`, which describe the Knowledge "
-                + "Base; the reference has no such tables.");
+        SENTENCE.put(16, "The jar writes five more tables: `schema_tables`, `schema` and `schema_watch_outs`, which "
+                + "describe the Knowledge Base and the traps in reading it, `variable_uses`, which lists where a "
+                + "text names a variable inside VALUEOF, and `report_column_uses`, which lists every column "
+                + "reference inside a formula, filter or prompt of the catalog; the reference has no such tables.");
         SENTENCE.put(17, "The manifest describes the program that wrote it: its own version number and the estate "
                 + "folder it was given.");
         SENTENCE.put(19, "The reference wrote out a variable's value when the same value was a credential under "
@@ -252,7 +258,7 @@ public final class KbCompareReport {
         List<Comparison> samples = new ArrayList<>();
         for (String estate : SAMPLE_ESTATES) {
             Path source = Paths.get("estates", estate);
-            Comparison c = new Comparison(estate, Paths.get("kb", estate), REFERENCE, source);
+            Comparison c = new Comparison(estate, Paths.get("samples", estate, "knowledge", "full", "csv"), REFERENCE, source);
             samples.add(c);
             if (!Files.isDirectory(source)) {
                 c.notRun = "the estate folder `" + slash(source) + "` is not there, so the input could not be read";
@@ -408,9 +414,9 @@ public final class KbCompareReport {
                 c.generatedOnlyRows.put(table, Files.isRegularFile(file) ? CsvReader.read(file).rows.size() : 0);
             }
         }
-        boolean schema = c.generatedOnly.containsAll(List.of("schema", "schema_tables"));
+        boolean schema = c.generatedOnly.containsAll(SCHEMA_TABLES);
         for (String table : c.generatedOnly) {
-            int number = table.equals("schema") || table.equals("schema_tables") ? (schema ? 16 : 0)
+            int number = SCHEMA_TABLES.contains(table) ? (schema ? 16 : 0)
                     : KbCompare.explainsNewTable(sides, table);
             c.generatedOnlyNumber.put(table, number);
         }
@@ -513,15 +519,15 @@ public final class KbCompareReport {
                 lost.removeAll(more);
                 more.removeAll(fewer);
                 Set<String> newTables = new TreeSet<>(more);
-                newTables.removeAll(List.of("schema", "schema_tables"));
-                boolean checked = more.containsAll(List.of("schema", "schema_tables"));
+                newTables.removeAll(SCHEMA_TABLES);
+                boolean checked = more.containsAll(SCHEMA_TABLES);
                 for (String table : more) {
                     checked &= c.generatedOnlyNumber.getOrDefault(table, 0) != 0;
                 }
                 if (lost.isEmpty() && checked && newTables.isEmpty()) {
-                    explain(line, 16, "the reference's list plus `schema` and `schema_tables`");
+                    explain(line, 16, "the reference's list plus `schema`, `schema_tables`, `schema_watch_outs`, `variable_uses` and `report_column_uses`");
                 } else if (lost.isEmpty() && checked) {
-                    explain(line, 16, "the reference's list plus `schema` and `schema_tables` (16) and the new tables "
+                    explain(line, 16, "the reference's list plus `schema`, `schema_tables`, `schema_watch_outs`, `variable_uses` and `report_column_uses` (16) and the new tables "
                             + newTables + " (differences 28 to 30 and 34), each checked row by row against the estate's files");
                 } else {
                     line.why = "tables only in the reference's list: " + lost + "; only in the generated list: " + more;
@@ -630,7 +636,7 @@ public final class KbCompareReport {
         md.append("**The reference** is `reference/knowledge-base/`: the ").append(referenceTableCount)
                 .append(" CSV tables the first attempt's Python program wrote, in one run, from two sample repositories ")
                 .append("(`sampleapp`, `bi-analytics-2013`) and one sample Web Catalog (`sampleapp-v607`).\n\n");
-        md.append("**The generated Knowledge Bases** are `kb/<estate>/`, written by this command with ")
+        md.append("**The generated Knowledge Bases** are `samples/<estate>/knowledge/full/csv/`, written by this command with ")
                 .append("`java -jar build/obi2pbi.jar extract estates/<estate>` from the same input files.\n\n");
         md.append("| Estate | Input | `extract` exit code | What `extract` printed |\n|---|---|---|---|\n");
         for (Comparison c : samples) {
@@ -1005,9 +1011,10 @@ public final class KbCompareReport {
             case 15:
                 return "the generated `rpd_ids` must be the one estate, and the reference's list must contain it.";
             case 16:
-                return "the generated table list must be the reference's list plus exactly `schema` and "
-                        + "`schema_tables`. The content of these two tables has no reference to compare with; the "
-                        + "project's own tests check it (`SchemaTest`).";
+                return "the generated table list must be the reference's list plus exactly `schema`, `schema_tables`, "
+                        + "`schema_watch_outs`, `variable_uses` and `report_column_uses`. The content of these tables has no reference "
+                        + "to compare with; the project's own tests check it (`SchemaTest`, `VariableUsesTest`, "
+                        + "`ReportColumnUsesTest`).";
             case 17:
                 return "`extractor_version` and `corpus_root` are expected to differ; `corpus_root` must end in the "
                         + "estate name. Nothing else in the manifest may differ under this number.";
@@ -1218,7 +1225,7 @@ public final class KbCompareReport {
     private static List<String> schemaExamples(Comparison c) {
         List<String> lines = new ArrayList<>();
         lines.add("`manifest` of `" + c.estate + "`, key `tables`: the generated list is the reference's list with "
-                + "`schema` and `schema_tables` added.");
+                + "`schema`, `schema_tables`, `schema_watch_outs`, `variable_uses` and `report_column_uses` added.");
         try {
             CsvTable tables = CsvReader.read(c.kb.resolve("schema_tables.csv"));
             if (!tables.rows.isEmpty()) {

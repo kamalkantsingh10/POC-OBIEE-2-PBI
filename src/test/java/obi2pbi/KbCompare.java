@@ -62,7 +62,8 @@ public final class KbCompare {
     private static final String GUARDED = "_guarded";
     /** In front of a column name in a {@code where} map: keep the rows whose value is <b>not</b> listed. */
     static final String NOT = "!";
-    private static final Set<String> SKIPPED = Set.of("manifest", "schema", "schema_tables");
+    private static final Set<String> SKIPPED = Set.of("manifest", "schema", "schema_tables", "schema_watch_outs",
+            "variable_uses", "report_column_uses");
     private static final Map<String, List<String>> KEYS = Map.of(
             "unparsed", List.of("rpd_id", "kind", "object_type", "detail"),
             "coverage", List.of("rpd_id", "layer", "object_type"));
@@ -264,7 +265,7 @@ public final class KbCompare {
             return 2;
         }
         if (kb == null) {
-            kb = Paths.get("kb", estate);
+            kb = Paths.get("samples", estate, "knowledge", "full", "csv");
         }
         if (source == null) {
             source = Paths.get("estates", estate);

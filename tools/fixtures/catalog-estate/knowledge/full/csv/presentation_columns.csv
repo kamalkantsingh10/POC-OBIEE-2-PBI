@@ -1,0 +1,8 @@
+"row_id","rpd_id","table_id","name","logical_column_id","override_logical_name","display_name"
+"linked-estate::pres::Linked SA.Facts.Amount","linked-estate","linked-estate::pres::Linked SA.Facts","Amount","linked-estate::bmm::Linked BM.Fact.Amount","false",""
+"linked-estate::pres::Linked SA.Facts.Margin","linked-estate","linked-estate::pres::Linked SA.Facts","Margin","linked-estate::bmm::Linked BM.Fact.Margin","false",""
+"linked-estate::pres::Linked SA.Facts.Note","linked-estate","linked-estate::pres::Linked SA.Facts","Note","linked-estate::bmm::Linked BM.Fact.Note","false",""
+"linked-estate::pres::Linked SA.Facts.Quantity","linked-estate","linked-estate::pres::Linked SA.Facts","Quantity","linked-estate::bmm::Linked BM.Fact.Quantity","false",""
+"linked-estate::pres::Linked SA.Facts.REGION","linked-estate","linked-estate::pres::Linked SA.Facts","REGION","linked-estate::bmm::Linked BM.Fact.Region Upper","false",""
+"linked-estate::pres::Linked SA.Facts.Region","linked-estate","linked-estate::pres::Linked SA.Facts","Region","linked-estate::bmm::Linked BM.Fact.Region","false",""
+"linked-estate::pres::Linked SA.Facts.Unbound","linked-estate","linked-estate::pres::Linked SA.Facts","Unbound","","false",""

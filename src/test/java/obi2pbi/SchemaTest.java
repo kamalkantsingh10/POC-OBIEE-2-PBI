@@ -33,6 +33,123 @@ public final class SchemaTest {
         return kb;
     }
 
+    public void testEveryColumnThatHoldsAListIsMarkedAndNoOtherIs() {
+        // Story 5.1. A list is told from the data, not from the definitions: a cell with a line feed in which
+        // every non-empty line is a Row identifier of some table.
+        for (String estate : List.of("testrpd", "sampleapp", "bi-analytics-2013")) {
+            Path kb = estate.equals("testrpd") ? fixtureKb("schema-lists") : TestSupport.root().resolve("samples").resolve(estate).resolve("knowledge/full/csv");
+            if (!Files.isRegularFile(kb.resolve("schema.csv")) || !TestSupport.table(kb, "schema").header.contains("holds_list")) {
+                continue;
+            }
+            CsvTable schema = TestSupport.table(kb, "schema");
+            Set<String> ids = new HashSet<>();
+            for (String[] row : TestSupport.table(kb, "schema_tables").rows) {
+                if (row[3].equals("row_id")) {
+                    ids.addAll(TestSupport.column(TestSupport.table(kb, row[0]), "row_id"));
+                }
+            }
+            int marked = 0;
+            for (String[] row : schema.rows) {
+                String table = schema.value(row, "table");
+                String column = schema.value(row, "column");
+                boolean list = schema.value(row, "holds_list").equals("true");
+                Check.that(Set.of("true", "false").contains(schema.value(row, "holds_list")), table + "." + column + ": holds_list is true or false");
+                marked += list ? 1 : 0;
+                boolean seen = false;
+                for (String cell : TestSupport.column(TestSupport.table(kb, table), column)) {
+                    if (!cell.contains("\n")) {
+                        continue;
+                    }
+                    boolean all = true;
+                    int entries = 0;
+                    for (String line : cell.split("\n", -1)) {
+                        if (!line.isEmpty()) {
+                            entries++;
+                            all &= ids.contains(line);
+                        }
+                    }
+                    seen |= all && entries > 1;
+                }
+                Check.that(!seen || list, estate + ": " + table + "." + column + " holds several Row identifiers in a cell and is not marked holds_list");
+                if (list) {
+                    Check.that(!schema.value(row, "is_key").equals("true"), table + "." + column + ": a list is not a key");
+                    Check.that(!schema.value(row, "note").isEmpty(), table + "." + column + ": a list column has a note that says how to split it");
+                }
+            }
+            Check.that(marked >= 7, estate + ": list columns are marked: " + marked);
+        }
+        CsvTable schema = TestSupport.table(fixtureKb("schema-lists-2"), "schema");
+        for (String name : List.of("physical_keys.columns", "logical_keys.columns", "logical_level_keys.columns", "logical_levels.child_level_ids",
+                "logical_levels.parent_level_ids", "physical_joins.columns", "physical_joins.referenced_columns")) {
+            String[] row = schemaRow(schema, name);
+            Check.equal("true", schema.value(row, "holds_list"), name + ": holds_list");
+            Check.that(!schema.value(row, "references_table").isEmpty(), name + ": every entry is of one table, which is named");
+        }
+        // The reference lists of expressions hold identifiers of different tables: marked, with no single table named.
+        for (String name : List.of("logical_columns.derived_expr_refs", "lts_column_map.physical_expr_refs", "logical_table_sources.group_by_refs")) {
+            String[] row = schemaRow(schema, name);
+            Check.equal("true", schema.value(row, "holds_list"), name + ": holds_list");
+            Check.equal("", schema.value(row, "references_table"), name + ": no single table");
+        }
+        Check.equal("false", schema.value(schemaRow(schema, "physical_columns.table_id"), "holds_list"), "an ordinary link is not a list");
+    }
+
+    private static String[] schemaRow(CsvTable schema, String tableAndColumn) {
+        for (String[] row : schema.rows) {
+            if ((schema.value(row, "table") + "." + schema.value(row, "column")).equals(tableAndColumn)) {
+                return row;
+            }
+        }
+        throw new AssertionError("no schema row for " + tableAndColumn);
+    }
+
+    public void testTheWatchOutsAreThereAndNameRealTables() throws Exception {
+        Path kb = fixtureKb("schema-watch-outs");
+        CsvTable watch = TestSupport.table(kb, "schema_watch_outs");
+        Check.equal(List.of("watch_out_id", "applies_to_table", "watch_out"), watch.header, "columns");
+        Set<String> tables = new HashSet<>(TestSupport.column(TestSupport.table(kb, "schema_tables"), "table"));
+        Check.that(tables.contains("schema_watch_outs"), "schema_tables lists the new table");
+        Check.that(List.of(TestSupport.table(kb, "manifest").value(TestSupport.row(TestSupport.table(kb, "manifest"), "key", "tables"), "value").split(" "))
+                .contains("schema_watch_outs"), "the manifest lists the new table");
+        Set<String> seen = new HashSet<>();
+        StringBuilder all = new StringBuilder();
+        int number = 1;
+        for (String[] row : watch.rows) {
+            String id = watch.value(row, "watch_out_id");
+            Check.equal(String.format("W%02d", number++), id, "identifiers run W01, W02 ... in order");
+            Check.that(seen.add(id), id + ": used once");
+            String table = watch.value(row, "applies_to_table");
+            Check.that(table.equals("*") || tables.contains(table), id + ": applies to a table of the Knowledge Base or to '*', not to '" + table + "'");
+            String text = watch.value(row, "watch_out");
+            Check.that(text.length() > 60 && text.endsWith(".") && !text.contains("\n"), id + ": plain sentences on one line");
+            all.append(table).append(' ').append(text).append('\n');
+        }
+        // The first set, by what each must say (story 5.1).
+        String text = all.toString();
+        for (String needle : List.of("alias", "calculated column", "lineage is not the whole", "only the first entry", "physical_expr_refs",
+                "not_a_column_reference", "never means that the link was looked for and there is none", "errors", "unparsed", "holds_list")) {
+            Check.contains(text, needle, "a watch-out says");
+        }
+        Check.that(watch.rows.size() >= 10, "the first set is there");
+        // Every column a watch-out names as table.column, and every table__column, exists.
+        CsvTable schema = TestSupport.table(kb, "schema");
+        Set<String> columns = new HashSet<>();
+        for (String[] row : schema.rows) {
+            columns.add(schema.value(row, "table") + "." + schema.value(row, "column"));
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\b([a-z_]+)\\.([a-z_0-9]+)\\b").matcher(text);
+        while (m.find()) {
+            if (tables.contains(m.group(1))) {
+                Check.that(columns.contains(m.group()), "a watch-out names " + m.group() + ", which is a column of the Knowledge Base");
+            }
+        }
+        // Two extracts give the same schema files.
+        Path again = fixtureKb("schema-watch-outs-again");
+        for (String file : List.of("schema.csv", "schema_tables.csv", "schema_watch_outs.csv")) {
+            Check.that(java.util.Arrays.equals(Files.readAllBytes(kb.resolve(file)), Files.readAllBytes(again.resolve(file))), file + " is the same on a second extract");
+        }
+    }
+
     public void testEveryTableWrittenHasASchemaTablesRow() {
         Path kb = fixtureKb("schema-tables");
         CsvTable schemaTables = TestSupport.table(kb, "schema_tables");
@@ -62,7 +179,7 @@ public final class SchemaTest {
         Path kb = fixtureKb("schema-columns");
         CsvTable schema = TestSupport.table(kb, "schema");
         Check.equal(List.of("table", "position", "column", "meaning", "is_key", "references_table",
-                "references_column", "note"), schema.header, "columns");
+                "references_column", "holds_list", "note"), schema.header, "columns");
         int total = 0;
         for (String file : TestSupport.fileNames(kb)) {
             String table = file.substring(0, file.length() - ".csv".length());
@@ -169,10 +286,14 @@ public final class SchemaTest {
                 continue;
             }
             Set<String> targets = new HashSet<>(TestSupport.column(TestSupport.table(kb, targetTable), schema.value(row, "references_column")));
-            for (String value : TestSupport.column(TestSupport.table(kb, table), column)) {
-                if (!value.isEmpty() && !targets.contains(value)) {
-                    problems.add(table + "." + column + ": '" + value + "' is not in " + targetTable + "."
-                            + schema.value(row, "references_column"));
+            boolean list = schema.value(row, "holds_list").equals("true");
+            for (String cell : TestSupport.column(TestSupport.table(kb, table), column)) {
+                // A list holds one identifier to a line; an empty line is an entry that did not resolve.
+                for (String value : list ? cell.split("\n", -1) : new String[] {cell}) {
+                    if (!value.isEmpty() && !targets.contains(value)) {
+                        problems.add(table + "." + column + ": '" + value + "' is not in " + targetTable + "."
+                                + schema.value(row, "references_column"));
+                    }
                 }
             }
         }

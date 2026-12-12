@@ -1,7 +1,33 @@
 /build/
 /estates/
-/kb/
-/slices/
 # Test material copied from POC-RPD (its Knowledge Base, sample files, Python source).
 # Kept on the development machine only: it holds values from public sample data that look like credentials.
 /reference/
+/handover/
+/handover-2/
+# The Knowledge Base of an estate is never committed; the empty input folders and the schema page are.
+/knowledge/full/
+/knowledge/areas/
+/knowledge/input/rpd/*
+/knowledge/input/catalog/*
+!/knowledge/input/rpd/PUT-THE-EXPORT-HERE.md
+!/knowledge/input/catalog/PUT-THE-EXPORT-HERE.md
+/samples/*/knowledge/
+__pycache__/
+
+# The hand-made estate kept with the tests: only its CSV files are kept.
+/tools/fixtures/*/knowledge/schema.md
+/tools/fixtures/*/knowledge/full/kb.sqlite
+/tools/fixtures/*/knowledge/areas/
+# A sample run as a project of its own (the pilot): links to the project's tools and skills, kept out of git.
+/samples/*/tools
+/samples/*/skills
+/samples/*/build
+/samples/*/docs
+/samples/*/.claude
+
+# Questions to ask the team and the client: kept on this machine only.
+/questions-to-ask.md
+
+# Editor files of this machine.
+/.vscode/

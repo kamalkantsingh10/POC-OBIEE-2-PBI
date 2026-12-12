@@ -1,0 +1,45 @@
+unit_id,status,last_question,note
+_run,start,0,2026-12-11T20:34:28Z
+overview,written,0,
+table-01-fact-sales,written,0,
+table-02-dim-date,written,0,
+table-03-dim-product,written,0,
+table-04-dim-region,written,0,
+dbtable-01-w-date-d,written,0,
+dbtable-02-w-product-d,written,0,
+dbtable-03-w-region-d,written,0,
+dbtable-04-w-sales-f,written,0,
+joins,written,1,
+hierarchies,written,1,
+variables,written,3,
+security,written,3,
+reports-01-sales-overview,written,3,
+reports-02-reports,written,3,
+gaps,written,3,
+_document,assembled,3,
+overview,reviewed,3,0 findings
+joins,reviewed,3,0 findings
+hierarchies,reviewed,3,0 findings
+variables,reviewed,3,0 findings
+security,reviewed,3,0 findings
+reports-02-reports,reviewed,3,0 findings
+gaps,reviewed,3,0 findings
+dbtable-03-w-region-d,reviewed,3,0 findings
+table-01-fact-sales,reviewed,3,3 findings
+table-02-dim-date,reviewed,3,2 findings
+table-03-dim-product,reviewed,3,2 findings
+table-04-dim-region,reviewed,3,2 findings
+dbtable-01-w-date-d,reviewed,3,1 findings
+dbtable-02-w-product-d,reviewed,3,1 findings
+dbtable-04-w-sales-f,reviewed,3,1 findings
+reports-01-sales-overview,reviewed,3,2 findings
+_questions,reviewed,3,
+_observations,reviewed,3,0 findings
+_findings,reviewed,3,2 findings
+_summary,reviewed,3,1 findings
+dbtable-03-w-region-d,reviewed,3,1 more finding
+hierarchies,reviewed,3,1 more finding
+variables,reviewed,3,1 more finding
+security,reviewed,3,1 more finding
+_summary,reviewed,3,2 more findings
+_document,reviewed,3,2026-12-11

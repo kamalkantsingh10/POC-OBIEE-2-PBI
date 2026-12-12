@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PresentationTable mdsid="ptab_date" name="Date" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/PresentationCatalog/pilot-sales.xml#sa_sales">
+<PresentationColumn mdsid="pcol_year" name="Year" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-date.xml#lc_year"/>
+<PresentationColumn mdsid="pcol_qtr" name="Quarter" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-date.xml#lc_qtr"/>
+<PresentationColumn mdsid="pcol_month" name="Month" overrideLogicalName="false" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-date.xml#lc_month"/>
+</PresentationTable>

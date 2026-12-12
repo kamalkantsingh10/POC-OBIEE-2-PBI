@@ -16,6 +16,7 @@ public final class KbSchema {
     public static final String MANIFEST = "manifest";
     public static final String SCHEMA_TABLES = "schema_tables";
     public static final String SCHEMA_COLUMNS = "schema";
+    public static final String SCHEMA_WATCH_OUTS = "schema_watch_outs";
 
     private static final String ESTATE_MEANING =
             "The estate this row belongs to: the name of the estate folder that was extracted.";
@@ -61,6 +62,7 @@ public final class KbSchema {
             lineage(),
             variables(),
             initBlocks(),
+            variableUses(),
             securityRules(),
             dashboards(),
             dashboardPages(),
@@ -73,6 +75,7 @@ public final class KbSchema {
             analysisPrompts(),
             savedFilters(),
             reportLineage(),
+            reportColumnUses(),
             unparsed(),
             errors(),
             coverage(),
@@ -80,6 +83,7 @@ public final class KbSchema {
             coverageSummary(),
             schemaTables(),
             schemaColumns(),
+            schemaWatchOuts(),
             manifest());
 
     private KbSchema() {
@@ -291,6 +295,7 @@ public final class KbSchema {
                                 + "foreign key)"),
                         KbColumn.of("columns", "For a foreign key, the key's own columns as Row identifiers "
                                 + "of physical_columns, in source order; always empty for a complex join.")
+                                .list().references("physical_columns", "row_id")
                                 .note("One Row identifier per line; split on the line feed only. An empty "
                                         + "line is a column that was not found. These are the columns of the "
                                         + "table in table1_id; the columns they point at are in "
@@ -298,6 +303,7 @@ public final class KbSchema {
                         KbColumn.of("referenced_columns", "For a foreign key, the columns of the key it "
                                 + "points at, as Row identifiers of physical_columns: columns of the table "
                                 + "in table2_id. Always empty for a complex join.")
+                                .list().references("physical_columns", "row_id")
                                 .note("One Row identifier per line, in the source order of the referenced "
                                         + "key; split on the line feed only. Line n pairs with line n of "
                                         + "columns: the join is columns[n] = referenced_columns[n]. An empty "
@@ -433,6 +439,7 @@ public final class KbSchema {
                                         + "database."),
                         KbColumn.of("columns", "The key's columns, as Row identifiers of physical_columns: "
                                 + "columns of the table in table_id.")
+                                .list().references("physical_columns", "row_id")
                                 .note(KEY_COLUMNS_NOTE + " The repository has no flag that says whether a "
                                         + "physical key is the table's primary key, so this table has no "
                                         + "such column: a table with one key has one candidate, a table "
@@ -467,6 +474,7 @@ public final class KbSchema {
                                 + "key, as written.")
                                 .note(AS_WRITTEN_FLAG_NOTE),
                         KbColumn.of("columns", "The key's columns, as Row identifiers of logical_columns.")
+                                .list().references("logical_columns", "row_id")
                                 .note(KEY_COLUMNS_NOTE)),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
@@ -505,6 +513,7 @@ public final class KbSchema {
                                 .note(AS_WRITTEN_FLAG_NOTE + " logical_levels.drill_key_column_id is the "
                                         + "first column that resolved of the first key with 'true' here."),
                         KbColumn.of("columns", "The key's columns, as Row identifiers of logical_columns.")
+                                .list().references("logical_columns", "row_id")
                                 .note(KEY_COLUMNS_NOTE)),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
@@ -530,7 +539,7 @@ public final class KbSchema {
                 KbColumn.of(stem + "text_desc", "The same text of " + what + " with the names filled in, as "
                         + "OBIEE shows it; empty when there is none.").note(RENDERED_NOTE),
                 KbColumn.of(stem + "refs", "The objects that %1, %2 ... stand for in " + what + ", as Row "
-                        + "identifiers.").note(REFS_NOTE));
+                        + "identifiers.").note(REFS_NOTE).list());
     }
 
     private static String[] cells(Expression e) {
@@ -886,11 +895,13 @@ public final class KbSchema {
                         KbColumn.of("child_level_ids", "The levels the source lists as this level's "
                                 + "children (the levels directly below it), as Row identifiers of "
                                 + "logical_levels.")
+                                .list().references("logical_levels", "row_id")
                                 .note(LEVEL_LIST_NOTE + " An empty line is a child that was not found. Empty "
                                         + "for a lowest level."),
                         KbColumn.of("parent_level_ids", "The levels of the same dimension that list this "
                                 + "level as a child (the levels directly above it), as Row identifiers of "
                                 + "logical_levels.")
+                                .list().references("logical_levels", "row_id")
                                 .note(LEVEL_LIST_NOTE + " Worked out from child_level_ids of the other levels, "
                                         + "in source order; nothing else is inferred. Empty for a top level. "
                                         + "A level with two entries sits on two drill paths.")),
@@ -1143,6 +1154,35 @@ public final class KbSchema {
     }
 
     // ------------------------------------------------------------------ variables and security
+
+    private static KbTable variableUses() {
+        return new KbTable(VariableUses.TABLE, KbTable.VAR,
+                "Where a text names a variable inside VALUEOF(...). A formula can use a variable without "
+                        + "referring to it: the name is only in the text and no _refs list holds the variable. "
+                        + "This table makes those uses rows that can be joined.",
+                "One name in one text, for one variable of that name.",
+                true,
+                columns(
+                        KbColumn.key("row_id", "Row identifier: <owner_id>#<column>#use<n>, where n counts the "
+                                + "rows of that text from 0."),
+                        estate(),
+                        KbColumn.of("owner_table", "The table of the row whose text names the variable.")
+                                .references(SCHEMA_TABLES, "table"),
+                        KbColumn.of("owner_id", "The Row identifier of the row whose text names the variable.")
+                                .note("A row of the table named in owner_table."),
+                        KbColumn.of("column", "The column of that row that holds the text."),
+                        KbColumn.of("name", "The name as the text writes it, without NQ_SESSION. and without "
+                                + "quotes.")
+                                .note("Kept in the letter case of the text, which can differ from the "
+                                        + "variable's own."),
+                        KbColumn.of("variable_id", "The variable of that name; empty when the estate defines "
+                                + "no variable of that name.")
+                                .references("variables", "row_id")
+                                .note("Matched on the exact name; when no variable has exactly that name, on "
+                                        + "the name without regard to letter case. When several variables "
+                                        + "match, there is one row for each.")),
+                VariableUses::rows);
+    }
 
     private static KbTable variables() {
         return new KbTable("variables", KbTable.VAR,
@@ -1780,8 +1820,9 @@ public final class KbSchema {
         return new KbTable("report_lineage", KbTable.CAT,
                 "Each report column followed towards the repository: the presentation column its formula "
                         + "names and, through repository lineage, the logical and physical column; or the "
-                        + "reason there is no link. This is the only table that joins the Web Catalog to "
-                        + "the repository.",
+                        + "reason there is no link. With report_column_uses, which reads the columns inside "
+                        + "calculations, filters and prompts, it is one of the two tables that join the Web "
+                        + "Catalog to the repository.",
                 "One report column: exactly one row for every row of analysis_columns.",
                 true,
                 List.of(
@@ -1830,7 +1871,7 @@ public final class KbSchema {
                                         + "manifest.csv says which halves were present). "
                                         + "'not_a_column_reference': the formula is empty or is a "
                                         + "calculation; the columns inside a calculation are NOT looked "
-                                        + "for, so read reference_text. 'outside_semantic_model': the "
+                                        + "for here: report_column_uses has them. 'outside_semantic_model': the "
                                         + "formula starts with XSA( , an uploaded dataset that was never in "
                                         + "the repository. Only the first three say anything about a "
                                         + "lookup; the last two are facts about the formula."),
@@ -1868,6 +1909,90 @@ public final class KbSchema {
                     }
                     return rows;
                 });
+    }
+
+    private static KbTable reportColumnUses() {
+        return new KbTable(ReportColumnUses.TABLE, KbTable.CAT,
+                "Every reference to a presentation column inside a text of the catalog: in a report column's "
+                        + "formula (a calculation as well as a plain \"Table\".\"Column\"), in a filter "
+                        + "expression of a report or of a saved filter, and in a report's prompt; with the "
+                        + "presentation column it names, or the reason there is none. report_lineage links a "
+                        + "report column only when its formula is nothing but one reference; the columns inside a "
+                        + "calculation, a filter or a prompt are found only by reading the text, and this table "
+                        + "is that reading, done once by the extractor.",
+                "One reference in one text: the same reference written twice in a text is two rows.",
+                true,
+                columns(
+                        KbColumn.key("row_id", "Row identifier: <owner_id>#<column>#use<n>, where n is position."),
+                        estate(),
+                        KbColumn.of("owner_table", "The table of the row whose text holds the reference: "
+                                + "analysis_columns, analysis_filters or analysis_prompts.")
+                                .references(SCHEMA_TABLES, "table")
+                                .note("A filter expression of a saved filter is a row of analysis_filters (with "
+                                        + "scope 'saved_filter'); saved_filters.expr_text is not read, because it "
+                                        + "repeats the text of that filter's first analysis_filters row. An "
+                                        + "analysis_filters row that is a literal value (expr_type xsd:..., "
+                                        + "sawx:untypedLiteral) or a variable (sawx:variable) is not read."),
+                        KbColumn.of("owner_id", "The Row identifier of the row whose text holds the reference.")
+                                .note("A row of the table named in owner_table."),
+                        KbColumn.of("column", "The column of that row that holds the text: formula, expr_text or "
+                                + "column_formula."),
+                        KbColumn.of("position", "The reference's number among the references of its text, in "
+                                + "the order of the text, counting from 0; a whole number."),
+                        KbColumn.of("reference_text", "The reference exactly as the text writes it, quotes and "
+                                + "any white space around the dots included; for an uploaded dataset, from XSA( on.")
+                                .note(VERBATIM),
+                        KbColumn.of("written_subject_area", "The subject area the reference itself names, without "
+                                + "quotes, when it has three parts (\"Area\".\"Table\".\"Column\"); for an "
+                                + "uploaded dataset, XSA(...) as written; otherwise empty.")
+                                .note("A doubled quote inside a name is kept as one quote here."),
+                        KbColumn.of("written_table", "The presentation table the reference names, without quotes; "
+                                + "empty for a reference of four parts or more."),
+                        KbColumn.of("written_column", "The column the reference names, without quotes; empty for "
+                                + "a reference of four parts or more."),
+                        KbColumn.of("analysis_id", "The report the text belongs to; empty for a filter "
+                                + "expression of a saved filter.")
+                                .references("analyses", "row_id"),
+                        KbColumn.of("criteria_id", "The criteria block whose subject area applies to the text: "
+                                + "for a report column its own block, for a filter the block it is written in, for "
+                                + "a prompt the report's first block; empty for a saved filter.")
+                                .references("analysis_criteria", "row_id"),
+                        KbColumn.of("saved_filter_id", "The saved filter the text belongs to; empty for a text of "
+                                + "a report.")
+                                .references("saved_filters", "row_id")
+                                .note("A report that uses a saved filter names it in analysis_filters.target_id; "
+                                        + "the saved filter's columns are the rows here with this saved_filter_id."),
+                        KbColumn.of("subject_area_from", "Where the subject area of the lookup came from: "
+                                + "'reference' (written in the reference: three parts, or XSA(...)), "
+                                + "'criteria_block' (the block in criteria_id) or 'none'.")
+                                .note("'none' with resolution 'unresolved': nothing names a subject area. A "
+                                        + "saved filter's own subject area is not read, so its two-part "
+                                        + "references are 'none'; a reference of four parts or more is 'none' too."),
+                        KbColumn.of("subject_area_id", "The subject area of this estate's repository with that "
+                                + "name; empty when there is none.")
+                                .references("presentation_subject_areas", "row_id")
+                                .note("Matched as report_lineage.subject_area_id: quotes at both ends taken off, "
+                                        + "then exactly, else ignoring letter case. Filled whether or not the "
+                                        + "column resolves."),
+                        KbColumn.of("presentation_column_id", "The presentation column the reference names; empty "
+                                + "unless resolution is 'exact' or 'case_normalised'.")
+                                .references("presentation_columns", "row_id")
+                                .note("Matched as report_lineage matches a plain reference: subject area, "
+                                        + "presentation table and column name within the estate, names only. "
+                                        + "Unlike report_lineage, when several presentation columns differ only "
+                                        + "in letter case and none matches exactly, none is taken: the row says "
+                                        + "'ambiguous'."),
+                        KbColumn.of("resolution", "How the reference was linked: 'exact', 'case_normalised', "
+                                + "'ambiguous', 'unresolved' or 'outside_semantic_model'.")
+                                .note("Read this first. 'exact': the names match as written. 'case_normalised': "
+                                        + "they match only when letter case is ignored. 'ambiguous': more than one "
+                                        + "presentation column fits and nothing says which. 'unresolved': no "
+                                        + "presentation column has those names, or no subject area is known, or "
+                                        + "the reference has four parts or more, or the estate has no repository "
+                                        + "(manifest.csv says which halves were present). "
+                                        + "'outside_semantic_model': the reference is to an uploaded dataset "
+                                        + "(XSA(...)), or its criteria block's subject area is one.")),
+                ReportColumnUses::rows);
     }
 
     private static KbTable catalogVersions() {
@@ -1978,7 +2103,10 @@ public final class KbSchema {
                         estate(),
                         KbColumn.of("kind",
                                 "What went wrong: malformed_xml, unreadable, missing_name, invalid_name, "
-                                        + "unresolved_reference, ambiguous_reference or duplicate_identifier.")
+                                        + "unresolved_reference, ambiguous_reference or duplicate_identifier. "
+                                        + "'unreadable' is also a text of the catalog whose quoted name, string "
+                                        + "literal or comment is never closed: the column references after the "
+                                        + "break are not in report_column_uses.")
                                 .note("Read kind first: it decides what source_id holds."),
                         KbColumn.of("source_id",
                                 "What the problem is about: a Row identifier where one exists, otherwise a "
@@ -1990,7 +2118,8 @@ public final class KbSchema {
                                         + "for duplicate_identifier the identifier names more than one row."),
                         KbColumn.of("object_type",
                                 "The type of object the problem is in; for duplicate_identifier, the table "
-                                        + "that holds the duplicates; for a catalog reference that did not "
+                                        + "that holds the duplicates; for a text that could not be read to its "
+                                        + "end, the table of the row that holds it; for a catalog reference that did not "
                                         + "resolve, the full name of the referring element.")
                                 .note("Some values are not real object types: 'Directory', 'File', 'Catalog', "
                                         + "'ExpressionRef' and 'RefPresentationColumn' mark where the "
@@ -2079,7 +2208,8 @@ public final class KbSchema {
             int position = 1;
             for (KbColumn c : t.columns) {
                 rows.add(new String[] {t.name, Integer.toString(position++), c.name, c.meaning,
-                        c.isKey ? "true" : "false", c.referencesTable, c.referencesColumn, c.note});
+                        c.isKey ? "true" : "false", c.referencesTable, c.referencesColumn,
+                        c.holdsList ? "true" : "false", c.note});
             }
         }
         return rows;
@@ -2105,8 +2235,116 @@ public final class KbSchema {
                                 "The column in references_table that holds the matching value.")
                                 .note("Join on equality. An empty value in the referring column means the "
                                         + "source had no link, or the link did not resolve."),
+                        KbColumn.of("holds_list",
+                                "'true' when a cell of the column holds several Row identifiers, one to a line; "
+                                        + "otherwise 'false'.")
+                                .note("Such a column cannot be joined on as it is: split the cell on the line "
+                                        + "feed first. An empty line is an entry that did not resolve. When "
+                                        + "references_table is given, every entry is a row of that table; when "
+                                        + "it is empty, the entries can be rows of different tables."),
                         KbColumn.of("note", "Anything to know before joining on or parsing the column; empty when there is nothing.")),
                 estate -> schemaColumnRows(TABLES));
+    }
+
+    /**
+     * The traps in reading the Knowledge Base that belong to a whole table, or to no single table. A trap that
+     * belongs to one column is that column's note. This is the one place they are kept (Architecture AD-21):
+     * when a query goes wrong because of a trap, add a row here.
+     */
+    static final String[][] WATCH_OUTS = {
+        {"W01", "*", "An empty cell in a column that points at another table means the source had no link, or "
+                + "the link did not resolve. It never means that the link was looked for and there is none. "
+                + "Count the empty cells and state the count."},
+        {"W02", "*", "Before saying that something does not exist or is not used, look at errors (content that "
+                + "should have been read and was not) and unparsed (content that no table carries). What the "
+                + "extractor did not read cannot be found by any query."},
+        {"W03", "*", "A column whose schema row has holds_list 'true' holds several Row identifiers in one "
+                + "cell, one to a line. A join on such a column as it is finds nothing or too little. Split "
+                + "the cell on the line feed, or use the table the query tool makes for it, named "
+                + "<table>__<column>, with one identifier to a row."},
+        {"W04", "*", "The Web Catalog (dashboards, pages, reports) and the repository are linked in two places "
+                + "only: report_lineage (a report column) and report_column_uses (a column named inside a "
+                + "formula, filter or prompt). Count their rows by resolution before answering any question about "
+                + "which report or dashboard uses which column. When no row is 'exact' or 'case_normalised', "
+                + "the Knowledge Base cannot answer such a question; the manifest says which halves of the "
+                + "estate were extracted."},
+        {"W05", "physical_tables", "A table can be an alias of another table: source_table_id then names the "
+                + "table it stands for. An alias has a row of its own, and columns, keys, joins and table "
+                + "sources can be recorded against the alias and not against the table it stands for. To find "
+                + "everything that uses a table, include every alias of it, and every alias of an alias: "
+                + "source_table_id goes one step only, so follow it until nothing new turns up."},
+        {"W06", "lineage", "lineage is not the whole of what depends on a database column. It has no row for a "
+                + "presentation column whose logical column is defined only by a formula, and its "
+                + "physical_column_id is only the first column a mapping reads. To find everything that reads "
+                + "a database column, start from lts_column_map.physical_expr_refs, then add the logical "
+                + "columns calculated from those (logical_columns.derived_expr_refs), to any depth."},
+        {"W07", "lts_column_map", "physical_column_id and logical_column_id are only the first entry of the "
+                + "mapping. A mapping computed from several columns lists all of them in physical_expr_refs; "
+                + "a filter on physical_column_id alone misses every mapping in which the column is not the "
+                + "first."},
+        {"W08", "logical_columns", "A calculated column (derived_expr_refs is not empty) has no mapping and "
+                + "reads nothing from the database itself. It depends on the columns it is calculated from, "
+                + "and those can be calculated in turn. Follow derived_expr_refs in both directions, to any "
+                + "depth, when asking what a column is built from or what depends on it."},
+        {"W09", "report_lineage", "A report column whose formula is a calculation has resolution "
+                + "'not_a_column_reference' and no presentation column: the columns named inside the "
+                + "calculation were not looked for in this table. Such a report column can use a presentation "
+                + "column without any link here saying so. report_column_uses has one row for each column "
+                + "named inside it (W16); say how many report columns are of this kind."},
+        {"W10", "dashboard_contents", "A reference that did not resolve has an empty target_id; resolution "
+                + "says why. A report placed on a page through a reference that did not resolve is on that "
+                + "page all the same. Count the references by resolution before listing what a dashboard "
+                + "holds."},
+        {"W11", "analysis_criteria", "subject_area is kept as the catalog wrote it, and the double quotes "
+                + "around the name are part of the value. Do not compare it with "
+                + "presentation_subject_areas.name as it is. report_lineage.subject_area_id holds the subject "
+                + "area as a Row identifier where it was found."},
+        {"W12", "variables", "A variable is used by name inside the text of an expression, as "
+                + "VALUEOF(...), and not always through a link. To find where a variable is used, look for "
+                + "its Row identifier in the _refs columns and for its name in the text columns of "
+                + "expressions, filters and security rules."},
+        {"W13", "lts_tables", "A table source can list a physical table from which it maps no column. Such a "
+                + "table is still joined, and an inner join to it still drops rows. lts_column_map alone "
+                + "does not give every table a source depends on."},
+        {"W14", "physical_table_definitions", "A physical table can be defined by an SQL statement, kept here as "
+                + "text. The tables that statement reads are named only inside the text and no link points at "
+                + "them. To find everything that depends on a database table, also search this text for the "
+                + "table's name, and treat each table defined by a statement that names it as depending on it."},
+        {"W15", "variables", "A text can use a variable in two ways. It can refer to it, and then the variable's "
+                + "Row identifier is in the _refs list beside the text. Or it can only name it inside "
+                + "VALUEOF(...), and then no list holds it: variable_uses has one row for each such name. To "
+                + "find everything that uses a variable, read both. A name in variable_uses with an empty "
+                + "variable_id is used and not defined in this estate."},
+        {"W16", "report_column_uses", "A report uses a presentation column in two ways: as a column of its own "
+                + "(report_lineage, one row per report column, linked only when the formula is nothing but "
+                + "\"Table\".\"Column\") and inside a calculation, a filter or a prompt (this table, one row per "
+                + "reference in a text; a plain formula has a row here too). Read both. A saved filter's columns "
+                + "are here under its saved_filter_id, and reach a report through analysis_filters.target_id. "
+                + "Count the rows by resolution: an 'unresolved' row with subject_area_from 'none' had no subject "
+                + "area to look in."},
+    };
+
+    private static KbTable schemaWatchOuts() {
+        return new KbTable(SCHEMA_WATCH_OUTS, KbTable.RUN,
+                "The known traps in reading this Knowledge Base. Read the rows for a table, and those for "
+                        + "'*', before the first query on that table.",
+                "One trap: what goes wrong, and what to do instead.",
+                false,
+                List.of(
+                        KbColumn.key("watch_out_id", "The watch-out's identifier, W01 onwards."),
+                        KbColumn.of("applies_to_table",
+                                "The table the watch-out is about, or '*' when it applies whatever the table.")
+                                .note("A table name as in schema_tables.table, or the single character '*'. "
+                                        + "A trap that belongs to one column is in that column's note in "
+                                        + "schema, not here."),
+                        KbColumn.of("watch_out", "The trap and what to do about it, in plain sentences.")),
+                estate -> {
+                    List<String[]> rows = new ArrayList<>();
+                    for (String[] w : WATCH_OUTS) {
+                        rows.add(w.clone());
+                    }
+                    return rows;
+                });
     }
 
     private static KbTable manifest() {

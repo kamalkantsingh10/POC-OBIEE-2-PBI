@@ -1,0 +1,42 @@
+/// Reads the view vw_w_product_d (T02).
+table 'Dim Product'
+
+	/// T02.C01, from W_PRODUCT_D.PRODUCT_KEY
+	column product_key
+		dataType: int64
+		sourceColumn: product_key
+		summarizeBy: none
+		isHidden
+
+	/// T02.C02, from W_PRODUCT_D.PRODUCT_LINE
+	column 'Product Line'
+		dataType: string
+		sourceColumn: product_line
+		summarizeBy: none
+
+	/// T02.C03, from W_PRODUCT_D.BRAND_NAME
+	column Brand
+		dataType: string
+		sourceColumn: brand_name
+		summarizeBy: none
+
+	/// T02.C04, from W_PRODUCT_D.PRODUCT_NAME
+	column Product
+		dataType: string
+		sourceColumn: product_name
+		summarizeBy: none
+
+	/// T02.C05, from W_PRODUCT_D.PACK_SIZE
+	column 'Pack Size'
+		dataType: string
+		sourceColumn: pack_size
+		summarizeBy: none
+
+	partition 'Dim Product' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Data = Source{[Schema="reporting", Item="vw_w_product_d"]}[Data]
+				in
+				    Data

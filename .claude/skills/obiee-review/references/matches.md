@@ -6,24 +6,24 @@ The trace skill has proposed an OBIEE column for each item of an FSD, with a sco
 
 - **You check each match against the FSD's own words and a lookup you run yourself.** Not against the basis, and not against what you remember: the basis is the claim under review.
 - **You lower, you do not raise.** A match you doubt gets a lower score and the reason added to its basis. If nothing supports it, it becomes `unmatched`. A score you think too low is logged and left for the Operator.
-- **You never write `decisions.csv`,** and never `confirmed` or `rejected` anywhere. Never change an entry of the answers file. Never write into `kb/` or `slices/`.
+- **You never write `decisions.csv`,** and never `confirmed` or `rejected` anywhere. Never change a recorded answer (a question under `## Answered questions` of `trace-questions.md`). Never write into `knowledge/`.
 - The status changes to reviewed only at the very end.
 
 ## Inputs
 
-All in `work/<tab>/` unless said otherwise. `<estate>` and the subject area are on the lines of `trace-status.md`.
+All in the tab's folder, `artifacts/dashboards/<dashboard>/<tab>/`, unless said otherwise. The tab (`<dashboard>/<tab>`), the knowledge folder and the subject area are on the lines of `trace-status.md`. Run every command from the project folder; if the knowledge folder is not `knowledge`, add `--knowledge <folder>` to every `python tools/kb.py` call, and if the artifacts folder is not `artifacts`, add `--artifacts <folder>` to `check-matches`.
 
 | Input | Needed |
 |---|---|
-| `build/obi2pbi.jar`, `kb/<estate>/` | Yes |
+| Python 3.8 or later with `tools/kb.py`, and the Knowledge Base in `knowledge/` | Yes. If a tool says there is no Knowledge Base, say so and stop |
 | `fsd.md` (and `fsd.sections/` when it is long), `fsd_items.csv`, `matches.csv`, `progress.csv`, `trace-status.md` | Yes. If one is missing, the trace has not been written or not finished: say which, and stop |
 | `../obiee-trace/references/scoring.md` (relative to this skill's folder: the trace skill's folder is beside it) | Yes. The bands, and what a basis must hold |
 | `docs/skill-conventions.md`, section 10 | If you need the exact columns and values of a file |
-| `trace-questions.md`, `trace.answers.md` | If they exist |
+| `trace-questions.md` | If it exists: the open questions, and under `## Answered questions` the answered ones with their answers |
 
 ## The review log
 
-`work/<tab>/matches.review.csv`, one line per finding, every value in double quotes:
+`matches.review.csv` in the tab's folder, one line per finding, every value in double quotes:
 
 ```
 "item_id","row_id","kind","detail","action"
@@ -40,7 +40,7 @@ An item with no finding gets no line.
 ### Step 1. See what there is to review
 
 1. Read `scoring.md`, then `trace-status.md` and `progress.csv`. Only the lines after the last `_run` line count. An item's state is the status on its last line: `matched` needs review, `reviewed` is done. If there is no `_matches,checked` line, the trace is not finished: say so and stop.
-2. Run `java -jar build/obi2pbi.jar check-matches work/<tab> --kb kb/<estate>`. If it reports a failure, the files are not yet fit to review: correct what is plainly mechanical (a mistyped anchor or identifier, a score outside its band) and log it as `basis_untrue` or `score_too_high` as fits; anything else goes back to the trace skill. Note the warnings; you will look at each in step 3.
+2. Run `python tools/kb.py check-matches --tab <dashboard>/<tab>`. If it reports a failure, the files are not yet fit to review: correct what is plainly mechanical (a mistyped anchor or identifier, a score outside its band) and log it as `basis_untrue` or `score_too_high` as fits; anything else goes back to the trace skill. Note the warnings; you will look at each in step 3.
 3. If no item is `reviewed` yet, write the log anew with only its header. Otherwise add to it.
 
 ### Step 2. Is every item of the FSD listed?
@@ -55,7 +55,7 @@ For each item whose state is `matched`, in `fsd_items.csv` order:
 
 **b. Read the item's rows in `matches.csv`.**
 
-**c. Run the lookups again.** The basis names each term searched; run `find-columns` with those terms and the subject area, and one more with the words you would have used yourself. Read what it prints for the proposed column and for the two or three candidates around it.
+**c. Run the lookups again.** The basis names each term searched; run `python tools/kb.py find "<term>" --area "<subject area>"` with each of those terms (without `--area` where the basis says `no subject area`), and one more with the words you would have used yourself. Where the basis says it looked inside formulas (`formula text "<text>"`, or `--formula-contains` in an older trace), run `python tools/kb.py find --formula "<text>" --area "<subject area>"`. Read what it prints for the proposed column and for the two or three candidates around it.
 
 **d. Check, in this order.**
 
@@ -73,7 +73,7 @@ For each item whose state is `matched`, in `fsd_items.csv` order:
 |---|---|
 | `score_too_high` | Lower the confidence to what the evidence earns and append to the basis: `; review: lowered from <n> because <reason>` |
 | `basis_untrue` | Take the untrue part out of the basis, append `; review: <what the lookup shows>`, and score again on what is left |
-| `wrong_column`, `forced_match` | Make the row `unmatched`: empty `row_id`, confidence below 30, and a basis that keeps what was proposed and says why it does not fit. If your lookup shows the right column, say so in the basis; do not propose it yourself above 59 |
+| `wrong_column`, `forced_match` | Make the row `unmatched`: empty `row_id`, confidence below 30, and a basis that keeps what was proposed and says why it does not fit. If your lookup shows the right column, say so in the basis; do not propose it yourself above 59. One exception: when the row's own basis describes another column than the `row_id` names (the identifier is a slip) and your lookup shows the column the basis describes, set `row_id` to that column, keep the score, and log `wrong_column` with the action `corrected: row_id set to the column its basis describes` |
 | `missing_column` | Append a `proposed` row for the column your lookup shows, scored by `scoring.md`, basis starting `added by the review: ` |
 | `missed_candidate` | Append to the basis `; review: <table and column> fits <why>`; action `left for the Operator`, or, if the fit is plain, replace the unmatched row by a `proposed` row scored at most 59 |
 | `score_too_low` | Change nothing; action `left for the Operator` |
@@ -89,7 +89,7 @@ Read `trace-questions.md`. Each open question must name its item and FSD anchor,
 ### Step 5. Check again, and set the status
 
 1. Run `check-matches` again. It must end with exit code 0. If your changes caused a failure, correct it.
-2. Only when every item's last progress line says `reviewed` and the check has no failure: count from the log `a` = lines whose action is not `asked as …` and not `left for the Operator`, `b` = lines with `asked as`, and take `c`, the number of items that are now unmatched, from `matches.csv`. Change line 1 of `trace-status.md` to exactly:
+2. Only when the last progress line of every item that needs data says `reviewed` (the item that names the page the tab replaces has no match rows and needs no line) and the check has no failure: count from the log `a` = lines whose action is not `asked as …` and not `left for the Operator`, `b` = lines with `asked as`, and take `c`, the number of items that are now unmatched, from `matches.csv`. Change line 1 of `trace-status.md` to exactly:
    ```
    Status: reviewed <yyyy-mm-dd> (<a> matches corrected, <b> turned into questions, <c> items unmatched)
    ```

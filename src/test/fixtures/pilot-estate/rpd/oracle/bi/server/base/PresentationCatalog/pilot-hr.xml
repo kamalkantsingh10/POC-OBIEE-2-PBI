@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PresentationCatalog mdsid="sa_hr" name="Pilot HR" isAutoAggr="true" xmlns="http://www.oracle.com/obis/repository" subjectAreaRef="/oracle/bi/server/base/BusinessModel/pilot-hr-bm.xml#bm_hr"><RefTables><RefPresentationTable refId="ptab_staff_r" presentationTableRef="/oracle/bi/server/base/PresentationTable/pt-staff.xml#ptab_staff"/></RefTables></PresentationCatalog>

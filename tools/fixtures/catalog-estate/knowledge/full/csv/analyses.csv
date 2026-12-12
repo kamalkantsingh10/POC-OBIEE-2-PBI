@@ -1,0 +1,7 @@
+"row_id","rpd_id","name","catalog_path","xml_version","criteria_count","column_count"
+"linked-estate::cat::shared/linked/area in other case","linked-estate","area in other case","shared/linked/area in other case","201201160","1","1"
+"linked-estate::cat::shared/linked/area is a dataset","linked-estate","area is a dataset","shared/linked/area is a dataset","201201160","1","1"
+"linked-estate::cat::shared/linked/area not in estate","linked-estate","area not in estate","shared/linked/area not in estate","201201160","1","1"
+"linked-estate::cat::shared/linked/area not stated","linked-estate","area not stated","shared/linked/area not stated","201201160","1","1"
+"linked-estate::cat::shared/linked/area without quotes","linked-estate","area without quotes","shared/linked/area without quotes","201201160","1","1"
+"linked-estate::cat::shared/linked/every outcome","linked-estate","every outcome","shared/linked/every outcome","201201160","1","15"

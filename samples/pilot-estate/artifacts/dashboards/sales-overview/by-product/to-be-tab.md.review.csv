@@ -1,0 +1,3 @@
+"unit","line","kind","detail","action"
+"P01","5","unsupported","Q1 says the page holds no dashboard prompt and cites the placement of the report revenue by product (item0), which does not show that","corrected: the marker is now the page's own catalog path line"
+"P01","5","bad_question","Q1, How to get the answer: names the owners of the two reports, a role, in place of a step","question rewritten"

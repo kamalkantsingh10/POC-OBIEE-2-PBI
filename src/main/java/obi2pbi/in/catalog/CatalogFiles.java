@@ -68,11 +68,17 @@ final class CatalogFiles {
         }
     }
 
+    /** The same name as {@code EstateLayout.PLACEHOLDER}; kept here because readers do not depend on the commands. */
+    static final String PLACEHOLDER = "PUT-THE-EXPORT-HERE.md";
+
     private static List<Path> list(Path folder) throws IOException {
         List<Path> entries = new ArrayList<>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder)) {
             for (Path entry : stream) {
-                entries.add(entry);
+                // The project's own note in an input folder is not part of the export.
+                if (!entry.getFileName().toString().equals(PLACEHOLDER)) {
+                    entries.add(entry);
+                }
             }
         } catch (DirectoryIteratorException e) {
             throw e.getCause();

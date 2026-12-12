@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LogicalComplexJoin mdsid="lj_prod" name="Fact Sales - Dim Product" type="Inner" xmlns="http://www.oracle.com/obis/repository" logicalTable1Ref="/oracle/bi/server/base/LogicalTable/fact-sales.xml#lt_fact" multiplicity1="0..n" isAggregate1="false" logicalTable2Ref="/oracle/bi/server/base/LogicalTable/dim-product.xml#lt_prod" multiplicity2="1..1" isAggregate2="false"/>

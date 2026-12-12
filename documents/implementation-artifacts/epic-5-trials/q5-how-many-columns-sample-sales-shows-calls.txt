@@ -1,0 +1,297 @@
+# Every command the trial run made, in order, with the first lines of what each printed.
+# Model: Claude Haiku, fresh context. Taken from the run's own record on 2026-12-11.
+
+Files read: 
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-migration-agent/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+
+--- 1
+$ ls -la samples/sampleapp/knowledge samples/sampleapp/artifacts 2>&1; ls tools 2>&1; python3 tools/kb.py --help 2>&1 | head -40
+ls: cannot access 'samples/sampleapp/artifacts': No such file or directory
+samples/sampleapp/knowledge:
+total 132
+drwxrwxr-x 3 kamal kamal   4096 Dec 11 08:53 .
+drwxrwxr-x 3 kamal kamal   4096 Dec 11 08:50 ..
+drwxrwxr-x 3 kamal kamal   4096 Dec 11 08:53 full
+
+--- 2
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls -la samples/sampleapp/knowledge samples/sampleapp/artifacts 2>&1; ls tools 2>&1; python3 tools/kb.py --help 2>&1 | head -40
+ls: cannot access 'samples/sampleapp/artifacts': No such file or directory
+samples/sampleapp/knowledge:
+total 132
+drwxrwxr-x 3 kamal kamal   4096 Dec 11 08:53 .
+drwxrwxr-x 3 kamal kamal   4096 Dec 11 08:50 ..
+drwxrwxr-x 3 kamal kamal   4096 Dec 11 08:53 full
+
+--- 3
+$ python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/sampleapp/knowledge; echo "exit=$?"; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/sampleapp/knowledge; echo "exit=$?"
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 13
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 4
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/sampleapp/knowledge; echo "exit=$?"; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/sampleapp/knowledge; echo "exit=$?"
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 13
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 5
+$ K=samples/sampleapp/knowledge; for t in presentation_subject_areas presentation_tables presentation_columns; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; echo "exit=$?"; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'presentation_subject_areas' ORDER BY CAST(position AS INTEGER)
+rows:  7
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::pres::<subject area name>.
+   references_table: (empty)
+
+--- 6
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; for t in presentation_subject_areas presentation_tables presentation_columns; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; echo "exit=$?"; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'presentation_subject_areas' ORDER BY CAST(position AS INTEGER)
+rows:  7
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::pres::<subject area name>.
+   references_table: (empty)
+
+--- 7
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM presentation_subject_areas WHERE name = 'Sample Sales'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, business_model, implicit_fact_column_id, aliases FROM presentation_subject_areas" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, display_name FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales')" --limit 50 --knowledge $K; echo "exit=$?"
+query: SELECT count(*) FROM presentation_subject_areas WHERE name = 'Sample Sales'
+rows:  1
+column: count(*)
+1. 1
+query: SELECT row_id, name, business_model, implicit_fact_column_id, aliases FROM presentation_subject_areas
+rows:  3
+
+--- 8
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM presentation_subject_areas WHERE name = 'Sample Sales'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, business_model, implicit_fact_column_id, aliases FROM presentation_subject_areas" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, display_name FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales')" --limit 50 --knowledge $K; echo "exit=$?"
+query: SELECT count(*) FROM presentation_subject_areas WHERE name = 'Sample Sales'
+rows:  1
+column: count(*)
+1. 1
+query: SELECT row_id, name, business_model, implicit_fact_column_id, aliases FROM presentation_subject_areas
+rows:  3
+
+--- 9
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(logical_column_id = '') AS link_is_empty, count(DISTINCT row_id) AS distinct_ids FROM presentation_columns WHERE table_id IN (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'))" --knowledge $K; python3 tools/kb.py sql "SELECT p.table_id, p.row_id, p.name, p.logical_column_id, p.override_logical_name FROM presentation_columns p WHERE p.table_id IN (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales')) ORDER BY p.table_id, p.name" --limit 100 --knowledge $K; echo "exit=$?"
+query: SELECT count(*) AS all_rows, sum(logical_column_id = '') AS link_is_empty, count(DISTINCT row_id) AS distinct_ids FROM presentation_columns WHERE table_id IN (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'))
+rows:  1
+1.
+   all_rows: 49
+   link_is_empty: 0
+   distinct_ids: 49
+
+--- 10
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(logical_column_id = '') AS link_is_empty, count(DISTINCT row_id) AS distinct_ids FROM presentation_columns WHERE table_id IN (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'))" --knowledge $K; python3 tools/kb.py sql "SELECT p.table_id, p.row_id, p.name, p.logical_column_id, p.override_logical_name FROM presentation_columns p WHERE p.table_id IN (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales')) ORDER BY p.table_id, p.name" --limit 100 --knowledge $K; echo "exit=$?"
+query: SELECT count(*) AS all_rows, sum(logical_column_id = '') AS link_is_empty, count(DISTINCT row_id) AS distinct_ids FROM presentation_columns WHERE table_id IN (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'))
+rows:  1
+1.
+   all_rows: 49
+   link_is_empty: 0
+   distinct_ids: 49
+
+--- 11
+$ K=samples/sampleapp/knowledge; for t in logical_columns lineage lts_column_map; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; echo "exit=$?"; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  16
+1.
+   column: row_id
+   meaning: Row identifier: <logical table row_id>.<column name>.
+   references_table: (empty)
+
+--- 12
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; for t in logical_columns lineage lts_column_map; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; echo "exit=$?"; done
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  16
+1.
+   column: row_id
+   meaning: Row identifier: <logical table row_id>.<column name>.
+   references_table: (empty)
+
+--- 13
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH sa(id) AS (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'), t(id) AS (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT id FROM sa)), pc(id, lc) AS (SELECT row_id, logical_column_id FROM presentation_columns WHERE table_id IN (SELECT id FROM t)) SELECT l.name, l.derived_expr_text <> '' AS has_formula, l.mapped_source_count, l.source_count, l.derived_expr_refs <> '' AS has_refs, l.is_measure, l.derived_expr_text_desc FROM pc JOIN logical_columns l ON l.row_id = pc.lc ORDER BY l.table_id, l.name" --limit 60 --full --knowledge $K; echo "exit=$?"
+query: WITH sa(id) AS (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'), t(id) AS (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT id FROM sa)), pc(id, lc) AS (SELECT row_id, logical_column_id FROM presentation_columns WHERE table_id IN (SELECT id FROM t)) SELECT l.name, l.derived_expr_text <> '' AS has_formula, l.mapped_source_count, l.source_count, l.derived_expr_refs <> '' AS has_refs, l.is_measure, l.derived_expr_text_desc FROM pc JOIN logical_columns l ON l.row_id = pc.lc ORDER BY l.table_id, l.name
+rows:  49
+1.
+   name: Area Name
+   has_formula: 0
+   mapped_source_count: 1
+
+--- 14
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH sa(id) AS (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'), t(id) AS (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT id FROM sa)), pc(id, lc) AS (SELECT row_id, logical_column_id FROM presentation_columns WHERE table_id IN (SELECT id FROM t)) SELECT l.name, l.derived_expr_text <> '' AS has_formula, l.mapped_source_count, l.source_count, l.derived_expr_refs <> '' AS has_refs, l.is_measure, l.derived_expr_text_desc FROM pc JOIN logical_columns l ON l.row_id = pc.lc ORDER BY l.table_id, l.name" --limit 60 --full --knowledge $K; echo "exit=$?"
+query: WITH sa(id) AS (SELECT row_id FROM presentation_subject_areas WHERE name = 'Sample Sales'), t(id) AS (SELECT row_id FROM presentation_tables WHERE subject_area_id IN (SELECT id FROM sa)), pc(id, lc) AS (SELECT row_id, logical_column_id FROM presentation_columns WHERE table_id IN (SELECT id FROM t)) SELECT l.name, l.derived_expr_text <> '' AS has_formula, l.mapped_source_count, l.source_count, l.derived_expr_refs <> '' AS has_refs, l.is_measure, l.derived_expr_text_desc FROM pc JOIN logical_columns l ON l.row_id = pc.lc ORDER BY l.table_id, l.name
+rows:  49
+1.
+   name: Area Name
+   has_formula: 0
+   mapped_source_count: 1
+
+--- 15
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT l.row_id, l.name, l.derived_expr_refs FROM logical_columns l WHERE l.derived_expr_text <> '' OR l.derived_expr_refs <> ''" --limit 50 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS calculated_logical_columns FROM logical_columns WHERE derived_expr_text <> ''" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS rows_in_errors FROM errors" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS unparsed_rows, sum(CASE WHEN kind LIKE '%presentation%' THEN 1 ELSE 0 END) AS presentation_kind FROM unparsed" --knowledge $K 2>&1 | head -20; echo "exit=$?"
+query: SELECT l.row_id, l.name, l.derived_expr_refs FROM logical_columns l WHERE l.derived_expr_text <> '' OR l.derived_expr_refs <> ''
+rows:  2
+1.
+   row_id: [kb:sampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc (Translated)]
+   name: Prod Dsc (Translated)
+   derived_expr_refs: sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC\nsampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc\nsampleapp::bmm::SAMPLESALES.Dim Products.Prod Key
+
+--- 16
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT l.row_id, l.name, l.derived_expr_refs FROM logical_columns l WHERE l.derived_expr_text <> '' OR l.derived_expr_refs <> ''" --limit 50 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS calculated_logical_columns FROM logical_columns WHERE derived_expr_text <> ''" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS rows_in_errors FROM errors" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS unparsed_rows, sum(CASE WHEN kind LIKE '%presentation%' THEN 1 ELSE 0 END) AS presentation_kind FROM unparsed" --knowledge $K 2>&1 | head -20; echo "exit=$?"
+query: SELECT l.row_id, l.name, l.derived_expr_refs FROM logical_columns l WHERE l.derived_expr_text <> '' OR l.derived_expr_refs <> ''
+rows:  2
+1.
+   row_id: [kb:sampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc (Translated)]
+   name: Prod Dsc (Translated)
+   derived_expr_refs: sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC\nsampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc\nsampleapp::bmm::SAMPLESALES.Dim Products.Prod Key
+
+--- 17
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT row_id, name, table_id, mapped_source_count FROM logical_columns WHERE row_id IN ('sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Key', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (EUR)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (GBP)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue')" --limit 20 --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT row_id, name FROM variables WHERE row_id LIKE '%PREFERRED_CURRENCY%'" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT kind, count(*) AS n FROM unparsed GROUP BY kind ORDER BY n DESC" --limit 30 --knowledge $K; echo "exit=$?"
+query: SELECT row_id, name, table_id, mapped_source_count FROM logical_columns WHERE row_id IN ('sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Key', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (EUR)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (GBP)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue')
+rows:  6
+1.
+   row_id: [kb:sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC]
+   name: PROD_DESC
+   table_id: [kb:sampleapp::bmm::SAMPLESALES.Dim Products (Translated)]
+
+--- 18
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT row_id, name, table_id, mapped_source_count FROM logical_columns WHERE row_id IN ('sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Key', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (EUR)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (GBP)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue')" --limit 20 --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT row_id, name FROM variables WHERE row_id LIKE '%PREFERRED_CURRENCY%'" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT kind, count(*) AS n FROM unparsed GROUP BY kind ORDER BY n DESC" --limit 30 --knowledge $K; echo "exit=$?"
+query: SELECT row_id, name, table_id, mapped_source_count FROM logical_columns WHERE row_id IN ('sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Dsc', 'sampleapp::bmm::SAMPLESALES.Dim Products.Prod Key', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (EUR)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue (GBP)', 'sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue')
+rows:  6
+1.
+   row_id: [kb:sampleapp::bmm::SAMPLESALES.Dim Products (Translated).PROD_DESC]
+   name: PROD_DESC
+   table_id: [kb:sampleapp::bmm::SAMPLESALES.Dim Products (Translated)]
+
+--- 19
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT [column], meaning FROM schema WHERE [table] = 'unparsed' ORDER BY CAST(position AS INTEGER)" --limit 30 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed WHERE object_id LIKE '%Sample Sales%' OR object_id LIKE '%Preferred Currency%' OR object_id LIKE '%Prod Dsc (Translated)%'" --knowledge $K 2>&1 | tail -3; echo "exit=$?"
+query: SELECT [column], meaning FROM schema WHERE [table] = 'unparsed' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: rpd_id
+   meaning: The estate this row belongs to: the name of the estate folder that was extracted.
+2.
+
+--- 20
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT [column], meaning FROM schema WHERE [table] = 'unparsed' ORDER BY CAST(position AS INTEGER)" --limit 30 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed WHERE object_id LIKE '%Sample Sales%' OR object_id LIKE '%Preferred Currency%' OR object_id LIKE '%Prod Dsc (Translated)%'" --knowledge $K 2>&1 | tail -3; echo "exit=$?"
+query: SELECT [column], meaning FROM schema WHERE [table] = 'unparsed' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: rpd_id
+   meaning: The estate this row belongs to: the name of the estate folder that was extracted.
+2.
+
+--- 21
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT object_type, kind, count(*) AS n FROM unparsed GROUP BY object_type, kind ORDER BY n DESC" --limit 40 --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed WHERE object_type IN ('PresentationTable','PresentationColumn','LogicalColumn','LogicalTable','SubjectArea','Presentation','PresentationCatalog')" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed WHERE detail LIKE '%ColumnFormula%' OR detail LIKE '%Presentation%'" --knowledge $K
+query: SELECT object_type, kind, count(*) AS n FROM unparsed GROUP BY object_type, kind ORDER BY n DESC
+rows:  24
+1.
+   object_type: LogicalTable
+   kind: unread_attribute
+   n: 13
+
+--- 22
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT object_type, kind, count(*) AS n FROM unparsed GROUP BY object_type, kind ORDER BY n DESC" --limit 40 --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed WHERE object_type IN ('PresentationTable','PresentationColumn','LogicalColumn','LogicalTable','SubjectArea','Presentation','PresentationCatalog')" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(*) AS n FROM unparsed WHERE detail LIKE '%ColumnFormula%' OR detail LIKE '%Presentation%'" --knowledge $K
+query: SELECT object_type, kind, count(*) AS n FROM unparsed GROUP BY object_type, kind ORDER BY n DESC
+rows:  24
+1.
+   object_type: LogicalTable
+   kind: unread_attribute
+   n: 13
+
+--- 23
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PresentationTable','PresentationHierarchy','PresentationCatalog') ORDER BY object_type, kind, detail" --limit 30 --full --knowledge $K; echo "exit=$?"
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PresentationTable','PresentationHierarchy','PresentationCatalog') ORDER BY object_type, kind, detail
+rows:  20
+1.
+   kind: unread_attribute
+   object_type: PresentationCatalog
+   detail: PresentationCatalog@hasDispDescription
+
+--- 24
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PresentationTable','PresentationHierarchy','PresentationCatalog') ORDER BY object_type, kind, detail" --limit 30 --full --knowledge $K; echo "exit=$?"
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('PresentationTable','PresentationHierarchy','PresentationCatalog') ORDER BY object_type, kind, detail
+rows:  20
+1.
+   kind: unread_attribute
+   object_type: PresentationCatalog
+   detail: PresentationCatalog@hasDispDescription
+
+--- 25
+$ cat skills/obiee-ask/references/report.md; echo ======; cat skills/obiee-ask/references/confirm.md
+# The report
+
+## Where it goes
+
+`artifacts/research/<date>/<name>.md`
+
+
+--- 26
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && cat skills/obiee-ask/references/report.md; echo ======; cat skills/obiee-ask/references/confirm.md
+# The report
+
+## Where it goes
+
+`artifacts/research/<date>/<name>.md`
+
+
+--- 27
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH pc(id) AS (SELECT p.row_id FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales') SELECT (SELECT count(*) FROM pc) AS presentation_columns, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc)) AS with_a_lineage_row, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc) AND physical_column_id <> '') AS with_a_physical_column, (SELECT count(*) FROM pc WHERE id NOT IN (SELECT presentation_column_id FROM lineage)) AS with_no_lineage_row" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT p.row_id, p.name, p.table_id FROM logical_columns l JOIN presentation_columns p ON p.logical_column_id = l.row_id WHERE l.derived_expr_text <> '' ORDER BY p.row_id" --limit 20 --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT p.row_id, p.name FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales' AND p.row_id NOT IN (SELECT presentation_column_id FROM lineage) ORDER BY p.row_id" --limit 20 --knowledge $K; echo "exit=$?"
+query: WITH pc(id) AS (SELECT p.row_id FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales') SELECT (SELECT count(*) FROM pc) AS presentation_columns, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc)) AS with_a_lineage_row, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc) AND physical_column_id <> '') AS with_a_physical_column, (SELECT count(*) FROM pc WHERE id NOT IN (SELECT presentation_column_id FROM lineage)) AS with_no_lineage_row
+rows:  1
+1.
+
+--- 28
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "WITH pc(id) AS (SELECT p.row_id FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales') SELECT (SELECT count(*) FROM pc) AS presentation_columns, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc)) AS with_a_lineage_row, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc) AND physical_column_id <> '') AS with_a_physical_column, (SELECT count(*) FROM pc WHERE id NOT IN (SELECT presentation_column_id FROM lineage)) AS with_no_lineage_row" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT p.row_id, p.name, p.table_id FROM logical_columns l JOIN presentation_columns p ON p.logical_column_id = l.row_id WHERE l.derived_expr_text <> '' ORDER BY p.row_id" --limit 20 --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT p.row_id, p.name FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales' AND p.row_id NOT IN (SELECT presentation_column_id FROM lineage) ORDER BY p.row_id" --limit 20 --knowledge $K; echo "exit=$?"
+query: WITH pc(id) AS (SELECT p.row_id FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales') SELECT (SELECT count(*) FROM pc) AS presentation_columns, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc)) AS with_a_lineage_row, (SELECT count(DISTINCT presentation_column_id) FROM lineage WHERE presentation_column_id IN (SELECT id FROM pc) AND physical_column_id <> '') AS with_a_physical_column, (SELECT count(*) FROM pc WHERE id NOT IN (SELECT presentation_column_id FROM lineage)) AS with_no_lineage_row
+rows:  1
+1.
+
+--- 29
+$ K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'presentation_subject_areas', 'presentation_tables', 'presentation_columns', 'logical_columns', 'lineage', 'variables', 'unparsed', 'errors', 'lts_column_map')" --limit 50 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(DISTINCT p.name) AS distinct_names FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales'" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT [key], value FROM manifest" --limit 20 --full --knowledge $K 2>&1 | head -40; echo "exit=$?"
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'presentation_subject_areas', 'presentation_tables', 'presentation_columns', 'logical_columns', 'lineage', 'variables', 'unparsed', 'errors', 'lts_column_map')
+rows:  8
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+
+--- 30
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'presentation_subject_areas', 'presentation_tables', 'presentation_columns', 'logical_columns', 'lineage', 'variables', 'unparsed', 'errors', 'lts_column_map')" --limit 50 --full --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT count(DISTINCT p.name) AS distinct_names FROM presentation_columns p JOIN presentation_tables t ON t.row_id = p.table_id JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id WHERE s.name = 'Sample Sales'" --knowledge $K; echo "exit=$?"; python3 tools/kb.py sql "SELECT [key], value FROM manifest" --limit 20 --full --knowledge $K 2>&1 | head -40; echo "exit=$?"
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'presentation_subject_areas', 'presentation_tables', 'presentation_columns', 'logical_columns', 'lineage', 'variables', 'unparsed', 'errors', 'lts_column_map')
+rows:  8
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+
+--- 31
+$ mkdir -p samples/sampleapp/artifacts/research/2026-12-11 && ls samples/sampleapp/artifacts/research/2026-12-11/ && python3 -c "import datetime; print(datetime.date.today())"
+2026-12-11
+
+--- 32
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && mkdir -p samples/sampleapp/artifacts/research/2026-12-11 && ls samples/sampleapp/artifacts/research/2026-12-11/ && python3 -c "import datetime; print(datetime.date.today())"
+2026-12-11
+
+--- 33
+$ python3 tools/kb.py check-citations samples/sampleapp/artifacts/research/2026-12-11/sample-sales-columns-calculated.md --knowledge samples/sampleapp/knowledge; echo "exit=$?"
+document:  samples/sampleapp/artifacts/research/2026-12-11/sample-sales-columns-calculated.md
+citations: 65, naming 65 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 34
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/sampleapp/artifacts/research/2026-12-11/sample-sales-columns-calculated.md --knowledge samples/sampleapp/knowledge; echo "exit=$?"
+document:  samples/sampleapp/artifacts/research/2026-12-11/sample-sales-columns-calculated.md
+citations: 65, naming 65 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<saw:report xmlns:saw="com.siebel.analytics.web/report/v1.1" xmlns:sawx="com.siebel.analytics.web/expression/v1.1" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlVersion="201201160">
+<saw:criteria xsi:type="saw:simpleCriteria" subjectArea="&quot;Pilot Sales&quot;" withinHierarchy="true">
+<saw:columns>
+<saw:column xsi:type="saw:regularColumn" columnID="c0"><saw:columnFormula><sawx:expr xsi:type="sawx:sqlExpression">&quot;Product&quot;.&quot;Product Line&quot;</sawx:expr></saw:columnFormula></saw:column>
+<saw:column xsi:type="saw:regularColumn" columnID="c1"><saw:columnFormula><sawx:expr xsi:type="sawx:sqlExpression">&quot;Product&quot;.&quot;Brand&quot;</sawx:expr></saw:columnFormula></saw:column>
+<saw:column xsi:type="saw:regularColumn" columnID="c2"><saw:columnFormula><sawx:expr xsi:type="sawx:sqlExpression">&quot;Product&quot;.&quot;Product&quot;</sawx:expr></saw:columnFormula></saw:column>
+<saw:column xsi:type="saw:regularColumn" columnID="c3"><saw:columnFormula><sawx:expr xsi:type="sawx:sqlExpression">&quot;Sales Facts&quot;.&quot;Revenue&quot;</sawx:expr></saw:columnFormula></saw:column>
+<saw:column xsi:type="saw:regularColumn" columnID="c4"><saw:columnFormula><sawx:expr xsi:type="sawx:sqlExpression">&quot;Sales Facts&quot;.&quot;Units Sold&quot;</sawx:expr></saw:columnFormula></saw:column>
+</saw:columns>
+<saw:filter><sawx:expr xsi:type="sawx:special" op="prompted"><sawx:expr xsi:type="sawx:sqlExpression">&quot;Product&quot;.&quot;Product Line&quot;</sawx:expr></sawx:expr></saw:filter>
+</saw:criteria>
+<saw:views currentView="0">
+<saw:view xsi:type="saw:compoundView" name="compoundView!1"><saw:cvTable><saw:cvRow><saw:cvCell viewName="tableView!1"/></saw:cvRow></saw:cvTable></saw:view>
+<saw:view xsi:type="saw:tableView" name="tableView!1"><saw:edges><saw:edge axis="row"><saw:edgeLayers><saw:edgeLayer type="column" columnID="c0"/><saw:edgeLayer type="column" columnID="c1"/><saw:edgeLayer type="column" columnID="c2"/><saw:edgeLayer type="column" columnID="c3"/><saw:edgeLayer type="column" columnID="c4"/></saw:edgeLayers></saw:edge></saw:edges></saw:view>
+</saw:views>
+<saw:prompts scope="report" subjectArea="&quot;Pilot Sales&quot;"><saw:promptStep><saw:individualPrompts><saw:prompt xsi:type="saw:columnFilterPrompt" columnID="p0" subjectArea="&quot;Pilot Sales&quot;" required="false"><saw:formula><sawx:expr xsi:type="sawx:sqlExpression">&quot;Product&quot;.&quot;Product Line&quot;</sawx:expr></saw:formula><saw:promptOperator op="in"/><saw:promptUIControl xsi:type="saw:multiSelect"/><saw:label><saw:caption><saw:text>Product Line</saw:text></saw:caption></saw:label><saw:promptSource xsi:type="saw:allChoices"/></saw:prompt></saw:individualPrompts></saw:promptStep></saw:prompts>
+</saw:report>

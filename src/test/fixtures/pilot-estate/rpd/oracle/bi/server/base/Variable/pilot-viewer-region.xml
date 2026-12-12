@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Variable mdsid="var_region" name="PILOT_VIEWER_REGION" isSessionVar="true" xmlns="http://www.oracle.com/obis/repository" initBlockRef="/oracle/bi/server/base/InitBlock/pilot-viewer-region.xml#ib_region"><Expr mdsid="var_region_e" name="Expr"><ExprText><![CDATA['All Regions']]></ExprText><ExprTextDesc><![CDATA['All Regions']]></ExprTextDesc></Expr></Variable>

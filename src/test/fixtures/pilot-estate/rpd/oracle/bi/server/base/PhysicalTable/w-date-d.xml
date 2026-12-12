@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PhysicalTable mdsid="pt_date" name="W_DATE_D" type="none" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Schema/pilot-dw.xml#psch">
+<DBMapItem name="DefaultMulDB"><Value>W_DATE_D</Value></DBMapItem>
+<PhysicalColumn mdsid="pc_d_key" name="DATE_KEY" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_d_year" name="CAL_YEAR" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_d_qtr" name="CAL_QUARTER" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_d_month" name="CAL_MONTH" dataType="VARCHAR" nullable="true"/>
+<PhysicalKey mdsid="pk_date" name="W_DATE_D_PK"><RefColumns><RefColumn columnRef="/oracle/bi/server/base/PhysicalTable/w-date-d.xml#pc_d_key"/></RefColumns></PhysicalKey>
+</PhysicalTable>

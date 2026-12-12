@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PhysicalTable mdsid="pt_prod" name="W_PRODUCT_D" type="none" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Schema/pilot-dw.xml#psch">
+<DBMapItem name="DefaultMulDB"><Value>W_PRODUCT_D</Value></DBMapItem>
+<PhysicalColumn mdsid="pc_p_key" name="PRODUCT_KEY" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_p_line" name="PRODUCT_LINE" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_p_brand" name="BRAND_NAME" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_p_name" name="PRODUCT_NAME" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_p_pack" name="PACK_SIZE" dataType="VARCHAR" nullable="true"/>
+<PhysicalKey mdsid="pk_prod" name="W_PRODUCT_D_PK"><RefColumns><RefColumn columnRef="/oracle/bi/server/base/PhysicalTable/w-product-d.xml#pc_p_key"/></RefColumns></PhysicalKey>
+</PhysicalTable>

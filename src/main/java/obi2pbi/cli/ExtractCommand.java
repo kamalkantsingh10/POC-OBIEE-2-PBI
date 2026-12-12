@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import obi2pbi.core.Estate;
+import obi2pbi.core.ReportColumnUses;
 import obi2pbi.core.ReportLineage;
 import obi2pbi.in.catalog.CatalogReader;
 import obi2pbi.in.mds.RepositoryLayoutException;
@@ -35,14 +36,22 @@ public final class ExtractCommand implements Command {
 
     @Override
     public String usage() {
-        return "usage: java -jar obi2pbi.jar extract <estate-folder> [--out <folder>] [--timestamp <text>]\n"
+        return "usage: java -jar obi2pbi.jar extract <estate-folder> [--estate <name>] [--out <folder>] [--timestamp <text>]\n"
+                + "       java -jar obi2pbi.jar extract --rpd <folder> --catalog <folder> --estate <name> [--out <folder>] ...\n"
                 + "\n"
-                + "  <estate-folder>     the folder to read; its name is the estate name\n"
-                + "  --out <folder>      where to write the Knowledge Base (default: kb/<estate-name>)\n"
+                + "  <estate-folder>     the folder to read; its name is the estate name unless --estate is given\n"
+                + "  --rpd <folder>      instead of an estate folder: the repository export where it is (the folder\n"
+                + "                      holding oracle/bi/server/base/, or that base folder); nothing is copied\n"
+                + "  --catalog <folder>  likewise, the Web Catalog where it is. Either may be left out, not both;\n"
+                + "                      --estate is then needed. The two are paired because they are read in one run\n"
+                + "  --estate <name>     the estate name, when the folder is not named for it (knowledge/input)\n"
+                + "  --out <folder>      where to write the Knowledge Base (default: knowledge/full/csv)\n"
                 + "  --timestamp <text>  the time stamp to put in manifest.csv, for repeatable output\n"
                 + "                      (default: the current time)\n"
                 + "\n"
                 + EstateLayout.EXPECTED
+                + "\n"
+                + "In a project the call is: extract knowledge/input --estate <name> --out knowledge/full/csv\n"
                 + "\n"
                 + "The output folder is rewritten on each run. A folder that is not empty and has no\n"
                 + "manifest.csv is refused. Exit codes: 0 written, errors.csv empty; 3 written, errors.csv\n"
@@ -54,15 +63,25 @@ public final class ExtractCommand implements Command {
         String folderArgument = null;
         String outArgument = null;
         String timestamp = null;
+        String estateArgument = null;
+        String rpdArgument = null;
+        String catalogArgument = null;
         for (int i = 0; i < arguments.size(); i++) {
             String argument = arguments.get(i);
-            if (argument.equals("--out") || argument.equals("--timestamp")) {
+            if (argument.equals("--out") || argument.equals("--timestamp") || argument.equals("--estate")
+                    || argument.equals("--rpd") || argument.equals("--catalog")) {
                 if (i + 1 >= arguments.size()) {
                     throw new UsageException(argument + " needs a value", true);
                 }
                 String value = arguments.get(++i);
                 if (argument.equals("--out")) {
                     outArgument = value;
+                } else if (argument.equals("--rpd")) {
+                    rpdArgument = value;
+                } else if (argument.equals("--catalog")) {
+                    catalogArgument = value;
+                } else if (argument.equals("--estate")) {
+                    estateArgument = value;
                 } else {
                     timestamp = value;
                 }
@@ -75,15 +94,28 @@ public final class ExtractCommand implements Command {
                         + argument + "'", true);
             }
         }
-        if (folderArgument == null) {
+        boolean byHalves = rpdArgument != null || catalogArgument != null;
+        if (folderArgument == null && !byHalves) {
             throw new UsageException("no estate folder given", true);
+        }
+        if (folderArgument != null && byHalves) {
+            throw new UsageException("give an estate folder or --rpd/--catalog, not both", true);
         }
 
         EstateLayout layout;
         Path outFolder;
+        String source = folderArgument;
         try {
-            layout = EstateLayout.resolve(Paths.get(folderArgument));
-            outFolder = outArgument != null ? Paths.get(outArgument) : Paths.get("kb", layout.name);
+            if (byHalves) {
+                layout = EstateLayout.fromHalves(rpdArgument == null ? null : Paths.get(rpdArgument),
+                        catalogArgument == null ? null : Paths.get(catalogArgument), estateArgument);
+                source = (rpdArgument == null ? "" : "--rpd " + rpdArgument)
+                        + (rpdArgument != null && catalogArgument != null ? " " : "")
+                        + (catalogArgument == null ? "" : "--catalog " + catalogArgument);
+            } else {
+                layout = EstateLayout.resolve(Paths.get(folderArgument), estateArgument);
+            }
+            outFolder = outArgument != null ? Paths.get(outArgument) : Paths.get("knowledge", "full", "csv");
         } catch (InvalidPathException e) {
             throw new UsageException("not a usable path: " + e.getMessage(), true);
         }
@@ -93,7 +125,7 @@ public final class ExtractCommand implements Command {
             // leaves the output folder untouched.
             KnowledgeBaseWriter.checkOurs(outFolder);
             Estate estate = extract(layout);
-            KnowledgeBaseWriter.write(estate, outFolder, folderArgument, timestamp);
+            KnowledgeBaseWriter.write(estate, outFolder, source, timestamp);
             printSummary(layout, estate, outFolder, out);
             return estate.errors.isEmpty() ? OK : PROBLEMS_FOUND;
         } catch (NotAKnowledgeBaseException | RepositoryLayoutException e) {
@@ -116,6 +148,7 @@ public final class ExtractCommand implements Command {
         }
         // After the merge: neither reader sees the other half. Only halves in one estate folder are linked.
         ReportLineage.resolve(estate);
+        ReportColumnUses.resolve(estate);
         estate.checkIdentifierUniqueness();
         return estate;
     }

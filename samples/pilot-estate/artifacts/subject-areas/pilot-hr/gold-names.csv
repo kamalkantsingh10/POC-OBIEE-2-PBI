@@ -1,0 +1,5 @@
+"obiee_schema","obiee_table","obiee_column","used_by_tab","gold_table","gold_column"
+"Pilot Warehouse.PILOT_DW","W_STAFF_F","","no","",""
+"Pilot Warehouse.PILOT_DW","W_STAFF_F","DEPARTMENT_NAME","no","",""
+"Pilot Warehouse.PILOT_DW","W_STAFF_F","GRADE_BAND","no","",""
+"Pilot Warehouse.PILOT_DW","W_STAFF_F","HEADCOUNT","no","",""

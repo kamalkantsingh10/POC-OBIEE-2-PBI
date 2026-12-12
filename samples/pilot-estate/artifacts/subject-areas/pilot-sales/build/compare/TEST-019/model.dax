@@ -1,0 +1,2 @@
+EVALUATE
+SUMMARIZECOLUMNS ( 'Dim Date'[Year], "Gross Margin", [Gross Margin] )

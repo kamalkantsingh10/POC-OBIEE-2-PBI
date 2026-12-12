@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LogicalTable mdsid="lt_emp" name="Staff" xmlns="http://www.oracle.com/obis/repository" subjectAreaRef="/oracle/bi/server/base/BusinessModel/pilot-hr-bm.xml#bm_hr">
+<LogicalColumn mdsid="lc_dept" name="Department" isWriteable="false"/>
+<LogicalColumn mdsid="lc_grade" name="Grade Band" isWriteable="false"/>
+<LogicalColumn mdsid="lc_hc" name="Headcount" isWriteable="false"><MeasureDefn mdsid="lc_hcm" name="MeasureDefn"><AggrRule mdsid="lc_hca" name="AggRule_0" isDefault="true"><Expr mdsid="lc_hcae" name="Expr"><ExprText><![CDATA[SUM("%1")]]></ExprText><ExprTextDesc><![CDATA[SUM("Pilot HR BM"."Staff"."Headcount")]]></ExprTextDesc><ObjectRefList><RefObject refId="lc_hcaer1" objectTypeId="2006" objectRef="/oracle/bi/server/base/LogicalTable/staff.xml#lc_hc"/></ObjectRefList></Expr></AggrRule></MeasureDefn></LogicalColumn>
+<RefTableSources><RefLogicalTableSource refId="lt_emp_s" logicalTableSourceRef="/oracle/bi/server/base/LogicalTableSource/lts-staff.xml#lt_emp_lts"/></RefTableSources>
+</LogicalTable>

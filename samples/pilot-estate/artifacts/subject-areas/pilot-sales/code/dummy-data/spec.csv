@@ -1,0 +1,21 @@
+# DUMMY DATA SPECIFICATION for Pilot Sales. Every value made from this file is invented: no value comes from OBIEE or any real system.
+# Written from to-be-model.md (Status: reviewed 2026-12-11, 19 findings corrected, 0 turned into questions, 10 questions open). One row per column of every new table; the form is docs/dummy-data-spec.md.
+table,rows,column,type,role,rule,arguments,empty,source
+W_DATE_D,365,DATE_KEY,whole number,key,sequence,start=1; step=1,,[model:pilot-sales#T01.C01] key of W_DATE_D_PK
+W_DATE_D,365,CAL_YEAR,whole number,level,determined by,column=CAL_QUARTER; values=2025,,[model:pilot-sales#T01.C02]; level of [model:pilot-sales#H01]
+W_DATE_D,365,CAL_QUARTER,text,level,determined by,column=CAL_MONTH; map=2025-01>2025-Q1|2025-02>2025-Q1|2025-03>2025-Q1|2025-04>2025-Q2|2025-05>2025-Q2|2025-06>2025-Q2|2025-07>2025-Q3|2025-08>2025-Q3|2025-09>2025-Q3|2025-10>2025-Q4|2025-11>2025-Q4|2025-12>2025-Q4,,[model:pilot-sales#T01.C03]; level of [model:pilot-sales#H01]
+W_DATE_D,365,CAL_MONTH,text,level,one of,values=2025-01|2025-02|2025-03|2025-04|2025-05|2025-06|2025-07|2025-08|2025-09|2025-10|2025-11|2025-12,5%,[model:pilot-sales#T01.C04]; level of [model:pilot-sales#H01]
+W_PRODUCT_D,40,PRODUCT_KEY,whole number,key,sequence,start=1; step=1,,[model:pilot-sales#T02.C01] key of W_PRODUCT_D_PK
+W_PRODUCT_D,40,PRODUCT_LINE,text,attribute,one of,values=Beverages|Snacks|Dairy,5%,[model:pilot-sales#T02.C02]
+W_PRODUCT_D,40,BRAND_NAME,text,attribute,one of,values=Brand Alder|Brand Birch|Brand Cedar|Brand Dune,5%,[model:pilot-sales#T02.C03]
+W_PRODUCT_D,40,PRODUCT_NAME,text,attribute,pattern,text=Product {n:03d},5%,[model:pilot-sales#T02.C04]
+W_PRODUCT_D,40,PACK_SIZE,text,attribute,one of,values=250 g|500 g|1 kg,5%,[model:pilot-sales#T02.C05]
+W_REGION_D,8,REGION_KEY,whole number,key,sequence,start=1; step=1,,[model:pilot-sales#T03.C01] key of W_REGION_D_PK
+W_REGION_D,8,REGION_NAME,text,attribute,one of,values=Northport|Eastvale|Southmere|Westbrook|Highfield|Lowmoor|Riverton|Pinecrest,5%,[model:pilot-sales#T03.C02]
+W_REGION_D,8,COUNTRY_NAME,text,attribute,one of,values=Aland|Brenmoor,5%,[model:pilot-sales#T03.C03]
+W_SALES_F,3000,DATE_KEY,whole number,reference,reference,to=W_DATE_D.DATE_KEY; spread=even,5%,[model:pilot-sales#T04.C01]; reference to W_DATE_D (R01)
+W_SALES_F,3000,PRODUCT_KEY,whole number,reference,reference,to=W_PRODUCT_D.PRODUCT_KEY; spread=skewed,5%,[model:pilot-sales#T04.C02]; reference to W_PRODUCT_D (R02)
+W_SALES_F,3000,REGION_KEY,whole number,reference,reference,to=W_REGION_D.REGION_KEY; spread=even,5%,[model:pilot-sales#T04.C03]; reference to W_REGION_D (R03)
+W_SALES_F,3000,SALES_AMT,number,measure,decimal,min=5.00; max=900.00; places=2,5%,[model:pilot-sales#T04.C04]; added up by M03 Revenue
+W_SALES_F,3000,UNITS_SOLD,number,measure,whole number,min=1; max=50,5%,[model:pilot-sales#T04.C05]; added up by M04 Units Sold
+W_SALES_F,3000,COST_AMT,number,measure,decimal,min=2.00; max=600.00; places=2,5%,[model:pilot-sales#T04.C06]; added up by M01 Cost

@@ -1,0 +1,188 @@
+{
+  "spec_version": 1,
+  "subject_area": "Shop Sales",
+  "design_status": "Status: reviewed 2026-12-12 (0 findings corrected, 0 turned into questions, 1 questions open)",
+  "design_sha256": "f7779eb7a2c6d07432dcb0e81d28ef3dc3d425b8be3df28dfb5600126eb6ad9a",
+  "storage_mode": "import",
+  "views": [
+    {
+      "item": "T01",
+      "name": "vw_w_date_d",
+      "obiee_schema": null,
+      "obiee_table": "W_DATE_D",
+      "used_by_tab": "yes",
+      "filter": null,
+      "query": null,
+      "columns": [
+        {
+          "item": "T01.C01",
+          "name": "date_key",
+          "type": "whole number",
+          "obiee_column": "DATE_KEY"
+        },
+        {
+          "item": "T01.C02",
+          "name": "cal_date",
+          "type": "date",
+          "obiee_column": "CAL_DATE"
+        },
+        {
+          "item": "T01.C03",
+          "name": "cal_year",
+          "type": "whole number",
+          "obiee_column": "CAL_YEAR"
+        }
+      ]
+    },
+    {
+      "item": "T02",
+      "name": "vw_w_sales_f",
+      "obiee_schema": null,
+      "obiee_table": "W_SALES_F",
+      "used_by_tab": "yes",
+      "filter": "status_code <> 'X'",
+      "query": null,
+      "columns": [
+        {
+          "item": "T02.C01",
+          "name": "date_key",
+          "type": "whole number",
+          "obiee_column": "DATE_KEY"
+        },
+        {
+          "item": "T02.C02",
+          "name": "sales_amt",
+          "type": "number, precision 18, scale 2",
+          "obiee_column": "SALES_AMT"
+        },
+        {
+          "item": "T02.C03",
+          "name": "cost_amt",
+          "type": "number, precision 18, scale 2",
+          "obiee_column": "COST_AMT"
+        },
+        {
+          "item": "T02.C04",
+          "name": "region_name",
+          "type": "text, length 30",
+          "obiee_column": "REGION_NAME"
+        }
+      ]
+    }
+  ],
+  "model_tables": [
+    {
+      "name": "Dim Date",
+      "reads": "T01",
+      "open": null,
+      "date_table": true,
+      "fields": [
+        {
+          "column": "T01.C02",
+          "display_name": "Date",
+          "shown": true
+        },
+        {
+          "column": "T01.C03",
+          "display_name": "Year",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "name": "Fact Sales",
+      "reads": "T02",
+      "open": null,
+      "date_table": false,
+      "fields": [
+        {
+          "column": "T02.C04",
+          "display_name": "Region",
+          "shown": true
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "item": "R01",
+      "from": "T02.C01",
+      "to": "T01.C01",
+      "cardinality": "many to one",
+      "direction": "single",
+      "reason": null
+    }
+  ],
+  "measures": [
+    {
+      "item": "M01",
+      "name": "Revenue",
+      "used_by_tab": "yes",
+      "home_table": "Fact Sales",
+      "format": "#,0.00",
+      "display_folder": "Sales",
+      "description": "The sales amount; replaces OBIEE's Revenue.",
+      "dax": "Revenue = SUM ( 'Fact Sales'[sales_amt] )",
+      "open": null
+    },
+    {
+      "item": "M02",
+      "name": "Margin %",
+      "used_by_tab": "no",
+      "home_table": "Fact Sales",
+      "format": "0.0%",
+      "display_folder": "Sales",
+      "description": "Margin over revenue.",
+      "dax": "Margin % =\nVAR r = [Revenue]\nRETURN DIVIDE ( r - SUM ( 'Fact Sales'[cost_amt] ), r )",
+      "open": null
+    },
+    {
+      "item": "M03",
+      "name": "Target",
+      "used_by_tab": "no",
+      "home_table": "Fact Sales",
+      "format": "#,0",
+      "display_folder": null,
+      "description": "Typed in by users in OBIEE.",
+      "dax": null,
+      "open": "Q1"
+    }
+  ],
+  "hierarchies": [
+    {
+      "item": "H01",
+      "name": "Calendar",
+      "used_by_tab": "yes",
+      "levels": [
+        {
+          "name": "Year",
+          "column": "T01.C03"
+        },
+        {
+          "name": "Date",
+          "column": "T01.C02"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "item": "S01",
+      "name": "East Viewer",
+      "obiee_role": "East Viewer",
+      "used_by_tab": "yes",
+      "table": "Fact Sales",
+      "filter": "'Fact Sales'[Region] = \"EAST\"",
+      "open": null
+    },
+    {
+      "item": "S02",
+      "name": "Everyone",
+      "obiee_role": null,
+      "used_by_tab": "no",
+      "table": null,
+      "filter": null,
+      "open": "Q1"
+    }
+  ]
+}

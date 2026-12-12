@@ -129,7 +129,10 @@ public final class RepositoryFiles {
         List<Path> entries = new ArrayList<>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder)) {
             for (Path entry : stream) {
-                entries.add(entry);
+                // The project's own note in an input folder is not part of the export.
+                if (!entry.getFileName().toString().equals("PUT-THE-EXPORT-HERE.md")) {
+                    entries.add(entry);
+                }
             }
         } catch (java.nio.file.DirectoryIteratorException e) {
             throw e.getCause();

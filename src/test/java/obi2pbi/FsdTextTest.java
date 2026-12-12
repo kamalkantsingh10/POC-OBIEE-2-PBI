@@ -210,7 +210,7 @@ public final class FsdTextTest {
     // ------------------------------------------------------------------ the test FSD
 
     public void testTheSampleFsdReadsLikeItsSourceWithAnchorsAdded() throws Exception {
-        Path source = TestSupport.root().resolve("work/sample-sales-monthly/fsd-source.md");
+        Path source = TestSupport.root().resolve("samples/sampleapp/artifacts/dashboards/sales-overview/monthly/fsd-source.md");
         if (!Files.isRegularFile(source)) {
             throw new SkipException("work/sample-sales-monthly/fsd-source.md is not there");
         }

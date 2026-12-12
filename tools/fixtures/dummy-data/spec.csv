@@ -1,0 +1,27 @@
+# DUMMY DATA SPECIFICATION. Every value made from this file is invented: no value comes from a real system.
+# One row per column of every new table. The format is described in docs/dummy-data-spec.md.
+table,rows,column,type,role,rule,arguments,empty,source
+dim_date,366,date_key,date,key,sequence,start=2024-01-01; step=1,,example: shared design: table dim_date
+dim_date,366,year,whole number,level,date part,column=date_key; part=year,,
+dim_date,366,quarter,text,level,date part,column=date_key; part=year-quarter,,
+dim_date,366,month,text,level,date part,column=date_key; part=year-month,,
+dim_date,366,month_name,text,attribute,date part,column=date_key; part=month name,,
+dim_product,200,product_key,whole number,key,sequence,start=1; step=1,,example: shared design: table dim_product
+dim_product,200,product_name,text,level,pattern,text=Product {n:04d},,
+dim_product,200,brand,text,level,one of,values=Brand Alder|Brand Birch|Brand Cedar|Brand Dogwood|Brand Elm,,
+dim_product,200,list_price,number,attribute,decimal,min=5; max=500; places=2,,
+dim_product,200,discontinued,true/false,attribute,one of,values=false|true; weights=9|1,,
+dim_office,40,office_key,text,key,sequence,start=1; step=1; pattern=OFF-{n:03d},,example: shared design: table dim_office
+dim_office,40,office_name,text,attribute,pattern,text=Office {n:02d},,
+dim_office,40,city,text,level,one of,values=Northport|Eastvale|Southmere|Westbrook|Highfield|Lowmoor,,
+dim_office,40,state,text,level,determined by,column=city; map=Northport>Upper State|Eastvale>Upper State|Southmere>Lower State|Westbrook>Lower State|Highfield>Middle State|Lowmoor>Middle State,,
+dim_office,40,country,text,level,determined by,column=state; map=Upper State>Examplia|Lower State>Examplia|Middle State>Samplonia,,
+dim_office,40,sales_region,text,attribute,one of,values=North|South|East,,example: the security rule filters on this column
+fact_sales,5000,sale_id,text,key,sequence,start=1; step=1; pattern=S{n:06d},,example: shared design: table fact_sales
+fact_sales,5000,date_key,date,reference,reference,to=dim_date.date_key; spread=random,,
+fact_sales,5000,product_key,whole number,reference,reference,to=dim_product.product_key; spread=skewed,,
+fact_sales,5000,office_key,text,reference,reference,to=dim_office.office_key; spread=even,,
+fact_sales,5000,quantity,whole number,measure,whole number,min=1; max=20,,
+fact_sales,5000,amount,number,measure,decimal,min=1.00; max=2500.00; places=2,,
+fact_sales,5000,promotion_code,text,attribute,one of,values=SPRING|SUMMER|CLEARANCE,70%,example: most sales have no promotion
+fact_sales,5000,entered_at,date and time,attribute,date and time,from=2024-01-01 08:00:00; to=2024-12-31 18:00:00,,

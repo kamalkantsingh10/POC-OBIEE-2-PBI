@@ -1,0 +1,401 @@
+# Every command the trial run made, in order, with the first lines of what each printed.
+# Model: Claude Haiku, fresh context. Taken from the run's own record on 2026-12-11.
+
+Files read: 
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-migration-agent/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/SKILL.md
+
+--- 1
+$ cat skills/obiee-ask/references/sql.md && echo ----- && cat skills/obiee-ask/references/report.md && echo ----- && cat skills/obiee-ask/references/confirm.md
+# How to write the queries
+
+Everything is one command: `python tools/kb.py sql "<one SELECT>"`. Put the statement in double quotes and text values in single quotes. If the quoting gets awkward, write the statement into a file and run `python tools/kb.py sql --file <file>`.
+
+Four things to know about this database:
+
+
+--- 2
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && cat skills/obiee-ask/references/sql.md && echo ----- && cat skills/obiee-ask/references/report.md && echo ----- && cat skills/obiee-ask/references/confirm.md
+# How to write the queries
+
+Everything is one command: `python tools/kb.py sql "<one SELECT>"`. Put the statement in double quotes and text values in single quotes. If the quoting gets awkward, write the statement into a file and run `python tools/kb.py sql --file <file>`.
+
+Four things to know about this database:
+
+
+--- 3
+$ ls -la tools/ samples/bi-analytics-2013/ samples/bi-analytics-2013/knowledge 2>&1; ls samples/bi-analytics-2013/knowledge/* 2>&1 | head -50; python3 --version
+samples/bi-analytics-2013/:
+total 12
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:50 .
+drwxrwxr-x 6 kamal kamal 4096 Dec 11 08:58 ..
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:58 knowledge
+
+
+--- 4
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls -la tools/ samples/bi-analytics-2013/ samples/bi-analytics-2013/knowledge 2>&1; ls samples/bi-analytics-2013/knowledge/* 2>&1 | head -50; python3 --version
+samples/bi-analytics-2013/:
+total 12
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:50 .
+drwxrwxr-x 6 kamal kamal 4096 Dec 11 08:58 ..
+drwxrwxr-x 3 kamal kamal 4096 Dec 11 08:58 knowledge
+
+
+--- 5
+$ ls samples/bi-analytics-2013/knowledge/full/csv | head -80 && python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/bi-analytics-2013/knowledge
+aggregation_rules.csv
+analyses.csv
+analysis_columns.csv
+analysis_criteria.csv
+analysis_filters.csv
+analysis_prompts.csv
+
+--- 6
+$ python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/bi-analytics-2013/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 7
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls samples/bi-analytics-2013/knowledge/full/csv | head -80 && python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/bi-analytics-2013/knowledge
+aggregation_rules.csv
+analyses.csv
+analysis_columns.csv
+analysis_criteria.csv
+analysis_filters.csv
+analysis_prompts.csv
+
+--- 8
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/bi-analytics-2013/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 9
+$ K=samples/bi-analytics-2013/knowledge; for t in logical_tables logical_columns; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'manifest' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_tables' ORDER BY CAST(position AS INTEGER)
+rows:  6
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::bmm::<business model>.<table name>.
+   references_table: (empty)
+
+--- 10
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for t in logical_tables logical_columns; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'manifest' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'logical_tables' ORDER BY CAST(position AS INTEGER)
+rows:  6
+1.
+   column: row_id
+   meaning: Row identifier: <estate>::bmm::<business model>.<table name>.
+   references_table: (empty)
+
+--- 11
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM logical_columns WHERE name = 'Profitability'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, table_id FROM logical_columns WHERE name LIKE '%profitab%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, business_model, name, source_count FROM logical_tables WHERE name LIKE '%income%' OR name LIKE '%daily%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM presentation_tables WHERE name LIKE '%income%' OR name LIKE '%daily%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM presentation_columns WHERE name LIKE '%profitab%'" --limit 20 --full --knowledge $K
+query: SELECT count(*) FROM logical_columns WHERE name = 'Profitability'
+rows:  1
+column: count(*)
+1. 2
+query: SELECT row_id, name, table_id FROM logical_columns WHERE name LIKE '%profitab%'
+rows:  2
+
+--- 12
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM logical_columns WHERE name = 'Profitability'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, table_id FROM logical_columns WHERE name LIKE '%profitab%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, business_model, name, source_count FROM logical_tables WHERE name LIKE '%income%' OR name LIKE '%daily%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM presentation_tables WHERE name LIKE '%income%' OR name LIKE '%daily%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM presentation_columns WHERE name LIKE '%profitab%'" --limit 20 --full --knowledge $K
+query: SELECT count(*) FROM logical_columns WHERE name = 'Profitability'
+rows:  1
+column: count(*)
+1. 2
+query: SELECT row_id, name, table_id FROM logical_columns WHERE name LIKE '%profitab%'
+rows:  2
+
+--- 13
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, table_id, is_measure, source_count, mapped_source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs, descriptor_id_column_id FROM logical_columns WHERE name = 'Profitability'" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, count(DISTINCT row_id) FROM logical_columns__derived_expr_refs" --knowledge $K 2>&1 | head -5
+query: SELECT row_id, table_id, is_measure, source_count, mapped_source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs, descriptor_id_column_id FROM logical_columns WHERE name = 'Profitability'
+rows:  2
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Profitability]
+   table_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts]
+   is_measure: false
+
+--- 14
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, table_id, is_measure, source_count, mapped_source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs, descriptor_id_column_id FROM logical_columns WHERE name = 'Profitability'" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, count(DISTINCT row_id) FROM logical_columns__derived_expr_refs" --knowledge $K 2>&1 | head -5
+query: SELECT row_id, table_id, is_measure, source_count, mapped_source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs, descriptor_id_column_id FROM logical_columns WHERE name = 'Profitability'
+rows:  2
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Profitability]
+   table_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts]
+   is_measure: false
+
+--- 15
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT l.row_id, l.position, l.value, l.value_table FROM logical_columns__derived_expr_refs l JOIN logical_columns c ON c.row_id = l.row_id WHERE c.name = 'Profitability' ORDER BY l.row_id, CAST(l.position AS INTEGER)" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) FROM logical_columns__derived_expr_refs l WHERE l.value = ''" --knowledge $K; for t in lts_column_map lts_tables lts_joins logical_table_sources; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done
+query: SELECT l.row_id, l.position, l.value, l.value_table FROM logical_columns__derived_expr_refs l JOIN logical_columns c ON c.row_id = l.row_id WHERE c.name = 'Profitability' ORDER BY l.row_id, CAST(l.position AS INTEGER)
+rows:  4
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Profitability]
+   position: 1
+   value: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Income]
+
+--- 16
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT l.row_id, l.position, l.value, l.value_table FROM logical_columns__derived_expr_refs l JOIN logical_columns c ON c.row_id = l.row_id WHERE c.name = 'Profitability' ORDER BY l.row_id, CAST(l.position AS INTEGER)" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) FROM logical_columns__derived_expr_refs l WHERE l.value = ''" --knowledge $K; for t in lts_column_map lts_tables lts_joins logical_table_sources; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done
+query: SELECT l.row_id, l.position, l.value, l.value_table FROM logical_columns__derived_expr_refs l JOIN logical_columns c ON c.row_id = l.row_id WHERE c.name = 'Profitability' ORDER BY l.row_id, CAST(l.position AS INTEGER)
+rows:  4
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Profitability]
+   position: 1
+   value: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Income]
+
+--- 17
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = '[kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts]' AND name IN ('Income','Total Cost')" --limit 10 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT row_id, name, is_active, priority FROM logical_table_sources WHERE logical_table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts'" --limit 10 --full --knowledge $K 2>&1
+query: SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = '[kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts]' AND name IN ('Income','Total Cost')
+rows:  0
+note:  no row matched. This is not proof that the thing does not exist: check the spelling and the letter case, the watch-outs of the tables used, and the tables errors and unparsed.
+query: SELECT row_id, name, is_active, priority FROM logical_table_sources WHERE logical_table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts'
+rows:  1
+1.
+
+--- 18
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = '[kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts]' AND name IN ('Income','Total Cost')" --limit 10 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT row_id, name, is_active, priority FROM logical_table_sources WHERE logical_table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts'" --limit 10 --full --knowledge $K 2>&1
+query: SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = '[kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts]' AND name IN ('Income','Total Cost')
+rows:  0
+note:  no row matched. This is not proof that the thing does not exist: check the spelling and the letter case, the watch-outs of the tables used, and the tables errors and unparsed.
+query: SELECT row_id, name, is_active, priority FROM logical_table_sources WHERE logical_table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts'
+rows:  1
+1.
+
+--- 19
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name IN ('Income','Total Cost')" --limit 10 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT m.row_id, c.name AS logical_name, m.physical_column_id, m.logical_expr_text_desc, m.physical_expr_text_desc, m.physical_expr_refs FROM lts_column_map m JOIN logical_columns c ON c.row_id = m.logical_column_id WHERE m.source_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY' AND c.name IN ('Income','Total Cost')" --limit 20 --full --knowledge $K 2>&1
+query: SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name IN ('Income','Total Cost')
+rows:  2
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Income]
+   is_measure: false
+   mapped_source_count: 0
+
+--- 20
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name IN ('Income','Total Cost')" --limit 10 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT m.row_id, c.name AS logical_name, m.physical_column_id, m.logical_expr_text_desc, m.physical_expr_text_desc, m.physical_expr_refs FROM lts_column_map m JOIN logical_columns c ON c.row_id = m.logical_column_id WHERE m.source_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY' AND c.name IN ('Income','Total Cost')" --limit 20 --full --knowledge $K 2>&1
+query: SELECT row_id, is_measure, mapped_source_count, source_count, time_series, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name IN ('Income','Total Cost')
+rows:  2
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Income]
+   is_measure: false
+   mapped_source_count: 0
+
+--- 21
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, is_measure, mapped_source_count, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name = 'Amount Sold'" --limit 10 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT m.row_id, m.physical_column_id, m.logical_expr_text_desc, m.physical_expr_text_desc, m.physical_expr_refs FROM lts_column_map m JOIN logical_columns c ON c.row_id = m.logical_column_id WHERE m.source_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY' AND c.name = 'Amount Sold'" --limit 20 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT * FROM aggregation_rules WHERE row_id LIKE '%Daily Actual Income Facts%'" --limit 30 --full --knowledge $K 2>&1
+query: SELECT row_id, is_measure, mapped_source_count, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name = 'Amount Sold'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Amount Sold]
+   is_measure: true
+   mapped_source_count: 1
+
+--- 22
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, is_measure, mapped_source_count, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name = 'Amount Sold'" --limit 10 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT m.row_id, m.physical_column_id, m.logical_expr_text_desc, m.physical_expr_text_desc, m.physical_expr_refs FROM lts_column_map m JOIN logical_columns c ON c.row_id = m.logical_column_id WHERE m.source_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY' AND c.name = 'Amount Sold'" --limit 20 --full --knowledge $K 2>&1; python3 tools/kb.py sql "SELECT * FROM aggregation_rules WHERE row_id LIKE '%Daily Actual Income Facts%'" --limit 30 --full --knowledge $K 2>&1
+query: SELECT row_id, is_measure, mapped_source_count, derived_expr_text_desc, derived_expr_refs, mapping_expr_text_desc, mapping_expr_refs FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts' AND name = 'Amount Sold'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Amount Sold]
+   is_measure: true
+   mapped_source_count: 1
+
+--- 23
+$ K=samples/bi-analytics-2013/knowledge; for t in physical_columns physical_tables aggregation_rules; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done 2>&1
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <table row_id>.<column name>.
+   references_table: (empty)
+
+--- 24
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; for t in physical_columns physical_tables aggregation_rules; do python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = '$t' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '$t'" --full --knowledge $K; done 2>&1
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_columns' ORDER BY CAST(position AS INTEGER)
+rows:  12
+1.
+   column: row_id
+   meaning: Row identifier: <table row_id>.<column name>.
+   references_table: (empty)
+
+--- 25
+$ K=samples/bi-analytics-2013/knowledge; S='bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY'; python3 tools/kb.py sql "SELECT row_id, container, name, table_type, source_table_id FROM physical_tables WHERE name LIKE '%ACTUAL_INCOME%' OR row_id LIKE '%ACTUAL_INCOME%' OR source_table_id LIKE '%ACTUAL_INCOME%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, table_id, name, data_type, source_column_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, source_table_id, position, physical_table_id FROM lts_tables WHERE source_id = '$S'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, source_table_id, position, join_type, cardinality, table1_id, table2_id, physical_join_id FROM lts_joins WHERE source_id = '$S'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT is_active, where_text, where_text_desc, where_refs, fragment_text_desc, group_by_text_desc FROM logical_table_sources WHERE row_id = '$S'" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT l.position, l.value FROM logical_columns__derived_expr_refs l WHERE l.row_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Income' ORDER BY CAST(l.position AS INTEGER)" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, logical_column_id, name, description FROM presentation_columns WHERE row_id IN ('bi-analytics-2013::pres::VY.Daily Actual Income Facts.Profitability','bi-analytics-2013::pres::VY-Actual.Daily Actual Income Facts.Profitability')" --limit 5 --full --knowledge $K 2>&1 | head -40
+query: SELECT row_id, container, name, table_type, source_table_id FROM physical_tables WHERE name LIKE '%ACTUAL_INCOME%' OR row_id LIKE '%ACTUAL_INCOME%' OR source_table_id LIKE '%ACTUAL_INCOME%'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY]
+   container: Vera_Yakimovich_DW.VY
+   name: FCT_ACTUAL_INCOME_PRODUCTS_DAILY
+
+--- 26
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; S='bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY'; python3 tools/kb.py sql "SELECT row_id, container, name, table_type, source_table_id FROM physical_tables WHERE name LIKE '%ACTUAL_INCOME%' OR row_id LIKE '%ACTUAL_INCOME%' OR source_table_id LIKE '%ACTUAL_INCOME%'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, table_id, name, data_type, source_column_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, source_table_id, position, physical_table_id FROM lts_tables WHERE source_id = '$S'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, source_table_id, position, join_type, cardinality, table1_id, table2_id, physical_join_id FROM lts_joins WHERE source_id = '$S'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT is_active, where_text, where_text_desc, where_refs, fragment_text_desc, group_by_text_desc FROM logical_table_sources WHERE row_id = '$S'" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT l.position, l.value FROM logical_columns__derived_expr_refs l WHERE l.row_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.Income' ORDER BY CAST(l.position AS INTEGER)" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, logical_column_id, name, description FROM presentation_columns WHERE row_id IN ('bi-analytics-2013::pres::VY.Daily Actual Income Facts.Profitability','bi-analytics-2013::pres::VY-Actual.Daily Actual Income Facts.Profitability')" --limit 5 --full --knowledge $K 2>&1 | head -40
+query: SELECT row_id, container, name, table_type, source_table_id FROM physical_tables WHERE name LIKE '%ACTUAL_INCOME%' OR row_id LIKE '%ACTUAL_INCOME%' OR source_table_id LIKE '%ACTUAL_INCOME%'
+rows:  1
+1.
+   row_id: [kb:bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY]
+   container: Vera_Yakimovich_DW.VY
+   name: FCT_ACTUAL_INCOME_PRODUCTS_DAILY
+
+--- 27
+$ K=samples/bi-analytics-2013/knowledge; S='bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY'; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_table_definitions' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = 'physical_table_definitions'" --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM physical_table_definitions WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY'" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, physical_table_id, position FROM lts_tables WHERE source_id = '$S'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'presentation_columns' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K | grep -A3 -E "column: (row_id|logical_column_id|name)$"; python3 tools/kb.py sql "SELECT row_id, logical_column_id, name FROM presentation_columns WHERE row_id IN ('bi-analytics-2013::pres::VY.Daily Actual Income Facts.Profitability','bi-analytics-2013::pres::VY-Actual.Daily Actual Income Facts.Profitability')" --limit 5 --full --knowledge $K
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_table_definitions' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: row_id
+   meaning: Row identifier: <table row_id>.def.<database>, or .def.unnamed-<n> when the source names no database type.
+   references_table: (empty)
+
+--- 28
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; S='bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts.src.FCT_EUROPEAN_INCOME_PRODUCTS_DAILY'; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_table_definitions' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = 'physical_table_definitions'" --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM physical_table_definitions WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY'" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, physical_table_id, position FROM lts_tables WHERE source_id = '$S'" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'presentation_columns' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K | grep -A3 -E "column: (row_id|logical_column_id|name)$"; python3 tools/kb.py sql "SELECT row_id, logical_column_id, name FROM presentation_columns WHERE row_id IN ('bi-analytics-2013::pres::VY.Daily Actual Income Facts.Profitability','bi-analytics-2013::pres::VY-Actual.Daily Actual Income Facts.Profitability')" --limit 5 --full --knowledge $K
+query: SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_table_definitions' ORDER BY CAST(position AS INTEGER)
+rows:  5
+1.
+   column: row_id
+   meaning: Row identifier: <table row_id>.def.<database>, or .def.unnamed-<n> when the source names no database type.
+   references_table: (empty)
+
+--- 29
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, container, name, table_type FROM physical_tables WHERE name IN ('FCT_INCOME_PRODUCTS_DAILY','dim_geo','dim_times','DIM_GEO','DIM_TIMES')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM variables WHERE name LIKE '%ACT_YEAR%'" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning FROM schema WHERE [table] = 'unparsed' ORDER BY CAST(position AS INTEGER)" --limit 30 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM errors" --knowledge $K
+query: SELECT row_id, container, name, table_type FROM physical_tables WHERE name IN ('FCT_INCOME_PRODUCTS_DAILY','dim_geo','dim_times','DIM_GEO','DIM_TIMES')
+rows:  5
+1.
+   row_id: [kb:bi-analytics-2013::phys::Uladzislau_Dodu_star_schema.DW_STAR.DIM_TIMES]
+   container: Uladzislau_Dodu_star_schema.DW_STAR
+   name: DIM_TIMES
+
+--- 30
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT row_id, container, name, table_type FROM physical_tables WHERE name IN ('FCT_INCOME_PRODUCTS_DAILY','dim_geo','dim_times','DIM_GEO','DIM_TIMES')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT * FROM variables WHERE name LIKE '%ACT_YEAR%'" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning FROM schema WHERE [table] = 'unparsed' ORDER BY CAST(position AS INTEGER)" --limit 30 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM errors" --knowledge $K
+query: SELECT row_id, container, name, table_type FROM physical_tables WHERE name IN ('FCT_INCOME_PRODUCTS_DAILY','dim_geo','dim_times','DIM_GEO','DIM_TIMES')
+rows:  5
+1.
+   row_id: [kb:bi-analytics-2013::phys::Uladzislau_Dodu_star_schema.DW_STAR.DIM_TIMES]
+   container: Uladzislau_Dodu_star_schema.DW_STAR
+   name: DIM_TIMES
+
+--- 31
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, count(DISTINCT row_id) AS ids FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, data_type FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(descriptor_id_column_id = '') AS empty FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts'" --limit 5 --knowledge $K
+query: SELECT count(*) AS all_rows, count(DISTINCT row_id) AS ids FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')
+rows:  1
+1.
+   all_rows: 2
+   ids: 2
+query: SELECT row_id, name, data_type FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')
+
+--- 32
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, count(DISTINCT row_id) AS ids FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name, data_type FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')" --limit 5 --full --knowledge $K; python3 tools/kb.py sql "SELECT kind, object_type, count(*) AS n FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(descriptor_id_column_id = '') AS empty FROM logical_columns WHERE table_id = 'bi-analytics-2013::bmm::Vera_Yakimovich_VY.Daily Actual Income Facts'" --limit 5 --knowledge $K
+query: SELECT count(*) AS all_rows, count(DISTINCT row_id) AS ids FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')
+rows:  1
+1.
+   all_rows: 2
+   ids: 2
+query: SELECT row_id, name, data_type FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')
+
+--- 33
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('LogicalTable','LogicalTableSource','PhysicalTable','LogicalComplexJoin','Variable') ORDER BY object_type, kind, detail" --limit 60 --knowledge $K; python3 tools/kb.py sql "WITH RECURSIVE
+ p(id) AS (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')),
+ m(id) AS (SELECT DISTINCT row_id FROM lts_column_map__physical_expr_refs WHERE value IN (SELECT id FROM p)),
+ up(id) AS (SELECT DISTINCT logical_column_id FROM lts_column_map WHERE row_id IN (SELECT id FROM m) AND logical_column_id <> ''
+   UNION
+   SELECT l.row_id FROM logical_columns__derived_expr_refs l JOIN up u ON l.value = u.id)
+SELECT (SELECT count(*) FROM p) AS physical_columns, (SELECT count(*) FROM m) AS mappings_reading_them, (SELECT count(*) FROM up) AS logical_columns_reached" --limit 5 --full --knowledge $K
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('LogicalTable','LogicalTableSource','PhysicalTable','LogicalComplexJoin','Variable') ORDER BY object_type, kind, detail
+rows:  42
+1.
+   kind: unread_attribute
+   object_type: LogicalComplexJoin
+   detail: LogicalComplexJoin@mdsid
+
+--- 34
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('LogicalTable','LogicalTableSource','PhysicalTable','LogicalComplexJoin','Variable') ORDER BY object_type, kind, detail" --limit 60 --knowledge $K; python3 tools/kb.py sql "WITH RECURSIVE
+ p(id) AS (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')),
+ m(id) AS (SELECT DISTINCT row_id FROM lts_column_map__physical_expr_refs WHERE value IN (SELECT id FROM p)),
+ up(id) AS (SELECT DISTINCT logical_column_id FROM lts_column_map WHERE row_id IN (SELECT id FROM m) AND logical_column_id <> ''
+   UNION
+   SELECT l.row_id FROM logical_columns__derived_expr_refs l JOIN up u ON l.value = u.id)
+SELECT (SELECT count(*) FROM p) AS physical_columns, (SELECT count(*) FROM m) AS mappings_reading_them, (SELECT count(*) FROM up) AS logical_columns_reached" --limit 5 --full --knowledge $K
+query: SELECT kind, object_type, detail, occurrences FROM unparsed WHERE object_type IN ('LogicalTable','LogicalTableSource','PhysicalTable','LogicalComplexJoin','Variable') ORDER BY object_type, kind, detail
+rows:  42
+1.
+   kind: unread_attribute
+   object_type: LogicalComplexJoin
+   detail: LogicalComplexJoin@mdsid
+
+--- 35
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "WITH RECURSIVE
+ p(id) AS (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')),
+ m(id) AS (SELECT DISTINCT row_id FROM lts_column_map__physical_expr_refs WHERE value IN (SELECT id FROM p)),
+ up(id) AS (SELECT DISTINCT logical_column_id FROM lts_column_map WHERE row_id IN (SELECT id FROM m) AND logical_column_id <> ''
+   UNION
+   SELECT l.row_id FROM logical_columns__derived_expr_refs l JOIN up u ON l.value = u.id)
+SELECT c.row_id, c.name, c.table_id FROM logical_columns c WHERE c.row_id IN (SELECT id FROM up)" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT m.row_id, m.logical_column_id, m.physical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs r ON r.row_id = m.row_id WHERE r.value IN ('bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY.AMOUNT_SOLD','bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY.TOTAL_COST')" --limit 10 --full --knowledge $K
+query: WITH RECURSIVE p(id) AS (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')), m(id) AS (SELECT DISTINCT row_id FROM lts_column_map__physical_expr_refs WHERE value IN (SELECT id FROM p)), up(id) AS (SELECT DISTINCT logical_column_id FROM lts_column_map WHERE row_id IN (SELECT id FROM m) AND logical_column_id <> '' UNION SELECT l.row_id FROM logical_columns__derived_expr_refs l JOIN up u ON l.value = u.id) SELECT c.row_id, c.name, c.table_id FROM logical_columns c WHERE c.row_id IN (SELECT id FROM up)
+rows:  4
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimov
+
+--- 36
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "WITH RECURSIVE
+ p(id) AS (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')),
+ m(id) AS (SELECT DISTINCT row_id FROM lts_column_map__physical_expr_refs WHERE value IN (SELECT id FROM p)),
+ up(id) AS (SELECT DISTINCT logical_column_id FROM lts_column_map WHERE row_id IN (SELECT id FROM m) AND logical_column_id <> ''
+   UNION
+   SELECT l.row_id FROM logical_columns__derived_expr_refs l JOIN up u ON l.value = u.id)
+SELECT c.row_id, c.name, c.table_id FROM logical_columns c WHERE c.row_id IN (SELECT id FROM up)" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT m.row_id, m.logical_column_id, m.physical_column_id FROM lts_column_map m JOIN lts_column_map__physical_expr_refs r ON r.row_id = m.row_id WHERE r.value IN ('bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY.AMOUNT_SOLD','bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY.TOTAL_COST')" --limit 10 --full --knowledge $K
+query: WITH RECURSIVE p(id) AS (SELECT row_id FROM physical_columns WHERE table_id = 'bi-analytics-2013::phys::Vera_Yakimovich_DW.VY.FCT_ACTUAL_INCOME_PRODUCTS_DAILY' AND name IN ('AMOUNT_SOLD','TOTAL_COST')), m(id) AS (SELECT DISTINCT row_id FROM lts_column_map__physical_expr_refs WHERE value IN (SELECT id FROM p)), up(id) AS (SELECT DISTINCT logical_column_id FROM lts_column_map WHERE row_id IN (SELECT id FROM m) AND logical_column_id <> '' UNION SELECT l.row_id FROM logical_columns__derived_expr_refs l JOIN up u ON l.value = u.id) SELECT c.row_id, c.name, c.table_id FROM logical_columns c WHERE c.row_id IN (SELECT id FROM up)
+rows:  4
+1.
+   row_id: [kb:bi-analytics-2013::bmm::Vera_Yakimov
+
+--- 37
+$ K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'logical_tables', 'logical_columns', 'logical_columns__derived_expr_refs', 'logical_table_sources', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'lts_joins', 'physical_tables', 'physical_columns', 'physical_table_definitions', 'aggregation_rules', 'presentation_columns', 'variables', 'errors', 'unparsed', 'manifest', 'schema_tables', 'kb_tables')" --limit 50 --full --knowledge $K
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'logical_tables', 'logical_columns', 'logical_columns__derived_expr_refs', 'logical_table_sources', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'lts_joins', 'physical_tables', 'physical_columns', 'physical_table_definitions', 'aggregation_rules', 'presentation_columns', 'variables', 'errors', 'unparsed', 'manifest', 'schema_tables', 'kb_tables')
+rows:  9
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link wa
+
+--- 38
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/bi-analytics-2013/knowledge; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'logical_tables', 'logical_columns', 'logical_columns__derived_expr_refs', 'logical_table_sources', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'lts_joins', 'physical_tables', 'physical_columns', 'physical_table_definitions', 'aggregation_rules', 'presentation_columns', 'variables', 'errors', 'unparsed', 'manifest', 'schema_tables', 'kb_tables')" --limit 50 --full --knowledge $K
+query: SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'logical_tables', 'logical_columns', 'logical_columns__derived_expr_refs', 'logical_table_sources', 'lts_column_map', 'lts_column_map__physical_expr_refs', 'lts_tables', 'lts_joins', 'physical_tables', 'physical_columns', 'physical_table_definitions', 'aggregation_rules', 'presentation_columns', 'variables', 'errors', 'unparsed', 'manifest', 'schema_tables', 'kb_tables')
+rows:  9
+1.
+   watch_out_id: W01
+   applies_to_table: *
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link wa
+
+--- 39
+$ ls samples/bi-analytics-2013/artifacts 2>&1; ls samples/bi-analytics-2013/artifacts/research/2026-12-11 2>&1; python3 -c "import datetime; print(datetime.date.today())"
+ls: cannot access 'samples/bi-analytics-2013/artifacts': No such file or directory
+ls: cannot access 'samples/bi-analytics-2013/artifacts/research/2026-12-11': No such file or directory
+2026-12-11
+
+--- 40
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls samples/bi-analytics-2013/artifacts 2>&1; ls samples/bi-analytics-2013/artifacts/research/2026-12-11 2>&1; python3 -c "import datetime; print(datetime.date.today())"
+ls: cannot access 'samples/bi-analytics-2013/artifacts': No such file or directory
+ls: cannot access 'samples/bi-analytics-2013/artifacts/research/2026-12-11': No such file or directory
+2026-12-11
+
+--- 41
+$ mkdir -p /home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11 && ls -d /home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11
+/home/kamal/office-work/POC-OBIEE-2-PBI/samples/bi-analytics-2013/artifacts/research/2026-12-11
+
+--- 42
+$ python3 tools/kb.py check-citations samples/bi-analytics-2013/artifacts/research/2026-12-11/profitability-daily-actual-income-facts-calculated-from.md --knowledge samples/bi-analytics-2013/knowledge; echo "exit=$?"
+document:  samples/bi-analytics-2013/artifacts/research/2026-12-11/profitability-daily-actual-income-facts-calculated-from.md
+citations: 31, naming 24 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 43
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/bi-analytics-2013/artifacts/research/2026-12-11/profitability-daily-actual-income-facts-calculated-from.md --knowledge samples/bi-analytics-2013/knowledge; echo "exit=$?"
+document:  samples/bi-analytics-2013/artifacts/research/2026-12-11/profitability-daily-actual-income-facts-calculated-from.md
+citations: 31, naming 24 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+

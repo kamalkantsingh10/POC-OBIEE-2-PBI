@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ConnectionPool mdsid="pcp" name="Pilot Pool" maxConnDiff="10" timeout="300" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Database/pilot-db.xml#pdb"/>

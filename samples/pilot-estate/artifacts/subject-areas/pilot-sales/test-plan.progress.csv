@@ -1,0 +1,32 @@
+item,status,last_test,last_question,note
+_run,start,0,0,"Status: reviewed 2026-12-12 (18 findings corrected, 0 turned into questions, 8 questions open)"
+T01,written,3,1,
+T02,written,6,1,
+T03,written,9,1,
+T04,written,12,1,
+relationships,written,15,1,
+M01,written,17,2,
+M02,written,19,3,
+M03,written,21,3,
+M04,written,23,3,
+M05,written,25,4,
+H01,written,26,4,
+S01,written,27,5,
+S02,written,28,5,
+_document,assembled,,,
+T01,reviewed,3,1,0 findings
+T02,reviewed,6,1,0 findings
+T03,reviewed,9,1,0 findings
+T04,reviewed,12,1,0 findings
+relationships,reviewed,15,1,0 findings
+M01,reviewed,17,2,1 findings
+M02,reviewed,19,3,1 findings
+M03,reviewed,21,3,0 findings
+M04,reviewed,23,3,0 findings
+M05,reviewed,25,4,3 findings
+H01,reviewed,26,4,0 findings
+S01,reviewed,27,5,0 findings
+S02,reviewed,28,5,0 findings
+_questions,reviewed,5,,0 findings
+_summary,reviewed,5,,1 finding
+_document,reviewed,,,2026-12-12

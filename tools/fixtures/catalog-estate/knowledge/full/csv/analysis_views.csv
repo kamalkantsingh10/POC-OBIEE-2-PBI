@@ -1,0 +1,5 @@
+"row_id","rpd_id","analysis_id","position","view_type","name","references_views","bound_column_count","display_type","display_subtype"
+"linked-estate::cat::shared/linked/every outcome#view0","linked-estate","linked-estate::cat::shared/linked/every outcome","0","saw:compoundView","compoundView!1","2","0","",""
+"linked-estate::cat::shared/linked/every outcome#view1","linked-estate","linked-estate::cat::shared/linked/every outcome","1","saw:dvtchart","dvtchart!1","0","3","bar","stacked"
+"linked-estate::cat::shared/linked/every outcome#view10","linked-estate","linked-estate::cat::shared/linked/every outcome","10","saw:tableView","tableView!1","0","4","",""
+"linked-estate::cat::shared/linked/every outcome#view2","linked-estate","linked-estate::cat::shared/linked/every outcome","2","saw:titleView","titleView!1","0","0","pie",""

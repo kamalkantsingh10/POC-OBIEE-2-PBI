@@ -1,0 +1,5 @@
+"row_id","rpd_id","analysis_id","position","prompt_type","column_type","column_formula","set_variable","operator","ui_control"
+"linked-estate::cat::shared/linked/area not stated#p0","linked-estate","linked-estate::cat::shared/linked/area not stated","0","saw:columnFilterPrompt","","","","",""
+"linked-estate::cat::shared/linked/every outcome#p0","linked-estate","linked-estate::cat::shared/linked/every outcome","0","saw:columnFilterPrompt","sawx:sqlExpression","""Facts"".""Region""","","in","saw:browse"
+"linked-estate::cat::shared/linked/every outcome#p1","linked-estate","linked-estate::cat::shared/linked/every outcome","1","saw:variablePrompt","","line one
+VALUEOF(""Some Var"")","pv_region","",""

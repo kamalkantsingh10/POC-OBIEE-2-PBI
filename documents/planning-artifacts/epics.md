@@ -1,6 +1,6 @@
 ---
-status: final
-stepsCompleted: [1, 2, 3, 4]
+status: draft
+updated: 2026-12-11
 inputDocuments:
   - documents/planning-artifacts/prds/prd-POC-OBIEE-2-PBI-2026-11-23/prd.md
   - documents/planning-artifacts/architecture/architecture-POC-OBIEE-2-PBI-2026-11-23/ARCHITECTURE-SPINE.md
@@ -11,780 +11,1355 @@ inputDocuments:
 
 ## Overview
 
-This document breaks phase 1 of POC-OBIEE-2-PBI into epics and stories. It draws on the PRD and the Architecture Spine. There is no UX design, because the product has no user interface.
+This document breaks phase 1 of POC-OBIEE-2-PBI into epics and stories. It was rewritten on 2026-12-11 to match the PRD and the Architecture Spine of that day; the earlier version, with the full text of the stories of Epics 1 to 4, is in `documents/archive/2026-11-23/`.
 
-Phase 1 is finished when one FSD has been taken to a to-be design (PRD SM-1). The Knowledge Base covers both the repository and the Web Catalog from the start (owner's decision, 2026-11-23), so Epic 1 builds both.
+Epics 1 to 4 are built. They are summarised here with what stays and what is replaced. Epics 5 to 7 are the work ahead, in build order:
 
-The first attempt's Python extractor worked well and is the reference implementation. Epic 1 is a port of it to Java, guided by `docs/port-guide/`.
+- **Epic 5** puts the Knowledge Base into one SQLite database and adds asking a question. It changes nothing that works.
+- **Epic 6** moves slicing, the units of work, the checks and the describing and tracing skills onto that database and onto the new folders. Nothing is removed from the jar yet.
+- **Epic 7** adds what a whole estate needs: the stocktake, a tab's matches from its reports, the shared design per subject area and the short design per tab, a test plan with each, the skills on the BMad agents' menus, each wave as a MEPIC, and the status table. It ends with MEPIC 1 as a pilot, and only then cuts the jar back.
+- **Epic 8** builds the semantic layer of a subject area from its design: reporting views over gold, the Power BI model project, the comparison with legacy OBIEE and the deployment checklist, on the developer's menu. The semantic layer is deployed, compared and signed off before any dashboard; the dashboards are Epic 9.
 
-Today's semantic model is a result in its own right and comes straight after the Knowledge Base (owner's decision, 2026-11-23), so Epic 2 delivers it per subject area before any FSD work.
+There is no UX design, because the product has no user interface.
 
-All four epics were drafted in one pass at the owner's request, without the step-by-step approvals the workflow normally asks for.
+## Requirements
 
-## Requirements Inventory
-
-### Functional Requirements
-
-FR-1: The jar reads a repository exported as MDS XML and writes tables, columns, formulas, joins, hierarchies, variables and security rules.
-FR-2: The jar reads a Web Catalog folder and writes dashboards, dashboard pages, reports, report columns and filters.
-FR-3: Every formula and expression is written character for character as the source holds it.
-FR-4: For each presentation column, the Knowledge Base holds the chain to its logical column, logical table source, and physical table and column.
-FR-5: For each report column, the Knowledge Base records the presentation column it uses, or why none was found, within one Estate only.
-FR-6: Each run writes an errors list and a list of source content that no table carries; the jar exits non-zero when the errors list is not empty.
-FR-7: Every row has a Row identifier that is the same on every run of the same Estate.
-FR-8: Given a confirmed Match table, or subject area names, the jar writes the Slice needed for that piece of work.
-FR-9: The jar reads a `.docx` FSD and writes its text, keeping headings, lists and tables.
-FR-10: The trace Skill reads the FSD text and the Knowledge Base and writes the Match table, each Match with a confidence score, its basis, and the Row identifier it points to.
-FR-11: A check reads the Match table and reports failures: missing rows, lineage that does not reach a database table, FSD items with no row, and disagreement with an existing report.
-FR-12: The Operator sets each Match to confirmed or rejected; later steps use confirmed Matches only.
-FR-13: The as-is Skill reads the Slice and writes one As-is document per subject area the Tab touches, with citations and numbered open points.
-FR-14: The to-be Skill lists each new table and view the Tab needs, with columns, types, and the old column each new column comes from.
-FR-15: The to-be Skill lists the Power BI tables, relationships, measures and hierarchies the Tab needs, each tied to the As-is document.
-FR-16: The To-be design lists each field the FSD puts on the Tab, the semantic model item that supplies it, and the confirmed Match behind it.
-FR-17: The three Skills work in GitHub Copilot and in Claude, as plain markdown, each its own workflow, and are started through one agent.
-FR-18: A check reads a skill-written document and its Slice and reports rows not covered and citations that point nowhere.
-FR-19: A review Skill goes through every AI-written output against its inputs before it is given to users; outputs are drafts until reviewed.
-FR-20: The jar's Knowledge Base is compared with the first attempt's on the same input, and the Operator confirms the comparison.
-FR-21: Each Knowledge Base and Slice describes itself in `schema_tables.csv` and `schema.csv`: every table and column, its meaning, and what it refers to.
-
-### NonFunctional Requirements
-
-NFR-1: The jar runs on Java 11 and uses nothing outside the Java standard library.
-NFR-2: The jar is one file, copied to the target system; no installer, no network access.
-NFR-3: No AI takes part in anything the jar does.
-NFR-4: Any step can be run again without manual clean-up and gives the same result on the same input.
-NFR-5: Documents are markdown and tables are CSV.
-NFR-6: The jar needs no database access and no running OBIEE server.
-NFR-7: The Skills run in GitHub Copilot with GPT-5.6 Sol, a short-context model: one small unit at a time, resumable, with the jar preparing the small inputs.
-
-### Additional Requirements
-
-- No starter template. The project is built with `javac --release 11` and `jar` from `build.sh` and `build.cmd`; tests are plain Java classes run by a small in-repo runner (AD-15).
-- Package layout `obi2pbi.cli`, `obi2pbi.core`, `obi2pbi.in.mds`, `obi2pbi.in.catalog`, `obi2pbi.in.docx`, `obi2pbi.out`; `core` depends on the standard library only (AD-6).
-- All XML is read through one recording wrapper, so unread content is found by observation (AD-3).
-- Row identifiers are `<estate>::<layer>::<qualified name>` (AD-4).
-- One CSV writer: UTF-8, RFC 4180, `\n`, fixed column order, rows sorted, `manifest.csv` per output folder (AD-8).
-- A Slice has the Knowledge Base's file names and columns (AD-9).
-- `fsd.md` carries an anchor on every paragraph and table cell (AD-10).
-- `matches.csv` is written by the trace skill only; the operator's verdicts go in `decisions.csv` (AD-11).
-- Skill documents cite rows as `[kb:<row identifier>]` (AD-12).
-- Each skill is authored under `skills/` and copied unchanged to `.agents/skills/` and `.claude/skills/`; a test checks the copies match (AD-13).
-- One agent, `obiee-migration-agent`, starts the skills. It is wired like the BMad developer agent (`.github/agents/*.agent.md` for GitHub Copilot, a skill for Claude) and does not depend on BMad's scripts.
-- Skills work in a small context (AD-17): `slice` writes `units.csv` and one packet per work unit; a skill reads one packet, appends one section, records progress, and can resume. Lookups go through the jar's `find-columns` command.
-- Nothing an AI wrote goes to users unreviewed (AD-18): outputs start as drafts, one review skill checks them against their inputs, and the agent only presents a reviewed output as ready.
-- Every skill-written document has an Open questions section; answers are the user's, are kept in an answers file, and survive regeneration.
-- One jar, four commands, exit codes 0, 2 and 3; a command rewrites its own output folder only (AD-14).
-- The first attempt's Python extractor is the reference implementation. `docs/port-guide/` describes what it reads, the tables and columns it writes, and its rules; `docs/formats/` holds its notes on the two source formats.
-- Knowledge Base table names and columns follow the port guide, without the `_guarded` columns. The estate name takes the place of the Python program's `rpd-id`.
-- The port rule: port the reference as it is, and change behaviour only where `docs/port-guide/00-read-me-first.md` lists a deliberate difference.
-- Licence is not a constraint on the sample data (owner, 2026-11-23). `estates/`, `kb/` and `slices/` are git-ignored only because they are large or generated.
-
-### UX Design Requirements
-
-None. The product has no user interface.
+The requirements are in the PRD, FR-1 to FR-34 and NFR-1 to NFR-8, and are not repeated here. The decisions that bind the build are AD-1 to AD-28 in the Architecture Spine.
 
 ### FR Coverage Map
 
-FR-1: Epic 1 - read the repository
-FR-2: Epic 1 - read the Web Catalog
-FR-3: Epic 1 - formulas kept exactly, in the repository and in reports
-FR-4: Epic 1 - lineage
-FR-5: Epic 1 - link report columns to the repository
-FR-6: Epic 1 - errors and not-read lists, for both halves
-FR-7: Epic 1 - row identifiers
-FR-8: Epic 2 - slice by subject area; Epic 4 - slice by confirmed matches
-FR-9: Epic 3 - FSD to text
-FR-10: Epic 3 - propose matches, using existing reports as evidence
-FR-11: Epic 3 - check matches, including against an existing report
-FR-12: Epic 3 and Epic 4 - operator decisions, used by slice and the to-be skill
-FR-13: Epic 2 - as-is document, per subject area
-FR-14: Epic 4 - new tables and views
-FR-15: Epic 4 - Power BI semantic model
-FR-16: Epic 4 - the tab's fields
-FR-17: Epics 2, 3 and 4 - one agent and three skills, in both clients
-FR-18: Epic 2 - check-doc; reused in Epic 4
-FR-19: Epic 2 - review skill; extended in Epics 3 and 4
-FR-20: Epic 1 - comparison with the reference, confirmed by the owner
-FR-21: Epic 1 - schema files, from story 1.1 onwards; carried into every Slice in Epics 2 and 4
+| Requirement | Epic |
+| --- | --- |
+| FR-1 to FR-7, FR-20 Extract; confirm the port | Epic 1 (built) |
+| FR-21 The Knowledge Base describes itself | Epic 1 (built); Epic 5 adds list markers and watch-outs |
+| FR-26 One SQLite database; FR-22 Query | Epic 5 |
+| FR-23, FR-24, FR-25 Ask, confirm twice, check citations | Epic 5 |
+| FR-8 Slice and units | Epic 2 (built in Java); Epic 6 |
+| FR-13 As-is document | Epic 2 (built); Epic 6 moves it and changes how answers are recorded |
+| FR-18 Check a document; FR-19 Review | Epic 2 (built); Epic 6; Epic 7 for the two designs |
+| FR-9 FSD to text | Epic 3 (built) |
+| FR-10, FR-11, FR-12 Matches from an FSD, checked and confirmed | Epic 3 (built); Epic 6 |
+| FR-17 One agent, skills in both clients | Epics 2 to 4 (built); Epics 5 to 7 |
+| FR-27 Stocktake; FR-30 Status | Epic 7 |
+| FR-28 The existing report is the specification | Epic 7 |
+| FR-29, FR-14, FR-15, FR-16 Shared design and tab's design | Epic 4 (built per tab, replaced); Epic 7 |
+| FR-31 Test plans | Epic 7 |
+| FR-32 Each wave of the migration is a MEPIC | Epic 7 |
+| FR-33 The skills on the BMad agents' menus | Epic 7 |
+| FR-34 Dummy data for a subject area's new model | Epic 7 |
+| FR-35 to FR-42 Build the semantic layer | Epic 8 |
+| NFR-8 Python and SQL after extraction | Epics 5 to 7 |
 
 ## Epic List
 
+| Epic | State | What the Operator gets |
+| --- | --- | --- |
+| 1 A Knowledge Base from the repository and the Web Catalog | Built | One command turns an OBIEE export into a Knowledge Base, with a list of what was not read |
+| 2 Today's semantic model | Built; moved in Epic 6 | A complete, cited description of one subject area as it is today |
+| 3 From an FSD to confirmed matches | Built; moved in Epic 6 | For a tab with an FSD: which OBIEE column stands behind each item |
+| 4 The to-be design | Built per tab; replaced in Epic 7 | A design for one tab |
+| 5 Ask the estate a question | To build | Any question about the estate answered with a research report; the Knowledge Base as one database |
+| 6 Everything after extraction runs on the one database | To build | The same results as before, from SQL and Python, in the fixed folders |
+| 8 Build the semantic layer | To build | View scripts and a Power BI model project generated from the reviewed design, a kit to compare the deployed model with OBIEE, and the deployment checklist, from the developer's menu |
+| 7 Migrate the estate | To build | The stocktake, a design and a test plan per subject area and per tab without FSDs, each wave as a MEPIC with stories, the skills on the BMad agents' menus, and a status table |
+
+## Epics 1 to 4: built
+
+The story files, with completion notes, are in `documents/archive/2026-11-23/stories/`. The build report and the comparison report stay in `documents/implementation-artifacts/`.
+
 ### Epic 1: A Knowledge Base from the repository and the Web Catalog
 
-The Operator runs one command on an OBIEE export and gets a Knowledge Base he can open and trust: every layer of the repository, every dashboard and report in the catalog, every formula exactly as written, lineage down to the database column, and a plain list of what was not read.
+Stories 1.1 to 1.11: the jar; the physical, logical and presentation layers; formulas exactly as written; lineage; joins, hierarchies, variables and security; dashboards, pages, reports, filters and prompts; report columns linked to the repository; the errors and not-read lists; the schema; the comparison with the first attempt's Knowledge Base.
 
-**FRs covered:** FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-20, FR-21
+- **Stays:** all of it.
+- **Open:** story 1.11 waits for the owner's confirmation of the comparison report (`documents/implementation-artifacts/kb-comparison-report.md`).
+- **Changes ahead:** story 5.1 adds list markers and watch-outs to the schema.
 
 ### Epic 2: Today's semantic model
 
-The Operator starts the migration agent from GitHub Copilot or Claude, picks a subject area, and gets a complete plain-language description of the semantic model as it exists today. Every statement is tied to a Knowledge Base row, and the AI's open questions are listed for the Operator to answer. No FSD is needed.
+Stories 2.1 to 2.4: the Java slicer with units and packets; the as-is skill; `check-doc`; the review skill.
 
-**FRs covered:** FR-8, FR-13, FR-17, FR-18, FR-19
+- **Stays:** the method (one unit at a time, every statement cited, draft until reviewed), the skills' structure, and the sample documents, which become the yardstick.
+- **Replaced in Epic 6:** the slicer and packets (by predefined queries and a database per subject area), `check-doc` and `assemble-doc` (by the tools), and answers files (by answers recorded in the document).
 
-#### Story 2.4: Review the as-is document before it goes to users
+### Epic 3: From an FSD to confirmed matches
 
-As an Operator,
-I want every as-is document reviewed against the Knowledge Base before I pass it on,
-So that people do not build from a statement that reads well and is wrong.
+Stories 3.1 to 3.3: `fsd-text` with anchors; the trace skill; `check-matches`.
 
-**Acceptance Criteria:**
-
-**Given** a document the as-is skill has just written
-**When** I look at its first line
-**Then** it says `Status: draft, not reviewed`
-
-**Given** a draft
-**When** the review skill runs, from the agent menu or as the last step of "Describe a subject area"
-**Then** it goes through the document one unit at a time, reading the packet before the section, and checks that every statement is supported by the row it cites, nothing in the packet is missing, formulas are quoted exactly, and each open question says how to get the answer
-
-**Given** a finding
-**When** it is recorded
-**Then** it is a row in `<document>.review.csv`; a clear error is corrected, and a doubt that cannot be settled becomes an open question
-
-**Given** every unit reviewed and `check-doc` passing
-**When** the review ends
-**Then** the first line becomes `Status: reviewed <date>` with the counts of findings fixed and questions open
-
-**Given** a document that is still a draft
-**When** I ask the agent for it
-**Then** it tells me it is a draft and not ready to share
-
-**Given** a copy of the Sample Sales document with errors planted by hand
-**When** the review runs
-**Then** the number it finds is recorded, as the measure of whether the review works
-
-## Epic 3: From an FSD to confirmed matches
-
-The Operator takes an FSD and ends with a checked list of which OBIEE column stands behind each item on the tab, with his own decision recorded against each.
-
-**FRs covered:** FR-9, FR-10, FR-11, FR-12, FR-17, FR-19
+- **Stays:** `fsd-text`; the trace skill's method; the match table and decisions contract.
+- **Replaced in Epic 6:** `check-matches` and `find-columns` (by the tools).
+- **Changed in Epic 7:** this route is now for a tab that is to change. A tab migrated as it is gets its matches from its reports.
 
 ### Epic 4: The to-be design
 
-The Operator gets the To-be design for the tab, built on the confirmed matches and today's semantic model, and has taken one FSD through the whole chain.
+Stories 4.1 to 4.4: the tab Slice; the to-be skill writing tables, model and fields for one tab; one FSD taken from start to finish on fixture data.
 
-**FRs covered:** FR-8, FR-12, FR-14, FR-15, FR-16, FR-17, FR-19
+- **Stays:** the rules for a design (old column behind every new one, formulas quoted exactly, what OBIEE cannot supply marked as missing, features with no Power BI equivalent flagged).
+- **Replaced in Epic 7:** the design per tab, by a shared design per subject area and a short design per tab; the tab Slice, by predefined queries on the full database.
 
-## Epic 1: A Knowledge Base from the repository and the Web Catalog
+## Epic 5: Ask the estate a question
 
-The Operator runs one command on an OBIEE export and gets a Knowledge Base he can open and trust. Stories 1.1 to 1.6 port the repository reader; stories 1.7 to 1.10 port the catalog reader. Each story follows `docs/port-guide/` for the tables, columns and rules.
+The Operator asks a question in plain words and gets a research report with its evidence. The Knowledge Base is one SQLite database; programs fetch and check; the skill reasons from the schema.
 
-### Story 1.1: Build the jar and extract the physical layer
+Order: 5.1 and 5.2 first, in either order. 5.3 needs 5.2. 5.4 needs 5.1 to 5.3. 5.5 needs 5.4. 5.6 is last. Nothing in this epic changes or removes what Epics 1 to 4 built, except the uncommitted `lookup` command. The sample estates are extracted into `samples/<name>/knowledge/full/csv/` for the tests.
+
+### Story 5.1: Put the watch-outs and the list markers into the schema
 
 As an Operator,
-I want to build one jar and run `extract` on a repository export,
-So that I get the database tables and columns OBIEE knows about as CSV files.
+I want the Knowledge Base to say where its traps are and which cells hold lists,
+So that an agent writing a query is warned in the place it is already reading.
 
 **Acceptance Criteria:**
 
-**Given** a machine with a JDK and no other tooling
-**When** I run `build.sh` or `build.cmd`
-**Then** one jar is produced, compiled with `--release 11`, using only `java.base` and `java.xml`
-**And** the in-repo test runner runs every test and reports pass or fail
+**Given** a Knowledge Base written by the jar
+**When** I read `schema.csv`
+**Then** it has a column `holds_list`, `true` for every column whose cells can hold several row identifiers one to a line; such a column names the table its identifiers belong to in `references_table` when every entry is of one table, and leaves it empty when the entries can be rows of different tables (the reference lists of expressions)
 
-**Given** an estate folder `estates/<estate>/rpd/` holding MDS XML
-**When** I run `extract`
-**Then** `kb/<estate>/` contains `physical_tables.csv`, `physical_columns.csv` and `manifest.csv`
-**And** every row has a Row identifier of the form `<estate>::phys::<qualified name>`
-**And** an alias table names the table it stands for
+**Given** the sample estates
+**When** a test reads every table
+**Then** every column in which any cell holds more than one row identifier is marked `holds_list`, and every column marked so has a note that says how to read it
 
-**Given** the same input
-**When** I run `extract` twice
-**Then** every file except `manifest.csv` is byte-identical between the runs
+**Given** the same folder
+**When** I read `schema_watch_outs.csv`
+**Then** each row has an identifier, the table it applies to (or `*` for one that applies across tables) and the watch-out in one or two plain sentences; `manifest.csv` and `schema_tables.csv` list the new table
 
-**Given** the port guide
-**When** the story is done
-**Then** the tables written have the columns the port guide lists for them, without `_guarded` columns, and `estates/` and `kb/` are git-ignored
+**Given** the first set of watch-outs
+**When** I read them
+**Then** they include at least: a table can be reached through its aliases; a calculated logical column reads nothing from the database itself and is reached through the columns it is calculated from; `lineage` does not hold calculated columns; `lts_column_map.physical_column_id` is only the first column of a mapping and the list column holds them all; a report column that is a formula is not linked to the repository; an empty link means it did not resolve, not that there is none; `errors` and `unparsed` say what the extractor could not read
 
-**Given** any Knowledge Base the jar writes
-**When** I open `schema_tables.csv` and `schema.csv`
-**Then** every table and every column is listed with a plain description, and each column that refers to another table names that table and column
-**And** every later story adds its tables and columns to the schema in the same story
+**Given** a table named in `schema_watch_outs.csv`
+**When** a test checks it
+**Then** it is a table of the Knowledge Base or `*`
 
-**Given** a wrong command line
-**When** I run the jar
-**Then** it prints usage and exits with code 2
+**Given** two extracts of the same estate
+**When** I compare the schema files
+**Then** they are identical, and the new column and table are on the list of deliberate differences from the reference Knowledge Base (FR-20)
 
-**Given** the list of deliberate differences in `docs/port-guide/00-read-me-first.md`
-**When** this or any later Epic 1 story changes behaviour from the reference
-**Then** the change is on that list, or is added to it in the same story
+### Story 5.2: Load the Knowledge Base into one SQLite database and query it
 
-### Story 1.2: List what was not read, and what went wrong
-
-As an Operator,
-I want every run to tell me what it skipped and what failed,
-So that a gap in the Knowledge Base is something I can see.
+As an agent working for the Operator,
+I want the Knowledge Base in one database that I can query with SQL,
+So that I can fetch exactly what my reasoning needs, as often as I need, without a program deciding for me.
 
 **Acceptance Criteria:**
 
-**Given** a source file with an attribute, element or text node that no table carries
-**When** I run `extract`
-**Then** `unparsed.csv` has a row naming the object type, the item and how many times it occurred
-**And** that row comes from what the readers actually read, with no hand-kept list in the code
+**Given** an export put into `knowledge/input/` and extracted with `extract knowledge/input --estate <name> --out knowledge/full/csv`
+**When** I run `python tools/kb.py load`, or pick "Load the Knowledge Base into its database" from the agent's menu
+**Then** `knowledge/full/kb.sqlite` holds every table `knowledge/full/csv/manifest.csv` lists, every column as text, `knowledge/schema.md` is written, and I am told the file, its size, and the number of tables and rows; nothing is written into `knowledge/full/csv/`
 
-**Given** an object type with no reader
-**When** I run `extract`
-**Then** `unparsed.csv` lists it with a count, and the run continues
+**Given** a column the schema marks `holds_list`
+**When** the database is loaded
+**Then** a table `<table>__<column>` exists with `row_id`, `position`, `value` and `value_table` (the table the entry is a row of), one row per entry; and the database has `kb_tables` (every table with its number of rows) and `kb_ids` (every row identifier with its table)
 
-**Given** a file with broken XML, or two objects that produce the same Row identifier
-**When** I run `extract`
-**Then** `errors.csv` has a row for it with a kind and a reason, the other files are still written, and the jar exits with code 3
+**Given** the database
+**When** I run `python tools/kb.py sql "<select ...>"`
+**Then** I see the query, the number of rows it gave, the rows up to `--limit` (10 unless given) with a line saying how many more there are, and every value that is a row identifier as `[kb:...]`; a long value is cut at 300 characters unless `--full` is given, and a line break inside a value is shown as `\n`
 
-**Given** a clean fixture
-**When** I run `extract`
-**Then** `errors.csv` holds only its header and the jar exits with code 0
+**Given** the sample question "which presentation columns depend on SAMP_REVENUE_F, calculated columns included"
+**When** it is written as joins over the tables and the list tables
+**Then** it gives 14
 
-### Story 1.3: Extract the logical layer with formulas exactly as written
+**Given** the Knowledge Base was extracted again, or the database file is missing
+**When** I run any tool command
+**Then** it loads the database again first and says so in one line; it never answers from a database that does not match the CSV files
+
+**Given** a load that fails half way
+**When** I look at `knowledge/full/`
+**Then** the previous database is still there and whole
+
+**Given** anything that is not one `SELECT` (or `WITH ... SELECT`): an `INSERT`, a `DROP`, an `ATTACH`, a `PRAGMA`, two statements
+**When** I pass it to `sql`
+**Then** it is refused with exit code 2 and the database is unchanged
+
+**Given** a query that names a table or column that does not exist
+**When** I run it
+**Then** I get the database's message, the query to run to see the tables or that table's columns, and exit code 2; no stack trace
+
+**Given** a query that gives no rows
+**When** it ends
+**Then** the exit code is 0 and the output says 0 rows and that this is not proof the thing does not exist
+
+**Given** the tools' source
+**When** a test reads it
+**Then** it imports only standard-library modules and holds no Knowledge Base table or column name other than `manifest`, the schema tables and `row_id`
+
+**Given** `./build.sh` or `build.cmd`
+**When** it runs
+**Then** the tools' `unittest` tests run after the Java tests, and the build fails if Python is missing; `knowledge/` is git-ignored
+
+**Given** `tools/kbq.py` and its tests from 2026-12-11
+**When** this story is done
+**Then** they are deleted
+
+### Story 5.3: Check the citations of any document, and take the answers out of the jar
 
 As an Operator,
-I want the business model in the Knowledge Base,
-So that I can read what each measure computes without opening OBIEE.
+I want a check that confirms a report's citations, and no program that answers a question itself,
+So that the examiner is independent and no agent can copy an answer from a program.
 
 **Acceptance Criteria:**
 
-**Given** a repository with logical tables, logical columns and logical table sources
-**When** I run `extract`
-**Then** `logical_tables.csv`, `logical_columns.csv`, `logical_table_sources.csv`, `lts_column_map.csv` and `aggregation_rules.csv` are written with `bmm` Row identifiers
+**Given** any markdown document and an estate
+**When** I run `python tools/kb.py check-citations <document.md>`
+**Then** it prints how many citations it found and how many different rows they name, and lists each citation that names no row, with its line
 
-**Given** a formula with leading spaces, or one starting with `-` or `=`
-**When** it is extracted
-**Then** the text in the CSV equals the source text character for character
+**Given** a citation that names no row, a citation that is not closed, or a document with no citation
+**When** the check ends
+**Then** the exit code is 3; otherwise 0
 
-**Given** an expression the source holds in three forms (template, rendered text, references)
-**When** it is extracted
-**Then** each form is in its own column
+**Given** text inside a fenced block
+**When** the check runs
+**Then** it is not read as citations
 
-**Given** a measure with a default aggregation rule and a dimension-specific override
-**When** it is extracted
-**Then** both rules are rows in `aggregation_rules.csv`, with the default flagged
+**Given** a row identifier containing `]` or `\`
+**When** it is cited with the escapes the query tool printed
+**Then** the check finds its row
 
-**Given** a logical table source with a content filter
-**When** it is extracted
-**Then** the filter text is captured exactly
+**Given** the jar
+**When** I list its commands
+**Then** `lookup` is gone with all its modes, and `KbLookup`, `LookupCommand` and `LookupTest` are deleted
 
-### Story 1.4: Extract the presentation layer
+### Story 5.4: Ask a question and get a research report
 
 As an Operator,
-I want subject areas, presentation tables and presentation columns in the Knowledge Base,
-So that I can start from the names a report author sees.
+I want to ask the agent a question about the estate in my own words,
+So that I get an answer with its evidence without knowing the tables myself.
 
 **Acceptance Criteria:**
 
-**Given** a repository with subject areas
-**When** I run `extract`
-**Then** `presentation_subject_areas.csv`, `presentation_tables.csv` and `presentation_columns.csv` are written with `pres` Row identifiers
+**Given** the agent's menu
+**When** I pick "Ask a question about the estate", or simply ask one
+**Then** the ask skill starts, restates the question in one line, and asks me only if the question can be read in two ways that give different answers
 
-**Given** a presentation column
-**When** it is extracted
-**Then** its row names the logical column it shows
+**Given** a question
+**When** the skill begins
+**Then** its first queries read the schema: the tables with their row counts, then the columns, links and watch-outs of each table it plans to use; it writes its plan as a chain of declared links before it fetches any data
 
-**Given** a subject area with an implicit fact column
-**When** it is extracted
-**Then** the subject area's row names that column
+**Given** the plan
+**When** the skill gathers
+**Then** it asks for a count before it asks for rows, uses a limit, adds one join at a time and reads the count after each; where the client has helpers it hands them branches with a fixed brief, and where it has none it does the same work itself
 
-**Given** a presentation column whose logical column cannot be found
-**When** it is extracted
-**Then** the row is still written and `errors.csv` records the unresolved reference
+**Given** the analysis shows a gap (a count that drops without a reason, a branch not followed, an alias or a calculated column not yet covered)
+**When** the skill finds it
+**Then** it fetches more before it writes, and stops only when every link of the plan has been followed
 
-### Story 1.5: Record lineage from presentation column to database column
+**Given** a join between two columns the schema does not link
+**When** the skill uses it
+**Then** the report names the join and gives the reason
+
+**Given** the work is done
+**When** the report is written
+**Then** it is `artifacts/research/<date>/<name>.md`, in the folder of the day it was written, with a status line and the sections Answer, How it was researched, What was found, How far this can be trusted, Queries (each in full, inside fenced blocks, one command to a line, in the order run), and Open points; every fact cites a row; an existing file is never overwritten
+
+**Given** the Knowledge Base cannot answer (no catalog, or report columns not linked)
+**When** the skill reports
+**Then** it says so with the counts that show it, and does not answer from general knowledge of OBIEE
+
+**Given** the skill files
+**When** the skill tests run
+**Then** the copies under `.agents/skills/` and `.claude/skills/` match, the skill is under 300 lines, and it names no installer and no library that does not come with Python
+
+### Story 5.5: Confirm the answer twice before reporting
 
 As an Operator,
-I want one table that traces each presentation column to the database,
-So that "where does this number come from" is one lookup.
+I want the agent to confirm its answer by a second route before it tells me,
+So that one wrong join does not reach me as a confident number.
 
 **Acceptance Criteria:**
 
-**Given** the three layers are extracted
-**When** I run `extract`
-**Then** `lineage.csv` has a row for each chain: presentation column, logical column, logical table source, physical table, physical column
+**Given** an answer that is a list or a count reached over more than one link
+**When** the first derivation is finished
+**Then** a second one is made that does not reuse its queries: by a helper given only the question and the schema, or, without helpers, by the skill starting from the other end of the path
 
-**Given** a logical column fed by more than one logical table source
-**When** lineage is written
-**Then** there is one row per source
+**Given** the two derivations
+**When** their counts are compared stage by stage
+**Then** agreement is recorded in the report; a difference is traced to its cause and resolved, or stated as an open point with both numbers
 
-**Given** a presentation column that reaches no physical column
-**When** lineage is written
-**Then** it still has a row, with a `resolution` value giving the reason
+**Given** the tables the queries touched
+**When** the watch-out pass runs
+**Then** the report lists each watch-out of those tables, and of `*`, with one line on how it was dealt with or why it does not apply
 
-**Given** the hand-made fixture with a known chain
-**When** the tests run
-**Then** the lineage rows equal the expected rows recorded with the fixture
+**Given** the written report
+**When** `check-citations` runs
+**Then** it passes before the report is given to me; a citation that names no row is corrected from the query that printed it, or the statement is removed
 
-### Story 1.6: Extract joins, hierarchies, variables and security rules
+**Given** all three
+**When** the report is finished
+**Then** its status line says `confirmed: second derivation agrees, <n> watch-outs handled, <n> citations checked`, or says which of the three was skipped or failed; until then it says `draft`
+
+**Given** an answer taken from one table
+**When** the second derivation is skipped
+**Then** the status line says so
+
+**Given** a report with a planted error (one alias left out of an impact question on the sample estate)
+**When** the second derivation runs
+**Then** the difference is found, and the result is written into the story's completion notes as the measure of whether confirming twice works
+
+### Story 5.6: Prove it on five questions and on the target system
 
 As an Operator,
-I want the parts of the repository that change a number without changing its formula,
-So that the As-is document can describe them.
+I want the feature shown to work on real questions and on the machine I will use,
+So that I know it holds before everything else is moved onto the same database.
 
 **Acceptance Criteria:**
 
-**Given** a repository with physical and logical joins
-**When** I run `extract`
-**Then** `physical_joins.csv` and `bmm_joins.csv` hold each join with its tables, its type (inner or outer) and its condition text exactly as written
+**Given** the sample estate
+**When** five questions of different kinds are asked in fresh chats (where a table is used; what a change to a table affects; what a measure is calculated from; what a dashboard uses; a count)
+**Then** each ends in a research report whose two derivations agree and whose citations all check, and for two of them the answer is also confirmed by hand (PRD SM-4)
 
-**Given** dimensions with levels
-**When** I run `extract`
-**Then** `logical_dimensions.csv`, `logical_levels.csv`, `presentation_hierarchies.csv`, `presentation_levels.csv` and `presentation_level_columns.csv` hold each hierarchy and its levels in order, with ragged, skip-level and parent-child kept as flags
+**Given** those runs
+**When** something went wrong because of a trap
+**Then** a watch-out was added to the schema (story 5.1's list), not a special case to the skill, and the run was repeated
 
-**Given** session and repository variables and their init blocks
-**When** I run `extract`
-**Then** `variables.csv` and `init_blocks.csv` hold each one with its text exactly as written, and a value the port guide treats as a credential is redacted
+**Given** a Windows machine with the Python that Infosys has
+**When** I run `python -c "import sqlite3"`, `load` and `sql` on the sample Knowledge Base, and `build.cmd`
+**Then** all work, or the completion notes say exactly what failed (PRD open question 5). **Epic 6 does not start until this is known.**
 
-**Given** application roles with row-level filters
-**When** I run `extract`
-**Then** `security_rls.csv` holds each filter and privilege with its kind, the role it belongs to and the object it applies to
+**Given** GitHub Copilot
+**When** I start the agent and ask one question
+**Then** the completion notes say whether helpers could be started, how the skill behaved without them, and whether the short-context model finished the report (PRD open question 6)
 
-**Given** the public sample repository, if it is available locally
-**When** I run `extract`
-**Then** the run completes, and the counts of parsed objects, `unparsed.csv` rows and `errors.csv` rows are noted in the story's completion notes
+**Given** the README and `docs/skill-conventions.md`
+**When** this story is done
+**Then** they describe asking a question, the database, `sql` and `check-citations`, and no longer mention `lookup` or `tools/kbq.py`
 
-### Story 1.7: Extract dashboards, their pages and what is placed on them
+## Epic 6: Everything after extraction runs on the one database
+
+Slices, units, the checks and the skills that describe and trace move from the jar onto the SQLite database, and the files move to `knowledge/` and `artifacts/`. What the Operator sees does not change; the sample documents are the yardstick.
+
+The rule for the whole epic: nothing is removed from the jar here. Each replacement must give the same result as the Java version on the sample estates; the Java parts are removed in story 7.11, after the owner has seen those comparisons.
+
+The to-be skill is not moved in this epic: Epic 7 rewrites it as two documents, so it is ported once, there.
+
+Order: 6.1, then 6.2, then 6.3. 6.4 and 6.5 are independent of those and of each other. 6.6 needs 6.1 to 6.5.
+
+### Story 6.1: Define a Slice as predefined queries
 
 As an Operator,
-I want `extract` to read the Web Catalog when the estate has one,
-So that the Knowledge Base shows which dashboards and pages exist and what each page holds.
+I want "everything in this subject area" written down as queries I can read and run,
+So that it means the same every time, and I can see for myself what it includes.
 
 **Acceptance Criteria:**
 
-**Given** `estates/<estate>/catalog/`
-**When** I run `extract`
-**Then** `dashboards.csv`, `dashboard_pages.csv` and `dashboard_contents.csv` are written with `cat` Row identifiers, pages and placements in order
+**Given** `tools/queries/`
+**When** I open a scope query
+**Then** it is one `.sql` file whose header gives its name, its purpose in one sentence and its parameters, and it can be pasted into any SQLite program
 
-**Given** a page that places a report or a saved filter by path
-**When** it is extracted
-**Then** the placement's row names the object it points to and how the path resolved (exact, after folding case, or unresolved)
+**Given** a subject area
+**When** the scope queries run
+**Then** together they give the `(table, row_id)` of every row of its Slice: presentation tables and columns; the logical columns behind them, also those reached only through a formula; logical tables whole with their sources; the physical tables whole with every column and key; aliases followed to the end; joins with both ends inside; hierarchies; variables named in an expression and the init blocks that set them; security rules about any row inside; the reports built on it with their filters and the pages that place them; and every reference inside the Slice resolves inside it
 
-**Given** an estate with a catalog and no repository, or a repository and no catalog
-**When** I run `extract`
-**Then** it extracts what is there, and `manifest.csv` records which halves were present
+**Given** each subject area of each sample estate
+**When** a test compares the scope queries' rows with the Slice the jar wrote (kept as a fixture)
+**Then** they are the same rows, table by table; any difference is fixed, or listed as deliberate with its reason and confirmed by the owner
 
-**Given** a file in the catalog folder that is not a catalog object (an image, a template)
-**When** I run `extract`
-**Then** it is counted in `unparsed.csv` as not a catalog object, and is not an error
+**Given** `python tools/kb.py areas`
+**When** I run it
+**Then** I see every subject area with its number of presentation columns and measures, and whether its database exists and is current
 
-**Given** a catalog object type with no reader
-**When** I run `extract`
-**Then** `unparsed.csv` lists it with a count, and `coverage.csv`, `coverage_summary.csv` and `catalog_versions.csv` are written as the port guide describes
+**Given** a subject area
+**When** I run `python tools/kb.py slice --area "<name>"`, or any command needs its Slice and it is missing
+**Then** `knowledge/areas/<subject-area>.sqlite` holds the same tables and schema as the full database with only the rows the scope queries select, every reference inside it resolves inside it, and no CSV files are written for it
 
-### Story 1.8: Extract reports, their columns and their views
+**Given** the full database was loaded again
+**When** any command opens a subject area's database
+**Then** it is built again first, and the command says so in one line
 
-As an Operator,
-I want each existing report's columns, formulas and views in the Knowledge Base,
-So that calculations that exist only in reports are not missed.
+### Story 6.2: Give a Slice as units of work
 
-**Acceptance Criteria:**
-
-**Given** a catalog with reports (OBIEE calls them analyses)
-**When** I run `extract`
-**Then** `analyses.csv`, `analysis_criteria.csv`, `analysis_columns.csv` and `analysis_views.csv` are written
-
-**Given** a report column with a formula
-**When** it is extracted
-**Then** the formula text equals the source text character for character, and the row says whether it is a plain column or a calculation
-
-**Given** the subject area name a report was built on
-**When** it is extracted
-**Then** it is captured exactly as the catalog wrote it, quotes included
-
-**Given** a view inside a report
-**When** it is extracted
-**Then** its row holds the view type in the source's own words, its position, and the chart kind where the source gives one
-
-### Story 1.9: Extract filters, prompts and saved filters
-
-As an Operator,
-I want the filters and prompts on reports and dashboard pages in the Knowledge Base,
-So that the As-is document can say what each report restricts.
+As an agent working for the Operator,
+I want a Slice handed to me one small unit at a time,
+So that I can write a long document in a short context and resume after a stop.
 
 **Acceptance Criteria:**
 
-**Given** a report or dashboard page with filters
-**When** I run `extract`
-**Then** `analysis_filters.csv` holds each filter expression with its scope (report or dashboard), its operator and its text exactly as written
+**Given** a subject area
+**When** I run `python tools/kb.py units --area "<name>"`
+**Then** I get the units in a fixed order, each with its identifier, kind, title, number of parts and the number of rows it must cover; the list equals the jar's `units.csv` for that Slice on the sample estates
 
-**Given** a filter that points to a saved filter by path
-**When** it is extracted
-**Then** its row names the saved filter and how the path resolved
+**Given** a unit
+**When** I run `python tools/kb.py unit <unit-id> --area "<name>"`
+**Then** I get everything about that unit already joined, each block under the purpose of the predefined query that gave it, every row with its citation, formulas character for character
 
-**Given** saved filters and prompts inside reports
-**When** I run `extract`
-**Then** `saved_filters.csv` and `analysis_prompts.csv` are written
+**Given** a unit whose printout would pass 400 lines
+**When** I ask for it
+**Then** it comes in numbered parts, `--part <n>`, each at most 400 lines, and no row is split or lost between parts
 
-**Given** prompts that live in separate view objects, which the reference implementation does not read
-**When** I run `extract`
-**Then** those objects are counted in `unparsed.csv`, and the README says that `analysis_prompts.csv` covers prompts inside reports only
+**Given** every unit of every sample Slice
+**When** a test compares the row identifiers in the printout with those cited in the jar's packet for that unit
+**Then** they are the same set
 
-### Story 1.10: Link report columns to the repository
+**Given** the tools' source
+**When** a test reads it
+**Then** there is no formatting code per kind of unit: what a kind of unit contains is decided only by the list of predefined queries for that kind
+
+**Given** the same unit asked for twice
+**When** I compare the two printouts
+**Then** they are identical
+
+### Story 6.3: Check a document against a Slice the check cuts itself
 
 As an Operator,
-I want each report column traced to its presentation column,
-So that an existing report can be followed down to the database.
+I want the document check to work out for itself what the document must cover,
+So that the examiner does not rely on what the agent chose to fetch.
 
 **Acceptance Criteria:**
 
-**Given** an estate with both halves
-**When** I run `extract`
-**Then** `report_lineage.csv` has one row per report column, with the presentation column it uses or a `resolution` value saying why none was found
+**Given** an as-is document
+**When** I run `python tools/kb.py check-doc <document.md>`
+**Then** it makes sure the subject area's database is current, takes from it the rows the document must cover, and reports every required row the document neither cites nor lists as not described, and every citation that names a row or an answer that does not exist
 
-**Given** a report column whose formula is a calculation over several columns, or one that names an uploaded dataset outside the repository
-**When** it is processed
-**Then** its `resolution` says so, and it is not forced onto one presentation column
+**Given** the sample as-is documents (Sample Sales, and the subject area with row-level security)
+**When** the check runs
+**Then** its result is the same as the jar's `check-doc` on the same document: the same counts and the same findings
 
-**Given** an estate with only one half
-**When** I run `extract`
-**Then** `report_lineage.csv` is written with every row unresolved for that reason, and `lineage.csv` is unchanged
+**Given** a copy of a sample document with one required row's citation removed and one citation changed to a row that does not exist
+**When** the check runs
+**Then** it reports both and ends with exit code 3
 
-**Given** the hand-made matched fixture
-**When** the tests run
-**Then** the resolved rows equal the expected rows recorded with the fixture
+**Given** `matches.csv`, `fsd_items.csv` and `fsd.md` of a tab
+**When** I run `python tools/kb.py check-matches --tab <dashboard>/<tab>`
+**Then** it writes `check.csv` with the same rows as the jar's `check-matches` on the sample tab and on the planted fixture
 
-**Given** the public sample repository and catalog, if available locally
-**When** I run `extract` on each
-**Then** the table row counts are compared with the reference implementation's Knowledge Base, and any difference is explained in the completion notes
+**Given** section files written by a skill
+**When** I run `python tools/kb.py assemble-doc`
+**Then** the document is byte for byte what the jar's `assemble-doc` gives from the same files, on Linux and on Windows
 
-### Story 1.11: Confirm the Knowledge Base matches the reference
+### Story 6.4: Record answers in the document itself
 
 As an Operator,
-I want a comparison of the jar's Knowledge Base with the one the first attempt produced from the same input,
-So that I can confirm the port is right before anything is built on it.
+I want to answer an open question by telling the agent,
+So that I do not have to edit a file, and the answer stays with the document it belongs to.
 
 **Acceptance Criteria:**
 
-**Given** the sample repositories and catalog fetched at the versions the first attempt used
-**When** `extract` and the comparison run
-**Then** a report covers every table in `reference/knowledge-base/`, cell by cell, ignoring only the `_guarded` columns
+**Given** a document with open questions (an as-is document, or a tab's matches)
+**When** I give the agent an answer in the chat
+**Then** the skill moves that question, under its number, from Open questions to an Answered questions section of the same document, with my answer as I gave it and the date
 
-**Given** a difference
-**When** it is reported
-**Then** it is assigned to a numbered entry of the deliberate-differences list, or listed as a defect with the table, Row identifier, column and both values
+**Given** an entry in Answered questions
+**When** any skill runs afterwards
+**Then** it never changes or removes the entry, reads the section before it writes, and a statement that rests on it cites `[answer:Q<n>]`
 
-**Given** a defect
-**When** the story is worked
-**Then** it is fixed in the jar, or the list gains a numbered entry with the reason; it is never ignored
+**Given** a document that is regenerated
+**When** `assemble-doc` writes it
+**Then** the Answered questions section of the existing document is carried over unchanged, and no answered question is asked again
 
-**Given** the finished report
-**When** Kamal has read it and confirmed
-**Then** Epic 1 is marked done, and not before
+**Given** `check-doc`
+**When** it meets `[answer:Q<n>]`
+**Then** it checks it against the document's own Answered questions section
 
-## Epic 2: Today's semantic model
+**Given** the existing `<name>.answers.md` files
+**When** this story is done
+**Then** each has been folded into its document, the files are gone, and no skill mentions an answers file or an `Answer:` line
 
-The Operator picks a subject area and gets a plain-language description of the semantic model as it exists today. This is the first result after the Knowledge Base and needs no FSD.
+### Story 6.5: Find candidates for a business term
 
-### Story 2.1: Cut a slice for a subject area
-
-As an Operator,
-I want to run `slice` with a subject area name,
-So that a skill reads only that subject area and not the whole Knowledge Base.
-
-**Acceptance Criteria:**
-
-**Given** a Knowledge Base and one or more subject area names
-**When** I run `slice`
-**Then** `slices/<estate>/<subject-area>/` holds the same file names and columns as the Knowledge Base, with only the rows reachable from that subject area's presentation columns through lineage
-
-**Given** those columns
-**When** the slice is cut
-**Then** it includes the joins, variables, hierarchies and security rules that apply to their tables
-**And** it includes what the reference slicer left out: hierarchies, the definitions of tables that are really queries, and columns that exist only as formulas
-**And** variables are matched by exact name within the estate
-
-**Given** the Knowledge Base holds reports built on that subject area
-**When** the slice is cut
-**Then** it includes those reports, their columns, filters and views, and the dashboard pages that place them
-
-**Given** the Knowledge Base's `errors.csv` and `unparsed.csv`
-**When** the slice is cut
-**Then** the slice's own copies hold only the entries about objects inside it
-
-**Given** a slice
-**When** it is written
-**Then** it also holds `units.csv`, the ordered list of work units, and one packet per unit under `packets/`: a text file of at most 400 lines with everything about that unit already joined
-
-**Given** no subject area name
-**When** I run `slice`
-**Then** it lists the subject areas in the Knowledge Base with their column and measure counts
-
-**Given** a name that matches no subject area
-**When** I run `slice`
-**Then** it says so, lists the names that exist, and exits with code 2
-
-### Story 2.2: Describe today's semantic model with the as-is skill
-
-As an Operator,
-I want an agent I can start from GitHub Copilot or Claude that writes a complete As-is document for a subject area,
-So that I have today's semantic model in plain language, with the AI's open questions listed for me to answer, before any FSD arrives.
+As an agent working for the Operator,
+I want ranked candidates for a business term or a dashboard name,
+So that I can propose a match without reading whole tables.
 
 **Acceptance Criteria:**
 
-**Given** the agent's files
-**When** I start `obiee-migration-agent` in GitHub Copilot or in Claude
-**Then** it greets me, shows a menu, and can run "Describe a subject area"
+**Given** a term such as "net revenue"
+**When** I run `python tools/kb.py find "<term>"`
+**Then** I get the presentation columns that fit, ranked, each with its citation and the reason for its rank, at most 10 unless `--limit` is given
 
-**Given** an estate and a subject area
-**When** I ask the agent to describe it
-**Then** it cuts the slice if needed and writes `as-is/<estate>/<subject-area>.md`, in the plain business-language layout of the first attempt's Sample Sales document
+**Given** `--pages`
+**When** I search for a dashboard, page or report by name
+**Then** I get the candidates in the same form
 
-**Given** the As-is document
+**Given** the terms used in the tests of the jar's `find-columns` and `find-pages`
+**When** the same terms are run through `find`
+**Then** the same candidates come back in the same order
+
+**Given** a term nothing fits
+**When** I search
+**Then** it says so, and that this is not proof the thing does not exist; exit code 0
+
+### Story 6.6: Move the skills onto the tools
+
+As an Operator,
+I want the agent's menu to work as before,
+So that the change underneath costs me nothing.
+
+**Acceptance Criteria:**
+
+**Given** the as-is, trace and review skills
+**When** I read them
+**Then** each gets its units with `units` and `unit`, looks things up with `find` and `sql` (the as-is skill with `--area`, so that it stays inside its Slice), and checks with the tools; none names a jar command other than `extract` and `fsd-text`, a packet file or a `slices/` folder
+
+**Given** the agent's menu
 **When** I read it
-**Then** it covers every presentation table and column, measure, logical table and source, join, hierarchy, variable and security rule in the slice, and every report-level calculation
-**And** anything left out is listed in an appendix with the reason
+**Then** "Load the Knowledge Base into its database" is added, "cut a Slice" is no longer a step the Operator takes, and the to-be item says it is being rebuilt (Epic 7)
 
-**Given** any factual statement in it
-**When** I look at its end
-**Then** it cites a Row identifier as `[kb:<row identifier>]`
+**Given** the Sample Sales subject area
+**When** the as-is skill is run from the start in a fresh chat, then reviewed
+**Then** `check-doc` passes with every required row covered, as it did for the document written from packets; the run is recorded under `documents/implementation-artifacts/skill-runs/`
 
-**Given** a subject area of any size, in GitHub Copilot with a short-context model
+**Given** the sample tab with its invented FSD
+**When** trace and the match check are run from the start
+**Then** the matches and `check.csv` agree with those of story 3.2 and 3.3, and the review still finds the planted wrong matches
+
+**Given** the files of the sample estates
+**When** this story is done
+**Then** each sample has `samples/<name>/knowledge/` and `samples/<name>/artifacts/` in the layout of AD-24, the existing sample documents have been moved there with their checks passing, and no skill names `kb/`, `slices/`, `as-is/<estate>/` or `work/`
+
+**Given** a run that is stopped half way
+**When** the skill is started again
+**Then** it resumes at the next unit from `progress.csv`
+
+**Given** a client that can start helpers (sub-agents)
+**When** the as-is skill writes units, or the review skill reviews them
+**Then** each unit goes to a helper with the fixed brief of the skill, units that do not depend on each other go to several helpers at once, and the main skill alone appends to the document, records progress and asks me questions
+
+**Given** what a helper returned
+**When** the main skill takes it
+**Then** it first checks that every row identifier cited is one the unit printed, and confirms one count by running one command again; a section that fails is written again, not used
+
+**Given** a client without helpers, or a helper that fails
 **When** the skill runs
-**Then** it works one unit at a time from the packets, appends each section to the document, records progress, and can be stopped and resumed without losing or repeating work
+**Then** it does the same units itself, one at a time, and `check-doc` gives the same result as with helpers
 
-**Given** something the slice does not answer, or the AI is unsure about, or wants more information on
-**When** the document is written
-**Then** it appears in an Open questions section as a numbered question, with why it matters, how to get the answer, and an empty `Answer:` line
+**Given** a step that is a single lookup, or that needs my answer
+**When** the skill reaches it
+**Then** it does not start a helper for it
 
-**Given** I answer a question, in the document or in chat
-**When** I ask the agent to take in the answers
-**Then** the answer is kept in `as-is/<estate>/<subject-area>.answers.md`, the affected sections are rewritten and cite `[answer:Q<n>]`, and the question moves to an Answered questions section
+**Given** the skill tests
+**When** the build runs
+**Then** the copies match, the length limits hold, and no skill mentions an installer or a library that does not come with Python
 
-**Given** the Knowledge Base is re-extracted and the document regenerated
-**When** the skill runs
-**Then** earlier answers are still applied, and none is changed or removed
+### Story 6.7: Findings in the as-is document, which the user closes
 
-**Given** the skill and agent files
-**When** the tests run
-**Then** the copies in both client folders equal `skills/`
-
-### Story 2.3: Check the as-is document is complete
+Added on 11 December 2026 at the owner's request, after stories 6.1 to 6.6.
 
 As an Operator,
-I want to run `check-doc` on an As-is document,
-So that "complete" is checked by a program and not taken on the AI's word.
+I want the as-is document to point at what looks wrong in the subject area, and to close each point myself,
+So that a possible fault in OBIEE is not copied into Power BI unseen, and nothing stays open without a decision.
 
 **Acceptance Criteria:**
 
-**Given** a document and the slice it was written from
-**When** I run `check-doc`
-**Then** it reports every required row the document neither cites nor lists as not described
+**Given** a unit whose printout, alone or beside the notes of earlier units, shows something that looks wrong (a name that differs by one letter from another, a variable used and not defined, a join between columns of different types, a measure defined twice in different ways, a column nothing maps)
+**When** the as-is skill writes the document
+**Then** the document has a section "Findings" with one numbered entry `F<n>` for it: what the export shows on each side with its citations, the kind of finding, why it may matter for the migration, and how to check; the wording is "possible", and no entry says that something is a fault
 
-**Given** a citation `[kb:...]` naming a row that is not in the slice, or `[answer:Q<n>]` with no such answer
-**When** I run `check-doc`
-**Then** it reports it with the line number
+**Given** a finding
+**When** I tell the agent what was decided
+**Then** `python tools/kb.py answer <document.md> F<n> "<resolution>"` moves it, under its number, to "Closed findings" with my words and the date; a second closing of the same finding is refused
 
-**Given** any finding
-**When** the run ends
-**Then** the jar exits with code 3; with none, code 0, and it prints rows required, rows covered, and open and answered question counts
+**Given** a document that is regenerated
+**When** `assemble-doc` writes it
+**Then** the Closed findings section is carried over unchanged, and the skill raises no finding again that is closed
 
-**Given** the as-is skill has written a document
-**When** it finishes
-**Then** it has run `check-doc` and dealt with every finding before reporting done
+**Given** `check-doc`
+**When** it reads the document
+**Then** it reports a finding whose form is wrong, checks the citations inside findings like any other, and prints how many findings are open and closed; open findings do not fail the check, as open questions do not
 
-## Epic 3: From an FSD to confirmed matches
+**Given** the review skill
+**When** it reviews an as-is document
+**Then** it checks each finding against the printouts of the units it cites: both sides are what the printouts say, and nothing is concluded; a finding that does not hold is removed and logged
 
-The Operator takes an FSD and ends with a checked list of which OBIEE column stands behind each item on the tab.
+**Given** the neutral "Observations across sections"
+**When** this story is done
+**Then** they stay as they are; an observation that looks wrong is written as a finding and not as an observation
 
-### Story 3.1: Turn the FSD into text with anchors
+**Given** the Sample Sales subject area
+**When** the skill is run by a small model
+**Then** the misspelt variable name in the init block (`PREFERED_CURRENCY` beside `PREFERRED_CURRENCY`) is among the findings, and `check-doc` passes
+
+## Epic 7: Migrate the estate
+
+What a whole estate needs: a map of it, a tab's matches without an FSD, the design split into what is shared and what is particular, a test plan with each design, the skills on the BMad agents' menus, each wave as a MEPIC with stories, and a view of where everything stands. It ends with MEPIC 1 as a pilot on the sample estate, and then the jar is cut back.
+
+**Helpers.** The context window is small, so every skill written or rewritten in this epic (shared design, tab's design, test plan, dummy data) hands self-contained pieces to helpers where the client has them and it makes sense, by the rules of AD-17 and with the same acceptance criteria as story 6.6: a fixed brief, only the main skill writes, a helper's text is checked before use, and the result is the same without helpers.
+
+Two words kept apart: an epic, in this document, is a piece of building the assistant. A MEPIC is a migration epic: one wave of the migration, written with stories for the people who build and test (story 7.9). MEPICs are kept in `mepics.md` beside this file.
+
+Order: 7.1 and 7.2 first, in either order. 7.3 needs 7.1. 7.4 needs 7.2 and 7.3. 7.5 needs 7.3 and 7.4. 7.6 needs 7.3. 7.7 and 7.8 are independent. 7.9 needs 7.1 and 7.5. 7.10 needs all of them. 7.11 is last.
+
+### Story 7.1: Take stock of the estate
 
 As an Operator,
-I want to run `fsd-text` on an FSD,
-So that a skill can read it and point to exact places in it.
+I want a map of the whole estate before I start,
+So that I know what depends on what, what nothing uses, and in which order to work.
 
 **Acceptance Criteria:**
 
-**Given** `work/<tab>/fsd.docx`
-**When** I run `fsd-text`
-**Then** `work/<tab>/fsd.md` holds the document's headings, paragraphs, lists and tables in order
+**Given** a loaded Knowledge Base
+**When** I run `python tools/kb.py stocktake`, or pick "Take stock of the estate" from the agent's menu
+**Then** `artifacts/stocktake.md` is written, from predefined queries only
 
-**Given** any paragraph or table cell
-**When** it is written
-**Then** it carries an anchor (`[p12]`, `[t3.r2.c1]`) numbered in document order, and the same input always gives the same anchors
+**Given** the stocktake
+**When** I read it
+**Then** it begins with the counts: subject areas, dashboards, tabs, reports, report columns, and how many report columns are linked to the repository and how many are not, with the reasons counted
 
-**Given** a table with merged or empty cells
-**When** it is written
-**Then** rows and cells stay aligned
+**Given** the stocktake
+**When** I read on
+**Then** it lists every dashboard and tab with the reports placed on it and the subject areas they use; for each subject area the number of tabs and reports that depend on it; the tabs that draw on more than one subject area; subject areas, presentation tables and columns no report uses; and reports no dashboard places
 
-**Given** an old-style `.doc`, or a file that is not a Word document
-**When** I run `fsd-text`
-**Then** the jar refuses it with a message saying to save it as `.docx`, and exits with code 2
+**Given** the stocktake
+**When** I look for the order of work
+**Then** it proposes one: subject areas by the number of tabs that depend on them, with the tabs each one frees, and it says how the order was worked out
 
-### Story 3.2: Propose matches with the trace skill
+**Given** an estate with no catalog, or one where no report column is linked
+**When** I run it
+**Then** it says so at the top, lists the subject areas, and says the order cannot be proposed; exit code 3
+
+**Given** each stocktake query
+**When** its test runs on a hand-made estate where the answer is known
+**Then** it gives that answer; and running the stocktake twice gives the same file
+
+### Story 7.2: Take a tab's matches from its reports
 
 As an Operator,
-I want a skill that reads the FSD and the Knowledge Base and proposes a match for each item,
-So that I review proposals and do not search the repository by hand.
+I want the fields of an existing tab listed with the OBIEE column behind each,
+So that a tab migrated as it is needs no FSD and no guessing.
 
 **Acceptance Criteria:**
 
-**Given** `fsd.md` and `kb/<estate>/`
-**When** I run the trace skill in GitHub Copilot or in Claude
-**Then** it writes `fsd_items.csv` (one row per FSD item that needs data, with its anchor) and `matches.csv` with the columns fixed in AD-11
+**Given** a tab of a dashboard
+**When** I run `python tools/kb.py tab-matches --tab <dashboard>/<tab>`
+**Then** `artifacts/dashboards/<dashboard>/<tab>/matches.csv` has one row per column of every report placed on the tab, with the caption the report shows, the presentation column it uses, the report's own formula where it has one, `basis` saying it comes from the existing report, and status `proposed`
 
-**Given** an FSD item to look up
-**When** the skill searches for candidates
-**Then** it runs the jar's `find-columns` command, which returns a short ranked list, and never opens a Knowledge Base file whole
+**Given** a report column the jar could not link to the repository
+**When** the matches are written
+**Then** its row has status `unmatched` and the reason from the Knowledge Base; nothing is guessed
 
-**Given** an FSD with many items
-**When** the skill runs
-**Then** it works a few items at a time, appends their rows, records progress, and can resume
-
-**Given** an item with a plausible presentation column
-**When** the skill writes its row
-**Then** the row has status `proposed`, a confidence from 0 to 100, one line of basis, and the Row identifier
-
-**Given** an item with no plausible column
-**When** the skill writes its row
-**Then** the row has status `unmatched` and no Row identifier
-
-**Given** the FSD names the dashboard page it replaces, and the Knowledge Base holds that page's reports
-**When** the skill proposes a match that agrees with a column of one of those reports
-**Then** the basis says so and cites the report column
-
-**Given** the proposals are written and `check-matches` has run
-**When** the review skill runs
-**Then** it re-checks each proposed match against the FSD item and the Knowledge Base row, lowers the score of any it doubts and says why, and only then am I asked to confirm
-
-**Given** a missing input file
-**When** the skill starts
-**Then** it names the missing file and stops
-
-**Given** the skill's files
-**When** the tests run
-**Then** the copies under `.agents/skills/trace/` and `.claude/skills/trace/` equal `skills/trace/`
-
-### Story 3.3: Check the matches
-
-As an Operator,
-I want to run `check-matches` on the match table,
-So that mechanical mistakes are caught before I spend time judging meaning.
-
-**Acceptance Criteria:**
-
-**Given** a match whose Row identifier is not in the Knowledge Base
+**Given** the matches
 **When** I run `check-matches`
-**Then** `check.csv` records a failure for that item
+**Then** it works without an FSD: it fails a match whose row does not exist or whose lineage reaches no database table, and it fails the table if a report column of the tab has no row
 
-**Given** a match whose lineage does not reach a database table
-**When** I run `check-matches`
-**Then** `check.csv` records a failure with the reason from `lineage.csv`
+**Given** the same tab
+**When** `tab-matches` is run again
+**Then** `matches.csv` is the same, and `decisions.csv`, which is mine, is not touched
 
-**Given** an item in `fsd_items.csv` with no row in `matches.csv`, or an anchor that is not in `fsd.md`
-**When** I run `check-matches`
-**Then** `check.csv` records a failure
+**Given** a tab that has an `fsd.md`
+**When** I run `tab-matches`
+**Then** it refuses, and says the trace skill writes this tab's matches
 
-**Given** a match that disagrees with the columns of the existing report the FSD replaces
-**When** I run `check-matches`
-**Then** `check.csv` flags it as a warning, with the report column it disagrees with; a warning does not change the exit code
+**Given** the agent's menu
+**When** I pick a tab
+**Then** the agent tells me whether it has an FSD, runs the right one of the two, shows me the matches, and records my decisions in `decisions.csv` as I give them in the chat
 
-**Given** any failure
-**When** the run ends
-**Then** the jar exits with code 3; with none, code 0
-
-**Given** `decisions.csv` exists
-**When** I run `check-matches`
-**Then** it also reports any decision that names an unknown item, an unknown Row identifier, or a value other than `confirmed` or `rejected`
-
-## Epic 4: The to-be design
-
-The Operator gets the To-be design for the tab and takes one FSD through the whole chain.
-
-### Story 4.1: Cut a slice for a tab
+### Story 7.3: Write the shared design for a subject area
 
 As an Operator,
-I want to run `slice` for my confirmed matches,
-So that the to-be skill reads only what the tab needs.
+I want the new tables and the Power BI model designed once per subject area,
+So that every report on it uses the same definitions.
 
 **Acceptance Criteria:**
 
-**Given** `work/<tab>/decisions.csv` with confirmed rows
-**When** I run `slice`
-**Then** `work/<tab>/slice/` holds the same file names and columns as the Knowledge Base, with only the rows reachable from the confirmed columns through lineage, by the same rules as a subject-area slice
+**Given** a subject area with a reviewed as-is document
+**When** the to-be skill is started for it
+**Then** it writes `artifacts/subject-areas/<area>/to-be-model.md`, one unit at a time, and can stop and resume
 
-**Given** rejected or undecided matches
-**When** I run `slice`
-**Then** they contribute nothing
-
-**Given** the confirmed columns
-**When** the slice is cut
-**Then** the run prints the subject areas the tab touches, and says for each whether `as-is/<estate>/<subject-area>.md` exists
-
-### Story 4.2: Design the new tables and views with the to-be skill
-
-As an Operator,
-I want a skill that sets out the new tables and views the tab needs,
-So that Data Engineering has a starting point they can correct and sign.
-
-**Acceptance Criteria:**
-
-**Given** the tab's slice, `decisions.csv`, and the As-is document for each subject area the tab touches
-**When** I run the to-be skill
-**Then** `work/<tab>/to-be.md` lists each new table and view with its columns and types
-
-**Given** a subject area the tab touches has no As-is document
-**When** the skill starts
-**Then** it names the missing document and stops
-
-**Given** each new column
-**When** I read its row
-**Then** it names the old column it comes from, with a citation, and is marked as a proposal
-
-**Given** something the Knowledge Base cannot supply (keys, decimal places, whether a column may be empty)
-**When** the design is written
-**Then** it is marked as missing and nothing is guessed
-
-**Given** no target platform has been chosen
-**When** the design is written
-**Then** types are given in platform-neutral terms and the document says so
-
-### Story 4.3: Design the Power BI model and list the tab's fields
-
-As an Operator,
-I want the to-be skill to also set out the Power BI semantic model and the tab's fields,
-So that the To-be design is complete enough to build from.
-
-**Acceptance Criteria:**
-
-**Given** the As-is documents
-**When** I run the to-be skill
-**Then** `to-be.md` lists the tables, relationships, measures and hierarchies the tab needs, each tied to the As-is document
+**Given** the shared design
+**When** I read it
+**Then** it has: the new tables and views with columns and types, and the old column each new column comes from; and one semantic model with its tables, relationships, measures, hierarchies and security rules, each tied to the as-is document and citing its rows
 
 **Given** a measure
-**When** I read its entry
-**Then** it shows the OBIEE formula it replaces, exactly as extracted
+**When** it is designed
+**Then** the OBIEE formula it replaces is quoted exactly as extracted, and it is defined once
 
-**Given** an OBIEE feature with no direct Power BI equivalent
+**Given** what the subject area holds that no tab uses
 **When** the design is written
-**Then** it is flagged for a decision and not translated silently
+**Then** it is listed as left out, with the count, and not designed
 
-**Given** `to-be.md` is written and `check-doc` passes
-**When** the review skill runs
-**Then** it checks each new column, measure and tab field against its inputs, and the document's status becomes reviewed only when it finishes
+**Given** something the Knowledge Base cannot supply (a key, decimal places, whether a column may be empty), or an OBIEE feature with no direct Power BI equivalent
+**When** the skill meets it
+**Then** it is marked as missing or flagged for a decision, as an open question; it is not guessed or silently translated
 
-**Given** `fsd_items.csv`
-**When** the design is written
-**Then** every item appears in the list of tab fields with the model item that supplies it and the confirmed match behind it, or is listed as unresolved
+**Given** the finished design
+**When** `check-doc` runs
+**Then** every row of the Slice that a tab uses is cited or listed as not described, and every citation names a row
 
-**Given** the skill's files
-**When** the tests run
-**Then** the copies in both client folders equal `skills/to-be/`
+**Given** the review skill
+**When** it is run on the shared design
+**Then** it goes through it against the units and the as-is document, and the status becomes reviewed only when `check-doc` passes afterwards
 
-### Story 4.4: Take one FSD from start to finish
+### Story 7.4: Write a tab's design, tied to the shared design
 
 As an Operator,
-I want to run the whole chain once on one FSD and have the steps written down,
-So that phase 1's finish line is met.
+I want each tab's design to be short and to point at the shared design,
+So that four hundred tabs do not each define their own tables and measures.
 
 **Acceptance Criteria:**
 
-**Given** an OBIEE export and one FSD
-**When** I follow the README's eight steps
-**Then** I end with `to-be.md`, using only the jar and the three skills
+**Given** a tab with confirmed decisions, and a reviewed shared design for each subject area it draws on
+**When** the to-be skill is started for the tab
+**Then** it writes `to-be-tab.md` in the tab's folder: each field, the item of a shared design that supplies it as `[model:<subject-area>#<item>]`, and the confirmed match behind it
 
-**Given** the As-is document from that run
-**When** I check twenty of its statements against the rows they cite
-**Then** the result is recorded in the story's completion notes
+**Given** the tab's design
+**When** I read it
+**Then** it defines no table and no measure of its own, and it carries the tab's own filters and prompts as the reports hold them
+
+**Given** a field whose item is not in the shared design
+**When** the skill meets it
+**Then** it adds the item to that subject area's `to-be-model.md`, with the tab's name against the addition, marks the shared design as changed since its review, and only then cites it
+
+**Given** a field without a confirmed match, or a subject area whose shared design does not exist yet
+**When** the design is written
+**Then** the field is listed as unresolved with the reason, and the skill says which shared design is missing
+
+**Given** a tab that draws on two subject areas
+**When** it is designed
+**Then** its fields cite both shared designs
+
+**Given** the finished design
+**When** `check-doc` runs
+**Then** every field of the tab is covered or listed as unresolved, and a field that cites an item no shared design holds is a finding
+
+**Given** the earlier to-be skill
+**When** this story is done
+**Then** it is replaced by these two workflows in one skill, and the agent's menu offers "Design a subject area" and "Design a tab"
+
+### Story 7.5: Write a test plan with each design
+
+As an Operator,
+I want a separate test plan for every shared model and every tab, written when it is designed,
+So that how a thing will be proven is settled before anyone builds it.
+
+**Acceptance Criteria:**
+
+**Given** a subject area with a reviewed shared design
+**When** the test-plan skill is started for it
+**Then** it writes `artifacts/subject-areas/<area>/test-plan.md`, one section at a time, and can stop and resume
+
+**Given** the subject area's test plan
+**When** I read it
+**Then** it has numbered tests for the data (row counts, keys, empty values, each old column against its new one, per new table) and for the model (every measure, relationship, hierarchy and security rule)
+
+**Given** a test of a measure
+**When** I read it
+**Then** it says what is compared (the OBIEE figure, with the formula as extracted, and the new measure), at which level of detail, with which filters, what counts as equal, what is needed to run it, and where the result is recorded; it cites the item as `[model:<subject-area>#<item>]`
+
+**Given** a security rule
+**When** it is tested
+**Then** the test names the role, and compares what a user of that role sees on both sides
+
+**Given** a tab with a reviewed design
+**When** the test-plan skill is started for it
+**Then** it writes `test-plan.md` in the tab's folder, with at least one test for every field, filter, prompt and drill path: the existing report and the new one opened with the same choices must show the same figures
+
+**Given** a tab's test plan
+**When** I read it
+**Then** it refers to the model's tests by number and does not repeat them
+
+**Given** an expected result that cannot be stated from what the Knowledge Base holds
+**When** the skill meets it
+**Then** it is an open question that says how to get the answer, not a guess
+
+**Given** a finished test plan
+**When** `check-doc` runs
+**Then** it reports every measure, relationship, hierarchy, security rule, table or field of the design that no test cites, and every citation that names nothing
+
+**Given** the plan
+**When** it is first written
+**Then** its status is draft, the review skill takes it to reviewed, and every test's result is empty: running the tests is after phase 1
+
+### Story 7.6: Create dummy data for a subject area's new model
+
+As an Operator,
+I want made-up data for the new tables of a subject area,
+So that the semantic model can be built and tried before any real data has been loaded.
+
+**Acceptance Criteria:**
+
+**Given** a subject area with a reviewed shared design
+**When** I pick "Create dummy data for a subject area" from the architect's menu
+**Then** the skill writes a data specification, `artifacts/subject-areas/<area>/code/dummy-data/spec.csv`: for every new table its number of rows, and for every column its type, whether it is a key or points at another table's key, and the rule its values follow
+
+**Given** the specification
+**When** I read a column's rule
+**Then** it comes from the shared design and the as-is document and cites them: a level of a hierarchy gives a small fixed set of values with parents that agree; a date column gives a range of days; a measure column gives numbers in a stated range; a column the design marks as never empty is never empty
+
+**Given** the specification
+**When** I run `python tools/kb.py dummy-data --area "<name>"`, or the agent runs it for me
+**Then** one CSV file per new table is written beside the specification, with the columns of the shared design in its order, and I am told the tables and row counts
+
+**Given** the generated files
+**When** a test checks them
+**Then** every key is unique, every value that points at another table exists there, every hierarchy rolls up without orphans, and no table is empty
+
+**Given** the same specification
+**When** the data is generated twice
+**Then** the files are identical: the generator uses a fixed seed and no clock
+
+**Given** the sizes
+**When** nothing else is asked
+**Then** a dimension table has at most a few hundred rows and a fact table a few thousand, enough to try every relationship and hierarchy; I can ask for more
+
+**Given** the data
+**When** anyone opens it
+**Then** the specification and every file's name say it is dummy data; no value comes from OBIEE's database, which the Knowledge Base does not hold; names of people, customers and products are plainly invented
+
+**Given** a security rule of the shared design
+**When** the data is specified
+**Then** it holds rows for at least two values of what the rule filters on, so that the rule can be seen to work
+
+**Given** the subject area's test plan
+**When** dummy data exists
+**Then** the plan says which of its tests can be tried on dummy data (relationships, hierarchies, security, that a measure calculates) and which cannot (any comparison with OBIEE's figures)
+
+### Story 7.7: Show where everything stands
+
+As an Operator,
+I want one table that shows the state of every subject area and every tab,
+So that I can run four hundred tabs without losing track.
+
+**Acceptance Criteria:**
+
+**Given** the artifacts folder
+**When** I run `python tools/kb.py status`, or ask the agent where things stand
+**Then** `artifacts/status.csv` is written and a summary is printed
+
+**Given** the status table
+**When** I read it
+**Then** it has one row per subject area and one per tab of the estate, taken from the Knowledge Base, so that work not yet started is listed too
+
+**Given** a subject area
+**When** its row is worked out
+**Then** it says, from the files and their status lines: as-is document (none, draft, reviewed), shared design (none, draft, reviewed, changed since review), test plan (none, draft, reviewed), open questions, its MEPIC, and how many of its tabs are designed
+
+**Given** a tab
+**When** its row is worked out
+**Then** it says: matches (none, from reports, from an FSD), decisions (none, some, all), design (none, draft, reviewed), test plan (none, draft, reviewed), unresolved fields, its MEPIC, and the subject areas it waits for; and for each row the next step and the agent to ask for it
+
+**Given** the table
+**When** anyone wants to change it
+**Then** there is nothing to edit: it is worked out again on every run, and the same files give the same table
+
+### Story 7.8: Put the skills on the BMad agents' menus
+
+As an Operator,
+I want to start each step from the BMad agent whose work it is,
+So that I use one set of agents for the migration and for planning and building.
+
+**Acceptance Criteria:**
+
+**Given** the BMad analyst
+**When** I open the menu
+**Then** it offers: take stock of the estate, describe a subject area, ask a question about the estate, review a document
+
+**Given** the BMad architect
+**When** I open the menu
+**Then** it offers: design a subject area, write a test plan (for a subject area or a tab), create dummy data for a subject area, review a document
+
+**Given** the BMad product manager
+**When** I open the menu
+**Then** it offers: trace a tab, design a tab, write a MEPIC with its stories, show where everything stands, review a document
+
+**Given** the menus
+**When** I look at how they were added
+**Then** each is an entry in `_bmad/custom/<agent-skill>.toml` that names one of this project's skills; no file of BMad's own is edited, and updating BMad keeps them
+
+**Given** any skill of this project
+**When** it is started without BMad present
+**Then** it runs the same: no skill names a BMad script, `uv`, or BMad's configuration
+
+**Given** this project's own agent, `obiee-migration-agent`
+**When** I open its menu
+**Then** it offers every item the three BMad menus offer; a test fails if an item is on one side and missing from the other
+
+**Given** the target system
+**When** a BMad agent is started there
+**Then** the completion notes say whether its start-up scripts ran (they need `uv`, and one needs Python 3.11), whether the fallback of reading the files worked, and whether the production client finished a skill started from a BMad menu; on that evidence the owner decides whether the fallback agent is retired
+
+### Story 7.9: Write each wave of the migration as a MEPIC
+
+As an Operator,
+I want each wave of the migration written as a MEPIC with stories,
+So that the people who build and test know what to do, in what order, and when each piece is done.
+
+**Acceptance Criteria:**
+
+**Given** the stocktake
+**When** I fix the waves with the product manager
+**Then** each is one subject area and the tabs that need only subject areas already done, the first is the pilot, and each is listed as a MEPIC in `mepics/mepics.md`, numbered MEPIC-1 onwards
+
+**Given** a MEPIC
+**When** the product manager's "write a MEPIC with its stories" is run
+**Then** BMad's own skill for epics and stories writes its stories into `mepics.md`, from the stocktake, the designs and the test plans that exist; nothing is added to the `artifacts/` folder
+
+**Given** a MEPIC
+**When** I read its stories
+**Then** they are in this order: describe the subject area; design the shared model; write its test plan; build the tables and views; build the semantic model; test the model; then for each tab: trace and confirm, design, write its test plan, build the report, test, sign off
+
+**Given** a story
+**When** I read it
+**Then** it names the document it works from, the agent and menu item that does it, and the check or test numbers that close it
+
+**Given** a MEPIC whose designs are not written yet
+**When** its stories are written
+**Then** the stories for building and testing are listed and marked as waiting for the design, not filled with guesses
+
+**Given** the status table and a MEPIC
+**When** I compare them
+**Then** every subject area and tab of the MEPIC appears in both, and the status table names the MEPIC each belongs to
+
+**Given** `epics.md` and `mepics.md`
+**When** I read either
+**Then** neither holds the other's content: the first builds the assistant, the second is the migration
+
+### Story 7.10: Take MEPIC 1 to the end
+
+As an Operator,
+I want the whole route proven once on the sample estate,
+So that the method is corrected before it is repeated fifty-five times.
+
+**Acceptance Criteria:**
+
+**Given** the sample estate
+**When** MEPIC 1 is followed in fresh chats, each step started from its BMad agent's menu: stocktake, as-is for one subject area, its shared design, test plan and dummy data, the matches of two of its tabs from their reports, my decisions, both tabs' designs and test plans, the reviews, and MEPIC 1 written with its stories
+**Then** every check passes and the status table shows the subject area and both tabs as designed and reviewed, with test plans (PRD SM-5)
+
+**Given** the public sample, where the catalog and the repository come from different systems
+**When** this story is worked
+**Then** it runs on the hand-made estate in which they are linked, extended as far as needed to hold one subject area with two tabs; the completion notes say so, and say what was not exercised
+
+**Given** one tab of the same subject area with the invented FSD
+**When** it is taken through trace, check, decisions and the tab's design
+**Then** it ends in a tab's design tied to the same shared design (PRD SM-1)
+
+**Given** twenty statements of the as-is document and ten items of the shared design
+**When** each is checked by hand against the rows it cites
+**Then** the result is in the completion notes (PRD SM-3)
 
 **Given** the run
 **When** it is finished
-**Then** the completion notes say which data it ran on (sample or real), what failed or needed a manual fix, and which open questions from the PRD it answered
+**Then** the completion notes say what failed or needed a manual fix, which watch-outs were added to the schema because of it, and how long each step took in the client used
 
-**Given** no real FSD or export is available yet
-**When** the story is worked
-**Then** it runs on the hand-made fixtures, and the notes state that SM-1 is met on fixture data only
+**Given** GitHub Copilot on the target system
+**When** the same route is tried there
+**Then** the notes say what worked, or that it could not be tried and why
+
+### Story 7.11: Cut the jar back to building the Knowledge Base
+
+As an Operator,
+I want the jar to do one job,
+So that there is one way to do each thing and less code to carry.
+
+**Acceptance Criteria:**
+
+**Given** Epics 5 and 6 and stories 7.1 to 7.10 are done and their comparisons with the Java versions passed
+**When** this story starts
+**Then** the owner has seen the comparison results and said yes to removing the Java parts
+
+**Given** the jar
+**When** I list its commands
+**Then** there are two, `extract` and `fsd-text`; the code of `slice`, the packets, `assemble-doc`, `check-doc`, `check-matches`, `find-columns`, `find-pages` and the reader `in.kb` is deleted with its tests, and the layering test still passes
+
+**Given** the developer test of an as-is document (`quiz`, `quiz-score`)
+**When** this story is worked
+**Then** the owner has decided whether it is rebuilt in the tools or dropped, and the decision is recorded (decided 2026-12-11: dropped, with its tests and its section of the conventions)
+
+**Given** the Slices the Java slicer wrote for the sample estates
+**When** the slicer is gone
+**Then** they stay as the yardstick for the scope queries: as a digest of each table of each Slice (`tools/fixtures/slice-rows.csv`), which the tools' `slice` must give, since the repository is public and the samples' rows stay out of it
+
+**Given** the folders `kb/`, `slices/`, `as-is/`, `work/` and `research/` at the top of the project
+**When** this story is done
+**Then** they are gone; everything is under `knowledge/`, `artifacts/` and `samples/`
+
+**Given** `./build.sh` and `build.cmd`
+**When** they run
+**Then** the Java tests and the Python tests pass, and `kb-extract.jar` and `table-lineage.jar` still build
+
+**Given** the README, `docs/skill-conventions.md` and the migration plan's "Where we are today"
+**When** this story is done
+**Then** they describe the jar, the database, the tools, the predefined queries and the folders as they now are
+
+**Given** the `handover` branch
+**When** the owner asks for it
+**Then** it is rebuilt with the smaller jar, `tools/`, the skills, BMad with its agents and the menu entries, and one sample estate, and unzips and runs on Windows with Java and Python and nothing else
+
+### Story 7.12: Start a project from the agent's menu
+
+As an Operator,
+I want the agent to build the Knowledge Base from wherever my export is, and to prepare every subject area,
+So that a new project starts from the menu, without my copying the export into place or typing the commands.
+
+**Acceptance Criteria:**
+
+**Given** the menu item "Create the Knowledge Base"
+**When** I choose it
+**Then** the agent asks where the repository export (MDS XML) and the Web Catalog are, in one message; either half may be missing, but not both
+**And** it never asks the estate's name: it keeps the name of the Knowledge Base already there, so that citations stay valid, or uses `estate` (owner, 2026-12-11)
+**And** a path that does not exist, or a repository given as a binary `.rpd` file, is refused with what to do (the `.rpd` must first be exported as MDS XML), before anything runs
+
+**Given** the two folders I named
+**When** the agent builds the Knowledge Base
+**Then** it runs `extract` with `--rpd <folder>` and `--catalog <folder>` (new options: the halves are read where they are, nothing is copied; the estate is still one run, so AD-7 holds) and `--out knowledge/full/csv`, then `python tools/kb.py load`, and shows the tables and rows written and any recorded problems
+**And** the repository folder may be the one holding `oracle/bi/server/base/` or that `base` folder itself
+**And** an existing Knowledge Base is replaced only after I say yes
+
+**Given** the menu item "Prepare the subject areas"
+**When** I choose it
+**Then** the agent runs `python tools/kb.py slice --all`, which cuts one database per subject area under `knowledge/areas/`, then `python tools/kb.py areas`, and shows each subject area with its folder name and size, and offers "Take stock of the estate" next
+
+**Given** the menu, the BMad menus and the test that keeps them in step
+**When** the two items are added at the top, in the order of the work
+**Then** "Load the Knowledge Base" is folded into "Create the Knowledge Base", every item number the agent's file refers to is renumbered, and the parity test passes
+
+### Story 7.13: The team's own rules for the design
+
+As an Operator,
+I want to write down our target platform, naming conventions and type rules once, in a place the agent reads,
+So that every design follows them, and nobody has to repeat them in each request.
+
+**Acceptance Criteria:**
+
+**Given** the folder `custom_instructions/` at the top of the project, with a README saying which skill reads which file
+**When** the team edits `custom_instructions/to-be-design.md` (target platform; naming conventions; types; views and stored-procedure logic)
+**Then** "Design a subject area" and "Design a tab" read it before writing, follow every rule that is set, and keep their platform-neutral behaviour, OBIEE's names and the neutral types, for every rule marked "not set yet"
+**And** the design's opening names the file and says which of its sections were applied
+
+**Given** a design written with those rules
+**When** it is reviewed
+**Then** the review checks each new name and type against the rules that were set, and logs a departure as a finding
+
+**Given** what is known on 2026-12-11 (Azure, medallion, gold filled by PySpark, not Databricks)
+**When** the folder is created
+**Then** that is written in, and every other rule is "not set yet", naming the question sent to Data Engineering
+
+**Given** the owner's rules of 2026-12-12, written into `custom_instructions/to-be-design.md`
+**When** a subject area is designed
+**Then** each new table is a reporting view over one gold table, named `vw_` and the OBIEE table's name in lower case, its columns the OBIEE column names in lower case; each view and column names the OBIEE table or column it replaces and the gold one it reads (`gold-names.csv`, or "gold name: missing", all listed in one open question)
+**And** logic that the rules call heavy is not put in a view or a measure: it is listed under "Proposed for Data Engineering (to be settled with the architects)", each with what OBIEE does, the rule that makes it heavy, what reporting would then read from gold, and an open question; the architects (people) settle each
+
+**Given** the agent
+**When** a user asks it to change a rule
+**Then** it edits only `custom_instructions/` and only what the user said; an existing reviewed design is not changed by it until it is designed again
+
+### Story 7.14: moved to Epic 8
+
+Its to-do became Story 8.1 (2026-12-12).
+
+## Epic 8: Build the semantic layer
+
+The semantic layer of a subject area is designed, generated, deployed, compared with legacy OBIEE and signed off before any of its dashboards is designed (AD-34). Dashboards, with their look and feel, are Epic 9. Built on Architecture AD-31 to AD-34 and PRD section 4.7a.
+
+**Decided by the owner (2026-12-11 and 2026-12-12):**
+
+- Reporting only, not data engineering. The gold layer is assumed always there: like-for-like tables and columns of OBIEE's database tables, under gold names.
+- Users will build their own reports on the new models, so the design covers the whole subject area, each item marked as used by a migrated tab or not.
+- A dashboard reads only the semantic model; the model reads only reporting views; a view reads one gold table. Views are reporting's, named by `custom_instructions/to-be-design.md`; the design names old, new and gold.
+- Heavy logic goes to Data Engineering, settled with the architects; the design only proposes.
+- No separate technical design document: DAX goes into the shared design.
+- Figures are equal only when exactly equal; both sides read the same data.
+- Order: deploy the semantic layer, compare it with legacy and sign it off, then build the dashboards.
+- Power BI best practices are followed and checked.
+- The developer's menu has the semantic-layer items, each named as being for the semantic layer.
+
+### Story 8.1: A design to build from
+
+As an architect,
+I want the shared design to cover the whole subject area, with reporting views over gold, DAX for every measure and security rule, and the heavy logic proposed to Data Engineering,
+So that a tool can generate the semantic layer from it without guessing.
+
+**Acceptance Criteria:**
+
+**Given** a subject area
+**When** its shared design is written
+**Then** it covers every row of the subject area, not only the used rows: `check-doc` takes every row as required, no unit is skipped for having 0 used rows, and every item carries `Used by a tab: yes` or `no`
+**And** each new table is a reporting view (rules of `custom_instructions/to-be-design.md`), naming the OBIEE table or column, its own name and the gold one from `gold-names.csv` ("gold name: missing" otherwise, all in one open question)
+
+**Given** a measure (`M`) or a security rule (`S`)
+**When** it is written
+**Then** it carries its DAX expression (a measure) or DAX row filter (a rule) as an indented block under its proposal, following `references/power-bi-practices.md`; the opening states the storage mode, or an open question; `check-doc` reports an `M` or `S` without one
+
+**Given** logic the team's rules call heavy
+**When** the design meets it
+**Then** it is a proposal under "Proposed for Data Engineering (to be settled with the architects)", not a view or a measure, and the review logs one that is missing
+
+**Given** the dummy-data skill
+**When** it reads a design with views
+**Then** it uses the view names and view column names
+
+### Story 8.2: Gold names
+
+As Data Engineering,
+I want one list per subject area of every OBIEE table and column the semantic layer needs, to fill in with its gold name,
+So that the design and the view scripts can name what they read.
+
+**Acceptance Criteria:**
+
+**Given** "Prepare the subject areas"
+**When** it runs
+**Then** `python tools/kb.py gold-names --all` writes `artifacts/subject-areas/<area>/gold-names.csv` for each subject area: `obiee_table`, `obiee_column`, `used_by_tab`, `gold_table`, `gold_column`, one row per database table and column of the subject area, sorted
+**And** a rerun keeps every gold name already filled in, adds new rows, and marks rows that are gone (`used_by_tab` = `gone`) without deleting them
+**And** a gold name filled in for a table and column in one subject area's file is copied into every other file that lists it, and two different names for the same column are reported as a conflict (exit 3), never chosen between
+
+### Story 8.3: The view scripts
+
+As a Power BI developer,
+I want one view script per reporting view,
+So that the reporting views can be created on gold as designed.
+
+**Acceptance Criteria:**
+
+**Given** a reviewed shared design and its `gold-names.csv`
+**When** I choose "Build the semantic layer"
+**Then** `python tools/kb.py build-model --area <name>` (from the checked spec of Story 8.9) writes `build/views/<view>.sql`: `CREATE VIEW` with an explicit column list, each column `<gold column> AS <view column>`, a comment naming the design item and the OBIEE table, and the light filter the design gives
+**And** the SQL dialect and the schema come from `custom_instructions/semantic-layer.md` (the team's rules for building the semantic layer, asked for by the owner on 2026-12-12); until they are set, and wherever a gold name is missing, the script carries a marked placeholder (`<<gold name missing: W_SALES_F.SALES_AMT>>`) and the tool lists every placeholder and exits 3
+**And** a design that is not reviewed is refused (exit 2), and the same inputs always give the same bytes
+
+### Story 8.4: The semantic model project
+
+As a Power BI developer,
+I want the semantic model as a Power BI project I can open and publish,
+So that the model is built exactly as designed.
+
+**Acceptance Criteria:**
+
+**Given** a reviewed shared design
+**When** `build-model` runs
+**Then** it writes `build/model/<Area>.pbip` and `build/model/<Area>.SemanticModel/` (`definition.pbism`, `definition/model.tmdl`, `definition/database.tmdl`, `definition/relationships.tmdl`, `definition/tables/<table>.tmdl`, `definition/roles/<role>.tmdl`): one table per view, reading it in the storage mode the design gives; columns with data types; relationships; every measure with its DAX, format and description; hierarchies; every role with its row filter; display names as the design gives them
+**And** every object's description names its design item, and every item of the design has its object (a count is printed, and a missing one is a finding)
+
+**Given** the model it wrote
+**When** the tool checks it against `references/power-bi-practices.md`
+**Then** it reports each break (a measure without a format, a key column not hidden, a relationship in both directions without a reason, more than one date table, a numeric column that sums by itself, a view with `SELECT *`) in `build/model-check.csv`, and exits 3 when there is one
+
+**Given** the generated folder
+**When** a person opens the `.pbip` in Power BI Desktop
+**Then** it opens without error; this is checked by hand in the pilot (Story 8.8), and the tool's own test checks the files' structure
+
+### Story 8.5: The comparison with legacy
+
+As a tester,
+I want, for each test of the model's test plan, a query for OBIEE and the matching query for the deployed model, and a command that compares their results,
+So that the semantic layer is proven against OBIEE before any dashboard is built.
+
+**Acceptance Criteria:**
+
+**Given** the subject area's reviewed test plan and its shared design
+**When** I choose "Prepare the comparison with legacy (semantic layer)"
+**Then** `python tools/kb.py build-compare --area <name>` writes `build/compare/TEST-<nnn>/` for each test that compares figures: `obiee.sql` (the logical SQL to run in OBIEE) and `model.dax` (an `EVALUATE SUMMARIZECOLUMNS` over the same level of detail and filters), both written by the test-plan skill into the test (`OBIEE query:`, `DAX query:`, `Keys:`) and reviewed with the plan, the tool only collecting them (changed when built, 2026-12-12: a tool cannot derive queries from the free text of a test without guessing), and `README.md` (how to run each and export the result as CSV)
+**And** a test that cannot be expressed so (a security test, a row count) gets a `README.md` with the steps for a person instead
+
+**Given** the two exported results of a test
+**When** I choose "Compare the results (semantic layer)"
+**Then** `python tools/kb.py compare <obiee.csv> <model.csv> --keys <columns>` matches the rows on the keys and reports every row missing on one side and every figure that is not exactly equal; exit 0 only when there is none, 3 otherwise; the result is written to `result.csv` beside them
+
+### Story 8.6: The deployment checklist
+
+As a Power BI developer,
+I want the steps from the generated files to a model in use, for my subject area,
+So that nothing is forgotten when the semantic layer is deployed.
+
+**Acceptance Criteria:**
+
+**Given** a built subject area
+**When** I choose "Show the deployment checklist (semantic layer)"
+**Then** `build-model` has written `build/DEPLOY.md`: run the view scripts; open the `.pbip` and publish it, or commit it to the workspace's Git integration; connect the model to the views and set refresh by its storage mode; put the Entra ID groups into each role (one line per role, the group from `custom_instructions/` or "to be given"); give Build permission to the users who build their own reports; endorse the model; then run the comparison
+**And** what `custom_instructions/` does not yet say is marked as an open point, not guessed
+
+### Story 8.7: The developer's menu and the order of the work
+
+As an Operator,
+I want the semantic-layer steps on the developer agent's menu, and the MEPICs and the status table in the order deploy, compare, sign off, then dashboards,
+So that each person finds their step and nobody builds a dashboard on an unproven model.
+
+**Acceptance Criteria:**
+
+**Given** the migration agent's menu and the BMad developer agent's menu
+**When** this story is done
+**Then** both offer "Build the semantic layer", "Prepare the comparison with legacy (semantic layer)", "Compare the results (semantic layer)" and "Show the deployment checklist (semantic layer)", each description saying it is for the semantic layer and that dashboards come next; the parity test covers the developer's menu
+
+**Given** `status` and `references/mepic.md`
+**When** a subject area's model is built
+**Then** the status table shows its build files (`build: none | built | placeholders`) and the next step follows the order of AD-34; a MEPIC's stories are: describe, design, test plan, build the semantic layer, deploy it, compare it with legacy, sign it off, then for each tab its design and its report
+
+### Story 8.8: The pilot, end to end
+
+As the owner,
+I want Pilot Sales taken through Epic 8 by Haiku as the agent,
+So that the steps are proven before they are used on the real estate.
+
+**Acceptance Criteria:**
+
+**Given** the pilot estate
+**When** the story is done
+**Then** Pilot Sales has a shared design in the new form (whole area, views, DAX, gold names partly filled in by hand as Data Engineering would), reviewed in a new chat, its test plan, its build files with every placeholder listed, its comparison kit, and a `compare` run on two hand-made results (one equal, one with a difference)
+**And** the trials are recorded, and the steps a person must do (opening the `.pbip` in Power BI Desktop, publishing) are listed for the owner
+
+### Story 8.9: The AI writes the build spec, Python checks it
+
+As a Power BI developer,
+I want the build to work from a spec the AI writes from the design and Python checks against it,
+So that a design edited by hand still builds, and nothing the AI reads wrong reaches the generated files.
+
+Decided by the owner on 2026-12-12, after Stories 8.3 and 8.4 were built reading fixed lines of the design (Architecture AD-35).
+
+**Acceptance Criteria:**
+
+**Given** a reviewed shared design
+**When** I choose "Build the semantic layer"
+**Then** the agent first writes `to-be-model.spec.json` beside the design (the form in `docs/skill-conventions.md`, section 15), reading the design as a person would, then runs `python tools/kb.py check-spec --area <name>`, corrects the spec until it passes, and only then runs `build-model`
+
+**Given** a spec
+**When** `check-spec` runs
+**Then** it reports (exit 3, written to `to-be-model.spec.check.csv`): an item of the design with no entry, an entry for no item, a value not found in its item's text, a value given where the design leaves it open, an open question named that the item does not name, a reference to a view, column or model table the spec lacks, a spec whose checksum or status line is not the design's; exit 0 when there is none
+
+**Given** a spec that does not pass, or none
+**When** `build-model` runs
+**Then** it builds nothing (exit 2) and says to write or correct the spec; with a spec that passes, it builds from the spec alone, and the same spec always gives the same files
+
+**Given** the pilot's reviewed design and a copy damaged as a person might (fixed lines reworded, a table's columns reordered)
+**When** Haiku writes the spec for each
+**Then** both specs pass `check-spec` and give the same build; a spec with one value changed by hand is refused
+
+### Story 8.10: One shared view per logical table
+
+As an architect designing many subject areas over the same business model,
+I want one reporting view per OBIEE logical table, defined once and reused by every subject area,
+So that the model reads a star schema straight from the views and the same view is never designed two ways.
+
+Decided by the owner on 2026-12-12 (PRD FR-43, Architecture AD-36): gold through lakehouse shortcuts, Direct Lake, views on top; about 270 tables in 50 to 60 subject areas of one estate.
+
+**Acceptance Criteria:**
+
+**Given** a business table unit
+**When** the to-be skill writes it
+**Then** it writes the view, if `artifacts/shared-views/vw_<logical table>.md` does not exist yet: the gold tables of the detail source and their joins as printed, one row per mapped logical column (`| Item | Column | Type | Empty allowed | Comes from | Reads from gold |`, C01…, Comes from = OBIEE TABLE.COLUMN with the mapping's marker), the view filter if any, its own questions; in the design, the pointer `### T<nn>. vw_<name>` with `View: [view:vw_<name>]` (part `1<nnn>`) and the model table (part `3<nnn>`) with `Reads:` that one view
+
+**Given** a database table unit
+**When** the to-be skill writes it
+**Then** it writes `### Gold table <NAME>` (part `8<nnn>-dbtable-….md`, under `## Gold tables the views read`): the gold table, the key, the views that read it, every column's row covered, no item identifier
+
+**Given** a view file that already exists
+**When** another subject area's design needs the same logical table
+**Then** it writes only the pointer, asks no question the view file asks, and asks a difference with its printout as its own question; `check-doc` counts the view's citations as covered and reports `unknown_view`, `unknown_view_column`, `view_not_shared`, and on a view file `malformed_view`; the review reviews a view with the design it was written for
+
+**Given** a reviewed design in the new form
+**When** the agent writes the build spec and builds
+**Then** each view joins its gold tables (`check-spec` checks the joins and each column's OBIEE table), and the model reads the views as before
+
+**Given** `python tools/kb.py shared-views`
+**When** it runs
+**Then** it writes `artifacts/shared-views/shared-views.csv`: every view (one per business table, the table it replaces), the subject areas that read it, whether its file is written and reviewed; most shared first; and prints the suggested order of the subject areas, one at a time
+
+**Progress, 2026-12-12:** done: the team's view rule (`custom_instructions/to-be-design.md`), the to-be layout (views per business table in `1<nnn>`, gold tables in `8<nnn>`, pointers), the view files in `artifacts/shared-views/`, the to-be skill and helper, the review checks, and `check-doc` on view files and view pointers (tested). Done since: `check-spec` and `build-model` read view files and write joined views once (`artifacts/shared-views/build/`); `shared-views` (tested). To do: the stocktake's suggestion of the next subject area, the trial.
+
+**Given** the pilot and one larger area
+**When** Haiku designs, reviews, specs and builds them in the new form
+**Then** each step passes its check, and a second subject area on the same business model points to the first one's view files and writes none of them again
+
+### Story 8.11: Compare layer by layer
+
+As the reporting team proving the new semantic layer against OBIEE,
+I want gold, the views and the semantic model compared each on its own, in order,
+So that a difference is found in the layer that causes it, not as a wrong total at the end.
+
+Decided by the owner on 2026-12-12 (PRD FR-44, Architecture AD-37). Builds on Story 8.5 (the comparison kit) and Story 8.10 (shared views).
+
+**Acceptance Criteria:**
+
+**Given** a subject area with a checked build spec and `gold-names.csv`
+**When** I run `python tools/kb.py build-compare --area "<area>"`
+**Then** it writes, for each database table its views read, `build/compare/gold/<TABLE>/profile-obiee.sql` and `profile-gold.sql` (one row per column: column, rows, empty, distinct, smallest, largest, sum for numbers) with a README saying how to run and compare them (`compare --keys 1`); a missing gold name is a marked placeholder
+
+**Given** a design that wrote a view
+**When** the test-plan skill writes the plan
+**Then** the plan has one test for that view (`Compares:` names it): an `OBIEE query:` in logical SQL selecting the business table's non-measure columns shown to report authors, and an `SQL query:` selecting the same columns DISTINCT from the view, in the same order; a plan whose design only points to a view names the test that the other plan holds; `build-compare` writes `obiee.sql`, `view.sql` and a README with `compare --keys <all columns>`
+
+**Given** the comparison README
+**When** a person reads it
+**Then** it lists the layers in order (gold, views, semantic model) and says to compare a layer once the one below matches
+
+**Given** hand-made exports for the pilot
+**When** they are compared
+**Then** a profile that differs shows at gold, rows that a join drops show at the view test, a measure that differs shows only at its measure test
+
+### Story 8.12: Views first, one view at a time
+
+As the reporting team,
+I want every reporting view written, reviewed and proven by its data before any subject area is designed, one view per helper,
+So that designs only point to views, can run in parallel, and nobody has to sign two hundred views by hand.
+
+Decided by the owner on 2026-12-12 (PRD FR-45, Architecture AD-38), after the shared-views trial on VY and VY-Actual.
+
+**Acceptance Criteria:**
+
+**Given** the Knowledge Base and the subject areas in scope
+**When** the agent runs "Write the views"
+**Then** it starts one helper per view not yet written, two or three at once, each writing `artifacts/shared-views/vw_<name>.md`, and `open-questions/vw_<name>.md`; the view file's column table maps each view column to its logical column; names follow `custom_instructions/naming-conventions.md`; each view passes `check-doc`; an interrupted run resumes from `views.progress.csv`
+
+**Given** written views
+**When** the agent reviews them
+**Then** one helper per view, in a fresh context, corrects and logs it and sets its status line; no person signs the design
+
+**Given** a reviewed view whose blocking questions are answered
+**When** the helper writes a view
+**Then** it writes four files, `vw_<name>.md` (the description, no SQL), `vw_<name>.sql` (the CREATE VIEW over gold with comments: what it replaces, each column's logical column and old source, each join's kind, its open questions), `vw_<name>.test.sql` (OBIEE's query and the view's) and `open-questions/vw_<name>.md`; a view whose gold names are missing is not written but recorded as blocked
+
+**Given** both layers of a view match
+**When** the result is recorded
+**Then** the view file says `Data confirmed: <date>`, and `build-model` builds a subject area only on confirmed views
+
+**Given** a subject area's design
+**When** a business table has a reviewed view
+**Then** the design only points to it; when it has none, the design stops and says to write the views first
+
+**Given** the trial's findings
+**When** this story is done
+**Then** a view of a table defined by SQL carries the query in the view file, and the naming rules apply to view columns, so a measure and a view column cannot share a name
+
+**Progress (2026-12-12):** amended twice by the owner after the trial (AD-38, amendment): the helper writes the description, the SQL with the real gold names, the test and the questions; no gold name, no view (blocked); no mapping CSV, no `build-views`, no `gold-names --views`. Tools: `tools/kb_views.py` (the check of the four files, as `malformed_view` of `check-doc`), `check-spec`'s `view_not_confirmed`, `build-model` no longer writes shared views. Skills: `obiee-to-be/references/write-a-view.md`, `obiee-migration-agent/references/write-the-views.md` (menu item 21, architect `OI`), `obiee-review/references/view.md`; the design only points; the test plan does not test views. Team rules: `naming-conventions.md` (new), `to-be-design.md`; pilot copies updated. First trial (VY-Actual, the earlier form): 3 of 4 views written and reviewed by helpers, one checker bug found. To do: trial of the final form.
+
+### Story 8.13: Our own agents, copies of BMad's
+
+As the reporting team,
+I want our own agents, each a copy of one of BMad's with all its skills and our migration steps for its role, named after Baahubali characters,
+So that there is one way in, the agents are ours to shape, and BMad's own files stay untouched.
+
+Decided by the owner on 2026-12-12 (Architecture AD-39).
+
+**Acceptance Criteria:**
+
+**Given** the project
+**When** I open Kattappa (analyst), Sivagami (architect), Bhallaladeva (product manager) or Baahubali (developer), in Copilot or Claude
+**Then** it greets me by its name, and its menu has everything its BMad original's menu has and the migration's steps for its role; choosing a step runs it from the skill `obiee-migration`
+
+**Given** the repository
+**When** this story is done
+**Then** there is no `obiee-migration-agent` and BMad's agents carry none of our steps; every step is on one of our agents' menus (a test); the README, the status tool and the plan name our agents
+
+### Story 8.14: MEPICs for development only, written by BMad's method
+
+As the reporting team,
+I want a MEPIC only for development (one per subject area's semantic layer, one per dashboard's screens), written by a copy of BMad's create-epics-and-stories, and Baahubali to do its stories,
+So that a big build is split into chunks the way BMad splits any development, and each story leaves a story file with what was done and proven.
+
+Decided by the owner on 2026-12-12 (PRD FR-32, amended).
+
+**Acceptance Criteria:**
+
+**Given** a subject area whose design and test plan are reviewed (or a dashboard whose subject areas are signed off and tabs designed)
+**When** Bhallaladeva writes its MEPIC
+**Then** the skill `obiee-mepic` (BMad's create-epics-and-stories copied whole, with a section mapping its inputs: design items as requirements, the team's rules as NFRs, the build as architecture, FSDs as UX, test-plan tests in the acceptance criteria) writes `mepic.md` in the subject area's (or dashboard's) folder, beside the design, test plan and generated code, with the stories (S1, S2…) decided with the user, none fixed in advance; `status` finds it there and shows "stories done"; views, documents, deploying and sign-off are not stories
+
+**Given** a MEPIC's story
+**When** I ask Baahubali "Do a MEPIC story"
+**Then** he writes its story file when he starts it, builds only what it covers, ticks only what a check or test shows, fills in notes, questions, review log and verification, and sets it to review; he never sets done
+
+**Given** the menus
+**When** this story is done
+**Then** CE is off Bhallaladeva's menu, BMad's code items off Baahubali's, and "Do a MEPIC story" on Baahubali's (a test)
+
+**To do inherited from Story 7.14**, all part of the stories above:
+
+1. **Whole subject area.** The shared design covers every row of the subject area, not only the used rows: `check-doc`'s required rows, the to-be skill's steps (no unit skipped for 0 used rows), "Left out" reduced to what is deliberately not carried; every item carries `Used by a tab: yes | no`. Change AD-30 and conventions section 14.
+2. **`gold-names.csv` from "Prepare the subject areas".** One file per subject area, `artifacts/subject-areas/<area>/gold-names.csv`: `obiee_table`, `obiee_column`, `used_by_tab`, `gold_table`, `gold_column`; the tool fills the first three for every database table and column of the subject area, Data Engineering the last two. A rerun adds new lines and keeps every gold name filled in; a gold name given for a table and column in one subject area's file is copied into the others. A Python command (`gold-names`) with tests; the agent's item 2 runs it.
+3. **Reporting views in the design** (rules done in `custom_instructions/` and in the to-be skill's layout): check them in a trial; one open question "Gold names to fill in" listing every missing gold name in the CSV's form.
+4. **"Proposed for Data Engineering"** (part `7900`, done in the layout and the review): check it in a trial on logic the rules call heavy.
+5. **DAX in the shared design.** Each measure (`M`) gets its DAX expression, a proposal to be signed, beside the OBIEE formula it replaces; each security rule (`S`) its DAX row filter; the opening a line for the storage mode (from `custom_instructions/`, or an open question). Decide the form: a proposal is never between backticks, so DAX is an indented block under its proposal; `check-doc` checks that every `M` and `S` has one.
+6. **The report half of a tab's design.** After the fields: pages, and per visual its type, fields (by the tab's field ids and the model's items), sort and interactions; slicers and filters replacing OBIEE's prompts and filters (by `P` items); drill-through. Layout and formatting are left to the style guide. `check-doc` checks that every field appears in a visual or is listed as not shown, with a reason.
+7. **Test plans** test the DAX measures and the visuals against OBIEE's figures, exactly equal, both reports reading the same data (question 21 of the list of questions to ask).
+8. **Dummy data** uses the view names and view column names.
+9. **Docs:** conventions section 14, README, the agent's menu descriptions, ARCHITECTURE-SPINE (AD-30, the target), PRD open question 2.
+10. **The order of the work follows.** A MEPIC's stories put the model first: design, build, deploy, test and sign off the subject area's model, then its tabs. The model's test plan proves it against OBIEE without any Power BI report: each measure, hierarchy and security rule against the figures of OBIEE's own analyses (the existing reports, or a query of the same columns), so that it can be signed off before the dashboards. `status` and `references/mepic.md` change to match.
+11. **The pilot**, designed again end to end with Haiku as the agent: Pilot Sales (whole area, views, DAX, gold names missing), both tabs with their report half, the test plans; reviews in a new chat; the trials recorded.
+
+**Waits on the answers** to the list of questions to ask (kept out of git): the platform that holds gold (the views' SQL), the storage mode, where views live, the gold names, the Entra ID groups. Until then the generated files carry marked placeholders.

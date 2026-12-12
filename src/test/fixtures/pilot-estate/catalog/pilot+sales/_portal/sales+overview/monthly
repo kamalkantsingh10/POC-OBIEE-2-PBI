@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<sawd:dashboardPage xmlns:sawd="com.siebel.analytics.web/dashboard/v1.1" xmlns:saw="com.siebel.analytics.web/report/v1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlVersion="200810300" isEmpty="false">
+<sawd:dashboardColumn name="Column 0"><sawd:dashboardSection name="Section 0"><sawd:globalFilterView name="Prompt 0" path="/shared/Pilot Sales/Prompts/Year Prompt"/></sawd:dashboardSection></sawd:dashboardColumn>
+<sawd:dashboardColumn name="Column 1">
+<sawd:dashboardSection name="Section 1"><sawd:reportView name="Revenue by Month"><sawd:reportRef path="/shared/Pilot Sales/Reports/Revenue by Month"/></sawd:reportView></sawd:dashboardSection>
+<sawd:dashboardSection name="Section 2"><sawd:reportView name="Margin by Month"><sawd:reportRef path="/shared/Pilot Sales/Reports/Margin by Month"/></sawd:reportView></sawd:dashboardSection>
+</sawd:dashboardColumn>
+</sawd:dashboardPage>

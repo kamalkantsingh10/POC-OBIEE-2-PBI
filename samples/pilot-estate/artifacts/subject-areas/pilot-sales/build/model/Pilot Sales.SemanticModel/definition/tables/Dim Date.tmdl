@@ -1,0 +1,37 @@
+/// Reads the view vw_w_date_d (T01).
+table 'Dim Date'
+	dataCategory: Time
+
+	/// T01.C01, from W_DATE_D.DATE_KEY
+	column date_key
+		dataType: int64
+		sourceColumn: date_key
+		summarizeBy: none
+		isHidden
+
+	/// T01.C02, from W_DATE_D.CAL_YEAR
+	column Year
+		dataType: int64
+		sourceColumn: cal_year
+		summarizeBy: none
+
+	/// T01.C03, from W_DATE_D.CAL_QUARTER
+	column Quarter
+		dataType: string
+		sourceColumn: cal_quarter
+		summarizeBy: none
+
+	/// T01.C04, from W_DATE_D.CAL_MONTH
+	column Month
+		dataType: string
+		sourceColumn: cal_month
+		summarizeBy: none
+
+	partition 'Dim Date' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Data = Source{[Schema="reporting", Item="vw_w_date_d"]}[Data]
+				in
+				    Data

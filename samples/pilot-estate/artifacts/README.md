@@ -1,0 +1,1 @@
+Pilot estate (story 7.10): a hand-made, invented OBIEE estate from src/test/fixtures/pilot-estate, subject areas "Pilot Sales" (dashboard "Sales Overview", tabs "Monthly" and "By Product") and "Pilot HR" (used by nothing).

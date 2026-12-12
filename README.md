@@ -1,44 +1,84 @@
 # POC-OBIEE-2-PBI
 
-One Java 11 jar, `obi2pbi.jar`, with no third-party libraries. It reads an OBIEE estate (a repository export, a Web Catalog, or both) and writes a Knowledge Base of CSV tables. It is a port of the first attempt's Python extractor, kept in `reference/python-extractor/`.
+Two parts, and no third-party library in either.
 
-This file covers building the jar, fetching the sample data, laying out an estate folder, running `extract`, reading what it writes, and checking it against the first attempt's output. It also has `slice`, which cuts a Knowledge Base down to one subject area and writes small packets for the skills, `assemble-doc`, which joins the parts a skill wrote into the document, and `check-doc`, which checks a skill-written document against its Slice; all three are described below. `extract` is complete: it writes every table of the Knowledge Base, from the repository, from the Web Catalog (dashboards, their pages and what is placed on them, reports with their columns, views, filters and prompts, saved filters), and the link between the two (`report_lineage`). For one FSD (a Word document describing a new report tab) there are three more, also described below: `fsd-text`, which turns the `.docx` into text with an anchor on every paragraph and table cell, `find-columns`, which lists the OBIEE columns a business term may mean, and `check-matches`, which checks the matches the trace skill proposes and the decisions the Operator records. `find-pages` finds the Row identifier of the page a tab replaces, and `slice --tab` cuts the Slice of one tab from its confirmed decisions.
+| Part | Does |
+|---|---|
+| The jar, `build/obi2pbi.jar` (Java 11) | Reads an OBIEE estate (a repository export, a Web Catalog, or both) and writes a Knowledge Base of CSV tables (`extract`). It also turns an FSD (a Word document describing a new report tab) into text (`fsd-text`). It is a port of the first attempt's Python extractor, kept in `reference/python-extractor/` |
+| The tool, `tools/kb.py` (Python 3.8 or later, standard library only) | Everything after extraction: loads the Knowledge Base into one SQLite database, cuts out one subject area, hands it over in units of work, finds the columns a term may mean, joins and checks the documents a skill writes, records answers, and checks the matches of an FSD |
+
+This file covers the stages of the migration and how to run them, building, fetching the sample data, laying out the input, running `extract`, reading what it writes, the commands of `tools/kb.py`, and checking the jar against the first attempt's output. `extract` is complete: it writes every table of the Knowledge Base, from the repository, from the Web Catalog (dashboards, their pages and what is placed on them, reports with their columns, views, filters and prompts, saved filters), and the link between the two (`report_lineage`).
+
+The jar has two commands: `extract`, which builds the Knowledge Base, and `fsd-text`, which reads an FSD. Everything after that is `python tools/kb.py`. Its earlier commands (`slice`, `assemble-doc`, `check-doc`, `find-columns`, `find-pages`, `check-matches`) were removed in Story 7.11 once the tools gave the same results; the developer test of a document (`quiz`, `quiz-score`) was dropped.
 
 **Note on `reference/`.** The first attempt's Knowledge Base, sample files and Python source, which `compare` and `compare-all` use to check the port, are kept on the development machine only and are not in this repository: they contain values from public sample data that look like credentials. Everything else builds and all tests pass without them.
 
-## From an OBIEE export to a to-be design, step by step
+## The stages, and how to run them
 
-The whole chain for one tab. Steps marked *jar* are commands; steps marked *agent* are done by starting the migration agent (`obiee-migration-agent`) in GitHub Copilot or Claude and choosing the menu item named. Every AI-written output starts as a draft; run its review in a new chat before sharing it.
+One project holds one estate. The work goes in **stages**; stages 1 to 3 are done once for the estate, stages 4 to 7 once per subject area, one subject area at a time, and stages 8 and 9 per dashboard once its subject areas are signed off.
 
-| # | Step | How |
-|---|---|---|
-| 1 | Build the Knowledge Base | *jar* `java -jar build/obi2pbi.jar extract estates/<estate>`, then read `kb/<estate>/errors.csv` and `unparsed.csv` |
-| 2 | Describe today's semantic model, once per subject area | *agent* "Describe a subject area" (it runs `slice` itself); then, in a new chat, "Review a document" |
-| 3 | Answer the open questions of the as-is document | Fill the `Answer:` lines, or tell the agent; *agent* "Take in answers to open questions" |
-| 4 | Put the FSD in place | Copy the `.docx` to `work/<tab>/fsd.docx` |
-| 5 | Trace the FSD | *agent* "Trace an FSD" (it runs `fsd-text` and `check-matches` itself); then, in a new chat, "Review the matches of an FSD" |
-| 6 | Decide the matches | You write `work/<tab>/decisions.csv` yourself (columns `item_id`, `decision`, `row_id`, `note`; see "Record the decisions" below), then *jar* `java -jar build/obi2pbi.jar check-matches work/<tab> --kb kb/<estate>` |
-| 7 | Write the to-be design | *agent* "Write the to-be design" (it runs `slice --tab` itself); then, in a new chat, "Review a to-be design" |
-| 8 | Take decisions and hand over | Answer the design's open questions (*agent* "Take in answers to the to-be design's questions"); the old-to-new column list goes to Data Engineering to sign |
+### How to run a step
 
-Worked examples from the build, all on public sample data: `as-is/sampleapp/sample-sales.md` (step 2, reviewed), `work/sample-sales-monthly/` (step 5, on a test FSD), and `work/test-tab/to-be.md` (step 7, built on **test decisions written by the build agent, not by a person**: see `work/test-tab/README-TEST.md`).
+- **Agent steps:** open the project folder in VS Code with GitHub Copilot Chat (or in Claude), start the agent who owns the step (**Kattappa** the analyst, **Sivagami** the architect, **Bhallaladeva** the product manager, **Baahubali** the developer; the stage table says who) and choose the step from its menu, for example Kattappa's "OBIEE migration: Describe a subject area". The four, one line each:
+  - ⚔️ **Kattappa** (analyst): Kattappa has guarded the kingdom's records for generations, never guesses, and says plainly what the estate holds and where it does not hold together.
+  - 👑 **Sivagami** (architect): Sivagami weighs every option, then rules once and clearly, and holds every design to the team's rules.
+  - 🛡️ **Bhallaladeva** (product manager): wants the finest kingdom, never settles for less than what the users need, and holds every screen to that standard, openly and honestly.
+  - 💪 **Baahubali** (developer): Baahubali takes on the hardest climb, does the work himself, and shows the proof that it holds.
+
+  They are our copies of BMad's Mary, Winston, John and Amelia (who stay as BMad ships them); the steps' instructions are the skill `obiee-migration`. The agent asks for what it is missing, does the work, checks it with the tools, and says what it wrote.
+- **Turn on sub-agents (helpers).** In Copilot Chat, open the tools picker and turn on `runSubagent` (in Claude they are on). The agent then hands each unit or view to a helper with a context of its own, so the last piece gets the same care as the first; without helpers it works in batches and you repeat the request in a new chat (it resumes from its progress file).
+- **Tool steps** are commands run in the project folder: `java -jar build/obi2pbi.jar ...` or `python tools/kb.py ...`. The agent runs them for you in its steps; you can also run them yourself.
+- **Everything the AI writes starts as a draft.** It is reviewed by a second agent or helper in a fresh context ("Review a document", or the review step built into the item) before it is shared. Open questions are answered by people, in the document under `Answer:`, or by telling the agent ("Take in answers ...").
+- **Where everything stands:** "Show where everything stands" (`python tools/kb.py status`) lists every subject area and tab, the state of each document, the next step and whom to ask.
+
+### The stages
+
+| Stage | What | Who | How | Output | Done when |
+|---|---|---|---|---|---|
+| **1. Knowledge Base** (once) | Read the OBIEE estate | Kattappa (analyst) | *agent* "Create the Knowledge Base" (*jar* `extract`, *tool* `load`), then "Prepare the subject areas" (*tool* `slice --all`, `gold-names --all`) and "Take stock of the estate" (*tool* `stocktake`) | `knowledge/`; `artifacts/stocktake.md` (what depends on what, what nothing uses, an order of work); per subject area `gold-names.csv` | `errors.csv` and `unparsed.csv` read; stocktake shared |
+| **2. Gold** (once, Data Engineering) | Gold tables loaded like for like through lakehouse shortcuts, and their names given | Data Engineering | Fill in `gold_table` and `gold_column` in `artifacts/subject-areas/<area>/gold-names.csv` (a name given in one subject area's file is copied to the others by the next `gold-names` run) | Gold loaded; gold names filled in | The names the views need are filled in (stage 3 says which are missing) |
+| **3. Views** (once, before any design) | One reporting view per OBIEE business table | Sivagami (architect); Data Engineering for blocked views | *agent* "Write the views" (menu 21): one helper per view, three at once, then one reviewer per view. Each view is four files in `artifacts/shared-views/`: `vw_<name>.md` (description and mapping of view columns to logical columns), `vw_<name>.sql` (CREATE VIEW over gold, commented), `vw_<name>.test.sql` (OBIEE's query and the view's), `open-questions/vw_<name>.md`. A view whose gold names are missing is **blocked**, not written. Then deploy each view and run its test: the two queries exported as CSV and compared with *tool* `compare <obiee.csv> <view.csv> --keys <n>` | The reporting views, their questions, `shared-views.csv` (which subject areas read each view) | Every view in scope reviewed, its questions answered, and its data **exactly equal** to OBIEE's: the description says `Data confirmed: <date>`. Nobody signs a view's design: its data is the gate |
+| **4. As-is** (per subject area) | Describe the subject area as OBIEE has it | Kattappa (analyst) | *agent* "Write a MEPIC with its stories" (the subject area and its tabs as a MEPIC), then "Describe a subject area"; answers with "Take in answers ..." | `artifacts/subject-areas/<area>/as-is.md`: every table, field, measure, join, drill path, variable and security rule, cited; numbered findings and open questions | Reviewed; findings closed or accepted; questions answered |
+| **5. To-be** (per subject area) | Design the semantic model on the views | Sivagami (architect) | *agent* "Design a subject area": points to the area's views (stops if one is missing or not reviewed) and designs the model tables, relationships (from OBIEE's joins between business tables), measures with their DAX, hierarchies and security, by `custom_instructions/` and the Power BI practices | `to-be-model.md` beside the as-is | Reviewed; questions answered; signed |
+| **6. Test plan** (per subject area) | How each measure, relationship and rule is proven against OBIEE | Sivagami (architect) | *agent* "Write a test plan" (and, if wanted, "Create dummy data for a subject area" to try the model before real data) | `test-plan.md` | Reviewed |
+| **7. Build, compare, sign off** (per subject area) | Generate, deploy and prove the semantic layer | Baahubali (developer) | *agent* Baahubali, "Do a MEPIC story", one story of the subject area's MEPIC at a time (the model grows with `--partial`); or "Build the semantic layer" (the agent writes a build spec from the design; *tool* `check-spec` checks it; *tool* `build-model` generates the Power BI model, a PBIP project with TMDL files, and `DEPLOY.md`); deploy by "Show the deployment checklist"; "Prepare the comparison with legacy" (*tool* `build-compare`) and "Compare the results" (*tool* `compare`) | `build/model/<Area>.pbip`, `DEPLOY.md`, the comparison kit | Every test exactly equal; the model endorsed for self-service; the subject area signed off |
+| **8. Dashboard design** (per dashboard) | What each screen shows | Bhallaladeva (product manager) and business | One FSD per screen (`artifacts/dashboards/<dashboard>/<tab>/fsd.docx`; without one, the screen moves as it is from its reports). *agent* "Trace a tab", then decide the matches ("Record decisions on a tab's matches"), "Design a tab", "Write a test plan". One user story per screen, one acceptance criterion per visual | `matches.csv`, `decisions.csv`, `to-be-tab.md`, its test plan | Reviewed; matches decided |
+| **9. Dashboard build** (per screen) | Build the report pages, one visual at a time, on the signed-off model | Report developers | By hand in Power BI, from the screen's design; each visual compared with OBIEE by its test | The Power BI report | Every visual's test equal; the story accepted |
+
+**Development in chunks (MEPICs).** A MEPIC is development only, split into stories so a big build is done in smaller chunks: one MEPIC per subject area (building its semantic layer) and one per dashboard (building its screens). Views, documents, deploying and sign-off are not MEPICs or stories. Bhallaladeva writes a MEPIC ("Write a MEPIC with its stories") with the skill `obiee-mepic`, this project's copy of BMad's create-epics-and-stories: BMad's method, reading the reviewed design and test plan where BMad reads the PRD and architecture; the stories are decided with you, not fixed in advance. The MEPIC sits with what it builds: `artifacts/subject-areas/<area>/mepic.md` (beside the design, the test plan and `build/`, the code), or `artifacts/dashboards/<dashboard>/mepic.md`; its story files go in `mepic/` beside it, and `status` shows each one's "stories done". **Baahubali does each story** ("Do a MEPIC story", for example `VY-Actual S3`): as BMad's developer does, he writes the story's own file when he starts it, builds, ticks what the checks show, fills in the file and sets it to review. A person marks it done.
+
+At any stage, *agent* "Ask a question about the estate" researches a question from the Knowledge Base (where a table or column is used, what is affected if it changes, what a figure is calculated from) and writes a report to `artifacts/research/<date>/`, every fact cited and checked.
+
+### The rules your team owns
+
+`custom_instructions/`: `to-be-design.md` (scope, the views, what goes to Data Engineering, types, platform), `naming-conventions.md` (every new name: views, columns, model tables, measures, keys, roles) and `semantic-layer.md` (build settings: SQL dialect, schemas, storage mode, roles to groups). A rule that says `Not set yet` is not applied and its default holds. A question that keeps coming back is best answered once here, as a rule.
+
+### Open decisions for the architects
+
+- Direct Lake reads a SQL view in DirectQuery: keep the views as views, or have Data Engineering materialise them?
+- One semantic model per subject area (today), or one per business model with subject areas as perspectives?
+- Two business tables of one name in two business models (copied models): one view, or two (`naming-conventions.md`)?
+
+Where the system can start helpers (sub-agents), a skill hands single units of the work to them; the result must be the same without. The rule is in `docs/skill-conventions.md`, section 13.
+
+Worked examples, all on public sample data or invented data, under `samples/`: `samples/pilot-estate/` (a hand-made estate with a dashboard, taken through the stages: the pilot of Epic 7), `samples/sampleapp/artifacts/subject-areas/sample-sales/as-is.md` (an as-is document, reviewed), `samples/sampleapp/artifacts/dashboards/sales-overview/monthly/` (a tab traced from a test FSD), `samples/sampleapp/artifacts/dashboards/test/trace-planted/` (a trace after its review, which corrected 15 matches) and `samples/answers-test/artifacts/subject-areas/sample-sales/as-is.md` (a document with answered questions).
 
 ## Build
 
-You need a JDK, version 11 or later. Nothing is downloaded.
+You need a JDK, version 11 or later, and Python 3.8 or later with nothing added to it. Nothing is downloaded and no library is installed.
 
 ```
 ./build.sh            # Linux, macOS
 build.cmd             # Windows
 ```
 
-This compiles with `javac --release 11`, builds `build/obi2pbi.jar`, `build/kb-extract.jar` and `build/table-lineage.jar`, and runs every test with the project's own test runner. Each test is printed as `PASS`, `FAIL` or `SKIP`; the build fails if any test fails.
+This compiles with `javac --release 11`, builds `build/obi2pbi.jar`, `build/kb-extract.jar` and `build/table-lineage.jar`, and runs every test: the Java tests with the project's own test runner (each printed as `PASS`, `FAIL` or `SKIP`), then the tests of `tools/kb.py` with Python's `unittest`. The build fails if any test fails, or if Python is not found.
 
 | Command | Does |
 |---|---|
-| `./build.sh` | Compile, build the jar, run all tests |
+| `./build.sh` | Compile, build the jars, run all tests |
 | `./build.sh test <text>` | The same, running only tests whose `Class.method` name contains the text |
-| `./build.sh compare <estate> [table ...]` | Compare `kb/<estate>` with `reference/knowledge-base/` (see below) |
+| `./build.sh compare <estate> [table ...]` | Compare `samples/<estate>/knowledge/full/csv` with `reference/knowledge-base/` (see below) |
 | `./build.sh skills` | Copy each folder of `skills/` unchanged to `.agents/skills/` and `.claude/skills/`. The agent and its skills are edited only under `skills/`; `SkillCopiesTest` fails the build when a copy differs |
 | `./build.sh compare-all` | Extract the three sample estates, compare every table with the reference, and write `documents/implementation-artifacts/kb-comparison-report.md` (see below) |
 
@@ -66,9 +106,17 @@ done
 
 `estates/<estate>/rpd` may instead be a link to a folder that holds `oracle/bi/server/base/`. Only `<ObjectType>/*.xml` below that is read; any other file below `rpd` is listed in `unparsed.csv` as `undiscovered_file`. Expect 1252 XML files for `bi-analytics-2013` and 131 for `sampleapp`. The estate names must be exactly these: they are the first part of every Row identifier, and the comparison pairs rows by identifier. `reference/test-corpus/corpus.md` has more on where the samples come from.
 
+The sample Knowledge Bases are not in the repository either (`samples/*/knowledge/` is git-ignored). Make each from its estate folder; the worked examples under `samples/<estate>/artifacts/`, `compare` and some tests read it there:
+
+```
+java -jar build/obi2pbi.jar extract estates/<estate> --estate <estate> --out samples/<estate>/knowledge/full/csv
+```
+
 ## Lay out an estate folder
 
-An estate is one OBIEE system: its repository, its Web Catalog, or both. Put the input in one folder per estate. The folder's name is the estate name: lower-case letters and digits, with single hyphens between groups (`finance-prod`). It becomes the first part of every Row identifier, so choose it once and keep it.
+An estate is one OBIEE system: its repository, its Web Catalog, or both. A project holds one estate, and its input goes in `knowledge/input/`, laid out as below (`knowledge/input/rpd/`, `knowledge/input/catalog/`). That folder is not named for the estate, so the name is given to `extract` with `--estate`.
+
+The sample estates are kept one folder per estate under `estates/`, and there the folder's name is the estate name. An estate name is lower-case letters and digits, with single hyphens between groups (`finance-prod`). It becomes the first part of every Row identifier, so choose it once and keep it.
 
 ```
 estates/
@@ -97,33 +145,47 @@ When both halves are there, `report_lineage.csv` links each report column to the
 
 ## Extract a Knowledge Base
 
-Put the input in an estate folder as above.
+Put the input in `knowledge/input/`, or in an estate folder, as above.
 
 Every file under `catalog/` is tried, because catalog objects have no file extension; only folders and files named `.git` are left out. A file that is not XML (an image, a template, a `.gitignore`) is counted in `unparsed.csv` as `not_a_catalog_object`; it is never an error.
 
-Then:
+Then, in a project:
+
+```
+java -jar build/obi2pbi.jar extract knowledge/input --estate <estate name> --out knowledge/full/csv
+```
+
+Or with the two halves read where they are, nothing copied (the agent's "Create the Knowledge Base" does this). The repository may be named by the folder holding `oracle/bi/server/base/` or by that `base` folder; either half may be left out, not both; `--estate` is then needed:
+
+```
+java -jar build/obi2pbi.jar extract --rpd "<repository folder>" --catalog "<catalog folder>" --estate <estate name> --out knowledge/full/csv
+```
+
+For an estate folder named for its estate, the name may be left out, and without `--out` the Knowledge Base goes to `knowledge/full/csv` under the current folder (the project's own place for it):
 
 ```
 java -jar build/obi2pbi.jar extract estates/<estate>
 ```
 
-The extractor is also a jar of its own, `build/kb-extract.jar`, with the same arguments, output and exit codes, for handing over without the other commands: `java -jar build/kb-extract.jar estates/<estate>`.
+The extractor is also a jar of its own, `build/kb-extract.jar`, with the same arguments, output and exit codes, for handing over without the other commands: `java -jar build/kb-extract.jar knowledge/input --estate <estate name> --out knowledge/full/csv`.
 
 | Argument | Meaning |
 |---|---|
-| `<estate-folder>` | The folder to read |
-| `--out <folder>` | Where to write. Default: `kb/<estate>` under the current folder |
+| `<estate-folder>` | The folder to read. Its name is the estate name unless `--estate` is given |
+| `--estate <name>` | The estate name, when the folder is not named for it (`knowledge/input`), and always with `--rpd` or `--catalog` |
+| `--rpd <folder>`, `--catalog <folder>` | Instead of an estate folder: each half where it is. A binary `.rpd` file is refused: it must first be saved as MDS XML |
+| `--out <folder>` | Where to write. Default: `knowledge/full/csv` under the current folder |
 | `--timestamp <text>` | The time stamp for `manifest.csv`, for repeatable output. Default: the current time |
 
 The command prints the counts and the output folder:
 
 ```
 estate:   sampleapp (rpd)
-parsed:   559 objects
+parsed:   625 objects
 skipped:  15 objects
-gaps:     145 not modelled  -> kb/sampleapp/unparsed.csv
-errors:   0                 -> kb/sampleapp/errors.csv
-written:  kb/sampleapp
+gaps:     110 not modelled  -> knowledge/full/csv/unparsed.csv
+errors:   0                 -> knowledge/full/csv/errors.csv
+written:  knowledge/full/csv
 ```
 
 `parsed` and `skipped` are the totals of `coverage.csv`. A part of an object (a column, a level) is counted under its own type, so `parsed` is larger than the number of files. The first line names the halves that were read: `(rpd)`, `(catalog)` or `(rpd + catalog)`. For a catalog, `skipped` also counts each reference that did not resolve. `gaps` is the number of rows in `unparsed.csv` and `errors` the number of rows in `errors.csv`.
@@ -192,17 +254,18 @@ Also still unread, and not yet judged: the preferred drill path and the columns 
 | File | Holds |
 |---|---|
 | `schema_tables.csv` | One row per table: what it holds, what one row stands for, its key column, and its layer (`phys`, `bmm`, `pres`, `cat`, or `run` for tables about the extraction itself) |
-| `schema.csv` | One row per column: what it means, whether it is the key, which table and column it refers to, and a note where there is something to know before joining |
+| `schema.csv` | One row per column: what it means, whether it is the key, which table and column it refers to, `holds_list` (`true` where a cell holds several Row identifiers, one to a line), and a note where there is something to know before joining |
+| `schema_watch_outs.csv` | The known traps in reading the Knowledge Base, one to a row, each for one table or for `*` (all tables). An agent reads them before its first query on a table |
 
 To join two tables, find the column in `schema.csv` and use its `references_table` and `references_column`. An empty value in a referring column means the source had no link, or the link did not resolve (then `errors.csv` has a row).
 
-The tables, all 46, in the order of `schema_tables.csv`. Every one is written on every run; a table the estate has nothing for has a header and no rows.
+The tables, all 48, in the order of `schema_tables.csv`. Every one is written on every run; a table the estate has nothing for has a header and no rows.
 
 | Table | Holds |
 |---|---|
 | `physical_tables` | The database tables the repository knows about, with the repository's `description` and, on the relationship table of a parent-child hierarchy, its member, parent, distance and leaf columns |
-| `physical_columns` | Their columns: data type, precision, `scale`, nullable, external name, and `position` (the column's place in its table in the repository; sort by it, the rows are in identifier order), and `source_column_id` for a column of an alias |
 | `physical_table_definitions` | The SQL of a table that is a query, or the database object's name |
+| `physical_columns` | Their columns: data type, precision, `scale`, nullable, external name, and `position` (the column's place in its table in the repository; sort by it, the rows are in identifier order), and `source_column_id` for a column of an alias |
 | `physical_joins` | Foreign keys and complex joins between physical tables. Read `kind` first |
 | `physical_keys` | The keys declared on physical tables: each key's table, name and columns in order. The repository has no flag that says which key is the primary key |
 | `logical_tables` | The tables of the business models |
@@ -226,6 +289,7 @@ The tables, all 46, in the order of `schema_tables.csv`. Every one is written on
 | `lineage` | One row per path: presentation column, logical column, table source, physical table and column |
 | `variables` | Repository and session variables with their default values. Read `redacted` first |
 | `init_blocks` | The queries that fill variables |
+| `variable_uses` | One row per place a variable is named inside `VALUEOF(...)` in a formula, a filter or an SQL text: the table and row that hold the text, the column, the name as written, and the variable's row, or empty when the name is used and not defined |
 | `security_rls` | Which role holds which query privilege, which permission applies to which object, and the row filters. Read `kind` first |
 | `dashboards` | The dashboards in the Web Catalog. The name is the folder's name |
 | `dashboard_pages` | Their pages, each with its dashboard and its place in it |
@@ -245,6 +309,7 @@ The tables, all 46, in the order of `schema_tables.csv`. Every one is written on
 | `coverage_summary` | What share of the catalog's files was read |
 | `schema_tables` | One row per table: what it holds and what one row stands for |
 | `schema` | One row per column of every table: its meaning, what it refers to, and what to know before using it |
+| `schema_watch_outs` | The known traps in reading the Knowledge Base, one to a row |
 | `manifest` | What produced the folder, and the list of its tables. Take the table list from here, not from the folder |
 
 Things to know:
@@ -254,6 +319,7 @@ Things to know:
 - "Where does this presentation column come from" is one lookup in `lineage`. A presentation column with no row there is computed from other logical columns: read `logical_columns.derived_expr_refs`. A row that ends at an alias names the alias; `physical_tables.source_table_id` gives the table behind it.
 - Some content changes a number without changing its formula. Look for it in `bmm_joins` (an inner join drops rows that have no partner), in `logical_table_sources.where_*` and `security_rls` rows of kind `row_filter` (a filter on a source), and in `variables` (a value used inside a formula or filter).
 - A `..._refs` cell can name rows of several tables: a logical column, a logical level (the second argument of `AGO`), a variable, a physical column. The layer part of the identifier (`bmm`, `var`, `phys`) and its shape say which.
+- **Where a variable is used** takes two places. A formula that refers to a variable as an object lists it in its `..._refs` cell. A formula, filter or SQL text that names it inside `VALUEOF(...)` does not, and then no list holds it: `variable_uses` has one row for each such name (`owner_table`, `owner_id`, `column`, `name`, `variable_id`). Only a parser can find these, so the extractor writes the table. A row with an empty `variable_id` is a name that is used and not defined in the estate (in `sampleapp`, `WEBLANGUAGE`).
 - A hierarchy is never flattened. `logical_dimensions` keeps the three flags `is_ragged`, `is_skipped` and `is_value_based`. A parent-child hierarchy (`is_value_based` = `true`) has no presentation levels; its one column is in `presentation_hierarchies.display_column_id`. For drill order use `presentation_levels.position`, not `logical_levels.position`, which is source order.
 - `security_rls` holds three kinds of row, and `kind` decides what the other columns mean. `subject_id` is a name on a `query_privilege` row, a Row identifier of any table on an `object_privilege` row, and a logical table on a `row_filter` row. A row filter's role is not known: the source keeps it only inside the filter text. On a `query_privilege` row, `role` is the role's name in the repository, which can be an opaque text (the sample has one that is two 64-character hexadecimal strings with a space between them: one name, one role); `role_display_name` and `role_guid` are what the role's own object calls it (`BI Author Role`, `BIAuthor`; deliberate difference 27). `schema.csv` has the details.
 - **How two database tables join** is in `physical_joins`. A foreign key row gives the table it is declared on (`table1_id`) with its own columns (`columns`), and the table it points at (`table2_id`) with the columns of the key it refers to (`referenced_columns`). Both lists hold Row identifiers, one per line; line *n* of one pairs with line *n* of the other. `table2_id` is empty only when the source names no key or the key was not found. A complex join gives its two tables and a condition. (The first attempt left a foreign key's far side empty; this is deliberate difference 26.)
@@ -261,7 +327,7 @@ Things to know:
 - **The joins inside a table source** are in `lts_joins` (deliberate difference 34). A source built on more than one physical table (`lts_tables`) joins them, and `join_type` says how. An `Inner` join drops every row that has no partner in the other table and an outer join keeps them, so the join type decides what a measure counts although no formula mentions it. `LeftOuter` keeps every row of `table1_id`. The columns of the condition are on the `physical_joins` row that `physical_join_id` names. In `bi-analytics-2013`, 16 of the 36 join rows are outer joins.
 - **Drill order** is `logical_levels.parent_level_ids` and `child_level_ids` (difference 35), not `position`, which is the order of the file.
 - **A parent-child hierarchy** (`logical_dimensions.is_value_based` = `true`) is defined by a relationship table: the table source names it in `logical_table_sources.closure_table_id`, and that table's `physical_tables` row names the member, parent (ancestor), distance and leaf columns (difference 36).
-- **`nullable`** is `true` or empty. The export writes the attribute only when it is true (635 columns in the two sample repositories; never `false`), so empty most likely means "not nullable in the repository"; the files do not say so, and the packets print `nullable not stated`.
+- **`nullable`** is `true` or empty. The export writes the attribute only when it is true (635 columns in the two sample repositories; never `false`), so empty most likely means "not nullable in the repository"; the files do not say so, and the units print `nullable: not stated`.
 - **A column's place and decimal digits** are `physical_columns.position` and `scale` (deliberate difference 31). Empty `scale`, `precision` or `nullable` means the repository says nothing; it does not mean 0 or false.
 - A catalog Row identifier is `<estate>::cat::<path>`, the path being the folder and object names joined with `/`, decoded from the names on disk and in the letter case the disk has (usually lower case). A part of an object adds `#...` (`#page0`, `#item3`). Names contain dots, commas and spaces: never split the path.
 - A catalog reference (`dashboard_contents.reference`) is kept as written. `resolution` says how it was matched to a path: `exact`, `case_normalised` (only after ignoring letter case; the usual outcome, because the export is lower case), `ambiguous` or `unresolved`. `target_id` can name something that has no table: a folder, or an object of a type that is not read.
@@ -273,7 +339,7 @@ Things to know:
 - **From a report column to the database** is `report_lineage`. Read `resolution` first. `exact` and `case_normalised` mean the formula is nothing but `"Table"."Column"` and that presentation column exists in the estate's repository (matched by subject area, table and column name; `case_normalised` when only after ignoring letter case). `unresolved` means it is such a reference and nothing in the estate has those names. `not_a_column_reference` means the formula is empty or a calculation: the columns inside a calculation are **not** looked for, so read `reference_text`. `outside_semantic_model` means the formula starts with `XSA(`, an uploaded dataset that was never in the repository.
 - `report_lineage.source_state` says whether the presentation column reaches a database column: `sourced` (repository lineage has a row for it), `computed_not_sourced` (found, and calculated in the business model, so there is no physical column: read `logical_columns.derived_expr_refs`), or empty (no presentation column was found).
 - **`report_lineage` names one physical column where there may be several.** When `lineage` has more than one row for the presentation column (one for each table source that maps it), `report_lineage` uses the first of them in `lineage.csv` order: the row with the smallest `row_id`. This is a fixed rule, not the source the BI Server would choose for a query. For every path, read `lineage` where `presentation_column_id` is the same. (The first attempt took whichever row it had read last; this is deliberate difference 22.)
-- **Linking has only ever succeeded on hand-made data.** The public sample repositories and the sample catalog come from different systems, so on them not one of 11,143 report columns links. The link is tested on two small estates written by hand so that the halves match (`reference/test-corpus/constructed-cases/` and `src/test/fixtures/linked-estate/`). It stays unproven on real data until an estate with both halves from one OBIEE system is available.
+- **Linking has only ever succeeded on hand-made data.** The public sample repositories and the sample catalog come from different systems, so on them not one of 11,143 report columns links. The link is tested on two small estates written by hand so that the halves match (`src/test/fixtures/constructed-cases/` and `src/test/fixtures/linked-estate/`). It stays unproven on real data until an estate with both halves from one OBIEE system is available.
 - `analysis_prompts` covers prompts inside reports only. Prompts saved as separate view objects, Visual Analyzer project formulas, scorecards, KPIs, actions and agents are not read; `unparsed.csv` counts them.
 - Every table is written for every estate. An estate with no catalog has the catalog tables with a header and no rows; `manifest.csv` tells "no dashboards" from "no catalog".
 - The column `rpd_id` holds the estate name. It keeps its name from the first Knowledge Base.
@@ -285,128 +351,257 @@ Things to know:
 A handout for people planning the migration: one flat CSV with one row per chain from a presentation table to the database, for one or more Knowledge Bases. It is its own small jar (`build/table-lineage.jar`, about 20 KB, Java 11 or later), so it can be handed over without the rest.
 
 ```
-java -jar build/table-lineage.jar kb/bi-analytics-2013 kb/sampleapp --out table-lineage.csv
+java -jar build/table-lineage.jar samples/bi-analytics-2013/knowledge/full/csv samples/sampleapp/knowledge/full/csv --out table-lineage.csv
 ```
 
 Columns: `rpd_id`, `subject_area`, `presentation_table`, `logical_table`, `logical_table_source`, `physical_table_alias` (when the mapped table is an alias), `physical_table_original` (the table it stands for; names are `<container>.<name>`), `intermediate_view` (when that table is an opaque view defined by SQL in the repository), `final_table` (the view's SQL verbatim, otherwise the table's name in the database), and `comment`, always empty, for the reader. A presentation table with no lineage still gets a row; an empty cell means not recorded. Rows are sorted, so a re-run is identical. It prints the number of rows, aliases, opaque views and rows with no physical table, and warns when some values would be altered by a spreadsheet (a leading `=`, `+`, `-` or `@`, or numbers such as `00123`): import the file as text to keep them. Exit 0 on success; 2 for wrong usage or a folder that is not a usable Knowledge Base, nothing written.
 
 On the sample estates `bi-analytics-2013` and `sampleapp` it gives the same bytes as the Python handout, `reference/analysis/table-lineage.csv` (157 rows; `TableLineageTest` checks this when both are present).
 
-## Cut a Slice for a subject area
+## The Python tool, `tools/kb.py`
 
-A skill never reads the whole Knowledge Base. `slice` cuts out what one subject area needs and joins it into small text files, one per piece of work.
+The jar builds the Knowledge Base. Everything after that is `python tools/kb.py <command>`: Python 3.8 or later, standard library only. No program answers a question or writes a document: the tool fetches, joins and checks, and the agent reasons from what it prints.
 
-```
-java -jar build/obi2pbi.jar slice kb/sampleapp                                  # list the subject areas; writes nothing
-java -jar build/obi2pbi.jar slice kb/sampleapp --subject-area "Sample Sales"    # writes slices/sampleapp/sample-sales/
-java -jar build/obi2pbi.jar slice kb/sampleapp --all                            # one folder per subject area
-```
+On Windows write `python tools\kb.py`; where `python` is not found, `py`. `python tools/kb.py` alone lists the commands; each has `--help`.
 
-| Argument | Meaning |
+| Command | Does |
 |---|---|
-| `<kb-folder>` | A Knowledge Base written by `extract` |
-| `--subject-area <name>` | The name exactly as listed (letter case matters), or the Row identifier. May be repeated: one folder each |
-| `--all` | Every subject area |
-| `--out <folder>` | The folder that gets one folder per subject area. Default `slices/<estate>` |
-| `--timestamp <text>` | The time stamp for `manifest.csv`, for repeatable output |
-| `--max-packet-lines <n>` | The most lines a packet may have. Default 120, at least 40. Kept in the Slice's `manifest.csv` (`max_packet_lines`) |
+| `load` | Loads `knowledge/full/csv/` into `knowledge/full/kb.sqlite` and writes `knowledge/schema.md` |
+| `sql "<one SELECT>" [--area "<name>"]` | Runs one query and prints the rows, each Row identifier as a citation |
+| `check-citations <document.md>` | Checks that every citation in a document names a row of the Knowledge Base |
+| `areas` | Lists the subject areas, each with its folder name, and whether its own database is current |
+| `slice --area "<name>"`, `slice --all` | Cuts the database of one subject area (its Slice). Rarely run by hand: every command that takes `--area` does it when needed |
+| `units --area "<name>"` | Lists the units of work of a subject area, in the order to write them |
+| `unit <unit-id> --area "<name>" [--part <n>]` | Prints one unit: everything about it, joined, each row with its citation |
+| `assemble-doc <document.md>` | Joins the parts a skill wrote into the document, keeping its answers |
+| `check-doc <document.md> [--area "<name>"] [--unit <unit-id>] [--required <csv>]` | Checks a document a skill wrote: every required row covered, every citation, quote and answer real |
+| `answer <document.md> Q<n> ["<answer>"] [--date <yyyy-mm-dd>]` | Records the answer to an open question in the document itself |
+| `fold-answers <document.md>` | Once: moves an old `<name>.answers.md` into its document and deletes the file |
+| `check-matches --tab <dashboard>/<tab>` | Checks a tab's matches, and the decisions, against `fsd.md` and the Knowledge Base |
+| `find "<term>" [--area "<name>"] [--limit <n>] [--formula "<text>"]`, `find "<term>" --pages` | Lists the columns, or the dashboard pages and reports, that a term may mean, ranked |
 
-The folder name is the subject area's name in lower case with every run of other characters as one hyphen; the exact name is in the Slice's `manifest.csv` (`subject_area`). An unknown name is refused with the list of names (exit 2). Exit 3 means the Slice was written and its `errors.csv` has rows. The folder is rewritten on each run; a folder that is not empty and has no `manifest.csv` is refused.
+Exit codes, for every command: 0 done; 2 wrong usage, a missing input, or a query that could not be run; 3 done, and problems were found.
 
-**What a Slice folder holds**
+### The folders
 
-| File | Holds |
-|---|---|
-| The Knowledge Base's tables | The same file names and columns, with only the rows the subject area needs. Rows are exact copies, in the same order. `coverage`, `coverage_summary` and `catalog_versions` are not carried: they count the whole estate |
-| `errors.csv`, `unparsed.csv` | Only entries about the Slice: an error whose `source_id` is a row or catalog object of the Slice; an `unparsed` row for a kind of object the Slice holds. What was left out is counted in the manifest (`errors_not_copied`, `unparsed_not_copied`) |
-| `schema_tables.csv`, `schema.csv` | The description of exactly the tables in the folder |
-| `manifest.csv` | The subject area, the Knowledge Base it was cut from, the packet size limit, what was left out (by kind, and in `unparsed_not_copied_by_type` by kind and object type), and the table list. The only file with a time stamp |
-| `units.csv` | The work units in the order a document should be written: `unit_id`, `position`, `kind`, `title`, `part`, `parts`, `packet_file`, `line_count`, `required_rows` |
-| `packets/<unit_id>.md` | One packet per unit: everything about the unit already joined, at most `--max-packet-lines` lines (120 unless told otherwise) |
-| `required_rows.csv` | The rows a document must cover (`row_id`, `table`, `unit_id`). `check-doc` reads it |
+One project holds one estate. Everything is in two folders.
 
-**What the walk brings in.** The subject area's presentation tables, columns and hierarchies; the logical columns behind them, the ones their formulas name, and every other column of the same logical tables, shown in this subject area or not (with their tables, sources, mappings and aggregation rules; a column with no presentation column here is marked "NOT SHOWN IN THIS SUBJECT AREA" in its packet); the dimensions and levels; lineage, the physical tables behind them and the table an alias stands for, each **whole**: every column of the table, whether or not a logical column maps it, every key, and the table's definition (the SQL of a table that is a query); the tables each source is built on and the joins it makes between them (a table a source joins comes whole even when nothing is mapped from it); the relationship table of a parent-child source; the keys of the logical tables and of the levels; physical joins with both ends in the Slice (a foreign key says what it points at, so one that points at a table outside the Slice stays out) with the columns at both ends, and business-model joins with either end; variables that an expression, display-name formula, filter or SQL text names inside `VALUEOF(...)` (exactly; when no variable has exactly that name, one whose name differs only in letter case) or refers to, and their init blocks; security rows about any row of the Slice, with the roles of their packages; and, when the estate has a catalog, the reports whose criteria name the subject area (`analysis_criteria.subject_area`, quotes taken off, matched exactly and then ignoring letter case) with their columns, filters, prompts and views, the dashboard pages that place them, the dashboards, the dashboard prompts on those pages, and the saved filters they use. Every reference inside a Slice resolves inside it; a row that is there only to be pointed at (the table at the far end of a join) is counted in the manifest as `boundary_rows`. Things that belong to no subject area (object permissions with no recorded target, role privileges, init blocks and variables the Slice does not use) are in no Slice; the manifest counts them (`not_in_slice:…`) and the overview packet lists the counts and where to find them in the full Knowledge Base.
-
-**Units and packets.** The units are: `overview`; one `logical_table` unit per logical table (tables with measures first), holding its keys (or the statement that the repository records none), its sources, each source's level of detail (or "not recorded"), the physical tables it is built on (by name, in the source's order, with a pointer to the unit that states each), the joins it makes between them with join type and cardinality exactly as written and the columns of the condition, its parent-child relationship table when it names one, and every column with its presentation name, formula, aggregation rules, mappings (each with the type, precision, scale and nullable of the database column it reads) and lineage; one `physical_table` unit per physical table of the Slice (`dbtable-<nn>-<name>`), for the person who builds the new tables: the table's name and container, whether it is an alias and of what, what it is in the database (for a query, its SQL exactly), its keys, pointers to the foreign keys from and to it, the table sources that read it, and every column in repository order with type, precision, scale, nullable and external name, marked `MAPPED` (by which logical columns) or `NOT MAPPED`; `joins` (each foreign key in full: from table and columns to table and columns, pair by pair); `hierarchies` (each level with the level directly above and below it and every key it has with the key's flags; for a parent-child dimension, the relationship table and its member, parent, distance and leaf columns); `variables` (every name used inside `VALUEOF(...)`, the rows that use it, and for each either its `variables` row or the statement "used by name, not defined in the repository"); `security` (each role on a line of its own, with its display name, its name in the repository and its guid, or "not recorded in the repository"); one `reports` unit per dashboard, then one per catalog folder for reports no dashboard places; `saved_filters` when there are any; `gaps` (errors and unread content, with totals per kind and the object types that have no reader, by name).
-
-**Packet size.** No packet is longer than `--max-packet-lines` lines (default 120), so that a model with a short context can take one whole. A unit that is longer is split into parts `-p1`, `-p2` …, each a unit of its own with its own row in `units.csv`, its own packet and its own section in a document. A logical table is cut first between its two halves, what the table offers (the table, its columns with their presentation names, formulas and aggregation rules) and where its data comes from (one table source after the other, each with the physical tables it reads, what it maps each column from, and the lineage through it); then between items. A cut never falls inside an item (a column, a mapping with its lineage line, a join, a report) as long as an item boundary is in reach; only a single value longer than a packet (a long SQL text) is cut, between fence lines, with a note on both sides. Every part repeats the whole header, says "part 2 of 3" in its title and in a header line, and a part that continues something starts with a line saying what it continues.
-
-**What a document must cover.** `required_rows.csv` lists: presentation tables and columns; logical tables, their keys, their measures, their table sources and each join inside a source; physical tables with each definition, each key and each column; joins; dimensions and hierarchies; variables; security rows; report columns that are calculations. A physical table and its columns are required rows of the table's own `physical_table` unit and are cited there only: the other packets name them and point at them with `->`. Where the repository records nothing (no key, no level of detail, no scale, nullable absent) the packet says "not recorded" in words, so that a document does not pass silence off as a fact.
-
-A packet starts with its unit id, kind, subject area, the tables its facts came from, and how many rows it carries that a document must cover. Every fact is followed by the citation of the row it came from; formulas are printed exactly as extracted, a multi-line one between fence lines. The one line that states a row a document must cover ends with `(REQUIRED)`, so a skill needs no list of which kinds of line matter.
-
-```
-- Logical column "Revenue": MEASURE; writeable true; mapped in 1 of 1 table sources. [kb:sampleapp::bmm::SAMPLESALES.Fact Target.Revenue] (REQUIRED)
-    - Shown to report authors as "Revenue" in presentation table "Fact Target"; name set by hand: false. [kb:sampleapp::pres::Sample Sales.Fact Target.Revenue] (REQUIRED)
-    - Aggregation rule (default): ` SUM("SAMPLESALES"."Fact Target"."Revenue")` [kb:sampleapp::bmm::SAMPLESALES.Fact Target.Revenue#aggr0]
-```
-
-The same Knowledge Base always gives the same Slice, byte for byte, apart from `manifest.csv`. Packets are built from the Slice's own tables only.
-
-## Cut a Slice for a tab
-
-```
-java -jar build/obi2pbi.jar slice kb/sampleapp --tab work/test-tab
-```
-
-Cuts `work/<tab>/slice/` from the columns the Operator confirmed in `work/<tab>/decisions.csv` (with `fsd_items.csv` and, when there, `matches.csv`), for the to-be skill. Only `confirmed` decisions count; an empty `row_id` means the item's one proposed column. A confirmed column may be a presentation, logical or report column. The walk is the subject-area walk started from those columns, so the Slice is a subset of the subject areas' Slices; it has the same files, units and packets, plus a table `tab_fields` and a unit `tab-fields` listing every FSD item with its confirmed columns, decision notes, FSD text and anchor (a required row per item; items not confirmed are listed and contribute nothing). `docs/skill-conventions.md`, section 10.10, lists the units and required rows.
-
-```
-tab:          test-tab (work/test-tab)
-decisions:    27 rows: 26 confirmed, 1 rejected
-items:        21 that need data: 18 confirmed; not confirmed, contributing nothing: 1 rejected, 2 unmatched, 0 undecided
-columns:      11 confirmed columns start the walk
-subject area: Sample Sales; as-is document as-is/sampleapp/sample-sales.md exists (Status: reviewed ...)
-units:        30 packets, the largest 120 lines (table-01-fact-revenue-p1; limit 120)
-required:     256 rows a document must cover
-```
-
-`--out`, `--timestamp` and `--max-packet-lines` work as for a subject area. Exit 2, nothing written: no `decisions.csv`, or nothing confirmed. Exit 3, nothing written: a confirmed identifier that is not in the Knowledge Base (named), or a decision that names no column. `decisions.csv` is never changed.
-
-**Gaps packet.** In every Slice, a row of `unparsed` that is only an internal identifier (`@mdsid`, a reference's `@refId`) or the internal `@name` of an element whose expression is read (`Expr`, `WhereClause`, ...) is listed apart, one line per attribute, as "identifier of each not read; its content is read", so that it is not taken for missed content. Which rows these are is decided by the repository adapter (`in/mds/IdentifierAttributes.java`) and recorded in the Slice's manifest (`unparsed_identifiers_only`).
-
-## Join a document from its parts
-
-A skill writes a document as small files, one per section, in `<document without .md>.parts/`. It never reads or rewrites the whole document; the jar builds it.
-
-```
-java -jar build/obi2pbi.jar assemble-doc as-is/sampleapp/sample-sales.md
-```
-
-It joins every `.md` file of `as-is/sampleapp/sample-sales.parts/` in file-name order and writes the document: line feeds, UTF-8, empty lines at the start and end of a part dropped, one empty line between two parts, nothing for an empty part. The same parts always give the same bytes. It prints each part with the lines it became, the number of parts and the number of lines.
-
-Before it overwrites a document, it reads the one that is there. If a question in it has text after `Answer:` that `sample-sales.answers.md` does not hold, **nothing is written**: the questions are printed with the answers as typed, and the exit code is 3. Record the answers in the answers file and run it again. Exit 0: written; 2: no parts folder, no part, or wrong usage.
-
-## Check a skill-written document
-
-```
-java -jar build/obi2pbi.jar check-doc as-is/sampleapp/sample-sales.md --slice slices/sampleapp/sample-sales
-```
-
-It reads the document, the Slice, `sample-sales.answers.md` and `sample-sales.md.review.csv` when they are beside the document, and writes `sample-sales.md.check.csv`: one row per finding, only a header when the document passes. It never changes the document. It prints the status, rows required and covered, citations checked, how many quoted texts were compared with the packets, open and answered question counts, the findings and the warnings, and the findings counted per unit. Each finding names the unit to correct (`unit_id`): for a row that is not covered, the unit whose packet states it; for a finding at a line, the part of the document the line is in, when the document is exactly its parts joined. Exit 0: no finding (warnings do not count); 3: findings; 2: the document or the Slice is missing.
-
-**Each part against its packet.** When the document is its parts joined, every part that is a unit of the Slice (its file is `<nnn>-<unit_id>.md`) is compared with the packets, and what is found is printed unit by unit:
-
-| Finding | Raised when | Fails the check |
+| Path | Holds | Written by |
 |---|---|---|
-| `unknown_citation` | A `[kb:...]` marker names a row that is not in the Slice, or one that no packet states | yes |
-| `citation_from_other_unit` | A marker in a unit's part is stated in another unit's packet and not in its own. A warning: a section may speak about another unit's row | no |
-| `quote_not_in_packet` | A text between backticks, or between fence lines, does not occur character for character in the unit's packet or in any other packet of the Slice | yes |
+| `knowledge/input/rpd/`, `knowledge/input/catalog/` | The OBIEE export | You |
+| `knowledge/full/csv/` | The Knowledge Base, one CSV file per table | The jar's `extract` |
+| `knowledge/full/kb.sqlite` | The same, as one database | `load` |
+| `knowledge/schema.md` | Every table and column, the links between them, and the watch-outs, in readable form | `load` |
+| `knowledge/areas/<area-folder>.sqlite` | One subject area cut out of the database: its Slice | `slice`, or any command with `--area` |
+| `artifacts/subject-areas/<area-folder>/` | The as-is document of a subject area: `as-is.md`, its parts in `as-is.parts/`, the skill's `as-is.notes.md` and `as-is.progress.csv`, the check's `as-is.md.check.csv`, the review's `as-is.md.review.csv` | The as-is and review skills, `assemble-doc`, `check-doc`, `answer` |
+| `artifacts/subject-areas/<area-folder>/to-be-model.md`, `test-plan.md`, `code/dummy-data/` | The shared design, its test plan, the dummy-data specification and files (each document with its parts, notes and progress, as the as-is document) | The to-be, test-plan and dummy-data skills, `dummy-data` |
+| `artifacts/dashboards/<dashboard>/<tab>/` | One tab: `fsd.docx`, `fsd.md`, `fsd.manifest.csv` (a tab with an FSD) or `source.md` (a tab without), `fsd_items.csv`, `matches.csv`, `decisions.csv`, `check.csv`, `trace-questions.md`, `trace-status.md`, `to-be-tab.md`, `test-plan.md` | You (`fsd.docx`, `decisions.csv`), the jar's `fsd-text`, the trace skill or `tab-matches`, `decide`, `check-matches`, the to-be and test-plan skills |
+| `artifacts/subject-areas/<area-folder>/gold-names.csv`, `build/` | The gold names Data Engineering fills in; the generated semantic layer: `views/`, `model/` (the PBIP project), `DEPLOY.md`, `placeholders.csv`, `model-check.csv`, `compare/` | `gold-names` and Data Engineering; `build-model`, `build-compare`, `compare` |
+| `artifacts/stocktake.md`, `artifacts/status.csv` | The map of the estate; where everything stands | `stocktake`, `status` |
+| `artifacts/research/<date>/` | The reports the ask skill writes, one per question | The ask skill |
 
-A quote is what stands between two runs of backticks of the same length on one line, or the lines between two fence lines (three or more backticks or tildes). White space at the two ends of a quote is ignored. So backticks are only for text copied from a packet: a formula, a name, a value. `docs/skill-conventions.md`, section 9, has the exact rules. Parts that are not units (`000-summary.md`, the question sections, `992-not-described.md`) are not compared for quotes; a part named after no unit is listed in a note.
+- Every command takes `--knowledge <folder>` (default `knowledge`). A tab's folder is found under `--artifacts <folder>` (default `artifacts`). The examples below were run on the sample with `--knowledge samples/sampleapp/knowledge --artifacts samples/sampleapp/artifacts`.
+- A folder name for a subject area, a dashboard or a tab is its name in lower case, with every run of other characters as one hyphen: `Sample Sales` gives `sample-sales`. `areas` prints the folder name of each subject area.
+- A subject area is named with `--area`: its name exactly as `areas` lists it, or its Row identifier.
+- **Every command first compares the database with the CSV files** (the manifest's content and the size of every table file) and loads it again when they differ or it is missing, saying so in one line. A command with `--area` cuts the Slice the same way: when it is missing, or when the full database, the scope queries or the tool's version changed since it was cut. No command answers from a database that is out of step.
+- All SQL that names tables of the Knowledge Base is in `tools/queries/*.sql`, one statement to a file: `scope-` and `scope-fact-` (what belongs to a Slice, and facts about the cut), `areas-`, `units-` (the list of units), `unit-` (what a unit prints), `find-` and `matches-`. The Python code names no table and no column of the Knowledge Base, apart from the manifest, the schema tables and the key column; a test checks that. A kind of unit is added or changed by editing query files.
+- `KB_CALL_LOG=<file>` in the environment makes every call append one line (exit code and arguments) to that file; it is an aid for trials and changes nothing else.
 
-A required row is covered when the document cites it as `[kb:<row identifier>]` or lists it under `## Not described` with a reason. A citation of a row that is not in the Slice or that no packet states, a quoted text that is in no packet, an `[answer:Q<n>]` with no such answer, a question without its `Answer:` line, a wrong status line, and a document marked reviewed that has findings or no review log are all findings. `--required <csv>` replaces the Slice's list of required rows with another (columns `row_id`, `table`).
+The exact text rules a skill must follow, and the contract of every file, are in `docs/skill-conventions.md`.
 
-The exact text rules a skill must follow are in `docs/skill-conventions.md`.
+### Load and query: `load`, `sql`, `check-citations`
+
+```
+python tools/kb.py load
+python tools/kb.py sql "SELECT [table], rows FROM kb_tables WHERE kind = 'table' AND rows > 0" --limit 50
+python tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'physical_tables'" --full
+python tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*', 'physical_tables')" --full
+python tools/kb.py sql "SELECT row_id, name FROM physical_tables WHERE name LIKE '%REVENUE%'"
+python tools/kb.py check-citations artifacts/research/2026-12-11/where-samp-revenue-f-is-used.md
+```
+
+```
+loaded:   samples/sampleapp/knowledge/full/kb.sqlite
+size:     2113536 bytes
+tables:   48, with 1322 rows
+lists:    18 list columns, each also as a table <table>__<column>
+schema:   samples/sampleapp/knowledge/schema.md
+```
+
+| Command | Detail |
+|---|---|
+| `load` | Loads every table the manifest lists, every column as text. Nothing is written into `csv/`. The database is built beside the old one and put in its place at the end, so a load that fails leaves the old one whole. Needed only to see what it reports |
+| `sql` | Prints the statement, `rows:` with the number of rows it gave, and the rows up to `--limit` (10 unless given). A value longer than 300 characters is cut unless `--full` is given; a line break inside a value is shown as `\n`; an empty cell as `(empty)`. `--file <query.sql>` reads the statement from a file. `--area "<name>"` queries the Slice of one subject area: the same tables with only its rows |
+| `check-citations` | Prints how many citations it found and how many different rows they name, and each one that names no row, with its line. Text inside fenced blocks is not read. Exit code 3 when a citation names no row, is not closed on its line, or the document has none. It checks that the rows exist, not that the statements about them are true |
+
+**What the database holds beyond the tables of the Knowledge Base.**
+
+| Table | Holds |
+|---|---|
+| `<table>__<column>` | One for each column the schema marks `holds_list` (a cell with several Row identifiers, one to a line). One entry to a row: the key of the row that holds the list, `position` (from 1), `value`, and `value_table`, the table the entry is a row of. A list column cannot be joined on as it is; this table can |
+| `kb_tables` | Every table of the database with its number of rows, and whether it is a table of the Knowledge Base or one added by `load` |
+| `kb_ids` | Every Row identifier and the table it is a row of. It is how `sql` knows which values to print as citations, and what `check-citations` checks against |
+| `kb_links` | Every resolved link between two rows, from a single cell or from a list: `from_table`, `from_id`, `from_column`, `position` (empty for a single cell), `value`, `value_table`. "What points at this row" is one query on it |
+| `kb_scope` | Only in the database of a subject area: what each scope query brought into the Slice (`stage`, `query`, `purpose`, `rows`) |
+
+**What `sql` accepts.** One `SELECT`, which may start with `WITH`. Anything else is refused with exit code 2 and the database is unchanged: a statement that writes, `ATTACH`, `PRAGMA`, two statements in one call. The database is opened read-only as well. A query that runs longer than 60 seconds is stopped. A table or column that does not exist gives the database's message and the query that lists the tables or a table's columns, with exit code 2 and no stack trace. A query that gives no rows ends with exit code 0 and says that this is not proof the thing does not exist.
+
+**The schema is where to start.** `schema_tables` says what each table holds, `schema` what each column means, which table it points at (`references_table`), whether it holds a list (`holds_list`) and what to know before joining on it (`note`), and `schema_watch_outs` lists the known traps, each for one table or for `*`. Two of their column names are words of SQL: write them `[table]` and `[column]`. A trap found in use is added to the watch-outs in `KbSchema`, not worked around in a skill.
+
+**The ask skill** (`skills/obiee-ask`, the agent's "Ask a question about the estate") uses `sql` and `check-citations` and nothing else. It reads the schema and the watch-outs, writes its plan as a chain of declared links, counts before it fetches, and writes a report to `artifacts/research/<date>/<name>.md`. Before the report reaches you it is confirmed twice: the answer is worked out again by another route and the counts compared, every watch-out of the tables used is answered in a line, and `check-citations` passes. The report's status line says which of the three were done. `docs/skill-conventions.md`, section 12, has the contract.
+
+### One subject area: `areas`, `slice`
+
+A skill never reads the whole Knowledge Base. It works on the Slice of one subject area: a database of its own with the same tables and only the rows the subject area needs.
+
+```
+python tools/kb.py areas
+python tools/kb.py slice --area "Sample Sales"
+```
+
+```
+subject areas: 3
+...
+3. Sample Sales
+   folder name: sample-sales
+   columns: 49, of which measures: 8
+   database: current
+```
+
+```
+slice: "Sample Sales" -> samples/sampleapp/knowledge/areas/sample-sales.sqlite
+rows:  670
+   stage 1        1  scope-1-1-subject-area
+   stage 1       55  scope-1-2-presentation
+   stage 1       35  scope-1-3-drill-paths
+   stage 1       49  scope-1-4-logical-columns-shown
+   stage 2        3  scope-2-1-named-in-formulas
+   ...
+   stage 8       95  scope-8-3-gaps
+       (rows each scope query brought; kept in the table kb_scope of the area's database)
+```
+
+What belongs to a Slice is decided by the queries `tools/queries/scope-*.sql` and by nothing else. Each names rows as table and Row identifier and may read what the queries before it chose. The queries of one stage run in order, and the stage is repeated until a whole pass adds nothing; then the next stage runs. In short they bring: the subject area with its presentation tables, columns and drill paths; the logical columns shown and the ones their formulas name; the logical tables whole, with their sources and row filters; lineage and the physical tables behind it, each whole; the joins; the reports whose criteria name the subject area, with their pages and saved filters; permissions and role privileges; the variables used and their uses (`variable_uses`); and the errors and gaps about those rows. The purpose line at the top of each query file says exactly what it brings. An unknown subject area is refused with the list of names (exit code 2).
+
+### Units of work: `units`, `unit`
+
+```
+python tools/kb.py units --area "Sample Sales"
+python tools/kb.py unit table-02-fact-target --area "Sample Sales"
+```
+
+```
+units: 27, in the order to write them; rows a document must cover: 274
+each line: position. identifier (kind; parts; rows to cover) title
+1. overview (overview; 1 part; 6 to cover) Overview of subject area "Sample Sales"
+2. table-01-fact-revenue (logical_table; 1 part; 30 to cover) Logical table "Fact Revenue"
+...
+9. dbtable-01-employee (physical_table; 1 part; 6 to cover) Physical table "EMPLOYEE"
+...
+22. joins (joins; 1 part; 24 to cover) Joins: how the tables relate
+23. hierarchies (hierarchies; 1 part; 8 to cover) Hierarchies: the drill paths
+24. variables (variables; 1 part; 1 to cover) Variables: values set per user or per repository
+25. security (security; 1 part; 7 to cover) Security: who may see or change what
+26. reports (reports; 1 part; 0 to cover) Reports built on the subject area
+27. gaps (gaps; 1 part; 0 to cover) Gaps: what was not read, and what went wrong
+```
+
+The units, in writing order: the overview; one per logical (business) table; one per physical (database) table, stated whole for the person who builds the new tables; joins; hierarchies; variables; security; reports; saved filters, when there are any; gaps. A unit is not a file: it is printed on demand from the Slice.
+
+`unit` prints three head lines, then blocks. Each block has the purpose of the query that gave it as its heading. A line that states a row ends with the row's citation, and with `REQUIRED` when a document must cover the row. A formula or SQL text is printed exactly as extracted, between back quotes or fence lines.
+
+```
+unit table-02-fact-target (kind logical_table): Logical table "Fact Target"
+part 1 of 1: this is the whole unit.
+rows the document must cover: 9 in this unit, each on a line that ends with REQUIRED. To cite a row, copy the marker in square brackets at the end of its line exactly.
+
+## The logical table.
+- logical table: Fact Target; business model: SAMPLESALES; table sources the repository declares for it: 1; columns (counted): 5; of which measures: 2; not shown to report authors in this subject area: 0; table sources described below: 1 [kb:sampleapp::bmm::SAMPLESALES.Fact Target] REQUIRED
+
+## The keys of the logical table.
+- Keys: not recorded. The repository declares no key for this logical table.
+...
+- logical column: Revenue; is: MEASURE; writeable: true; mapped in: 1 of 1 table sources: "SAMP_TARGETS_F" [kb:sampleapp::bmm::SAMPLESALES.Fact Target.Revenue] REQUIRED
+  - shown to report authors as: Revenue; in presentation table: Fact Target [kb:sampleapp::pres::Sample Sales.Fact Target.Revenue] REQUIRED
+  - aggregation rule: ` SUM("SAMPLESALES"."Fact Target"."Revenue")`; is the default rule: yes [kb:sampleapp::bmm::SAMPLESALES.Fact Target.Revenue#aggr0]
+```
+
+A unit is whole: it is listed once, however long it is. One longer than 400 lines is printed in parts (`--part <n>`; the second line says which part it is and how many there are), and no row is cut in two between parts. Where the repository records nothing (no key, no level of detail, nullable absent) the unit says so in words, so that a document does not pass silence off as a fact. What a document must cover is listed in `docs/skill-conventions.md`, section 7.
+
+### Write and check a document: `assemble-doc`, `check-doc`
+
+A skill writes a document as small files, one per section, in `<document without .md>.parts/`: `000-summary.md`, one `<nnn>-<unit-id>.md` per unit, and the question sections. It never rewrites the whole document; the tool builds it.
+
+```
+python tools/kb.py assemble-doc artifacts/subject-areas/sample-sales/as-is.md
+python tools/kb.py check-doc artifacts/subject-areas/sample-sales/as-is.md
+python tools/kb.py check-doc artifacts/subject-areas/sample-sales/as-is.md --unit table-02-fact-target
+```
+
+`assemble-doc` joins every `.md` file of the parts folder in file-name order: line feeds, UTF-8, empty lines at the start and end of a part dropped, one empty line between two parts, nothing for an empty part. The same parts always give the same bytes. It prints each part with the lines it became, the number of parts and the number of lines. Exit code 0: written. 2: no parts folder, no part, or an old answers file still beside the document; nothing written. 3: not written, because a typed answer is not yet recorded (see "Answers" below).
+
+`check-doc` finds the subject area from the document (the row `| Subject area | <name> |` of the table at its top) and from the folder the document is in; when the two disagree it stops and asks for `--area`. It makes sure the Slice is current, takes from it the rows the document must cover and the text of every unit, and writes `<document>.check.csv`: one row per finding, only a header when the document passes. It never changes the document.
+
+```
+document:   samples/sampleapp/artifacts/subject-areas/sample-sales/as-is.md (status: reviewed)
+area:       Sample Sales (named in the document)
+required:   274 rows
+covered:    274 rows (0 only listed as not described)
+citations:  673 [kb:...] checked, 0 [answer:...] checked
+questions:  14 open, 0 answered
+quotes:     229 texts between backticks or fence lines compared with the units
+findings:   0  -> samples/sampleapp/artifacts/subject-areas/sample-sales/as-is.md.check.csv
+warnings:   0
+```
+
+| Finding | Meaning |
+|---|---|
+| `not_covered` | A required row is neither cited nor listed under `## Not described` |
+| `unknown_citation` | A citation names a row that is not in the subject area's Slice, or one that no unit states, or is not closed on its line |
+| `quote_not_in_unit` | In a unit's part, a text between backticks or between fence lines is not in what any unit prints, character for character |
+| `citation_from_other_unit` | **Warning.** In a unit's part, a citation that another unit states and its own does not. A section may speak about another unit's row |
+| `unknown_answer` | An `[answer:Q<n>]` names a question that has no answer under `## Answered questions` |
+| `malformed_question` | A question lacks one of its lines, has a wrong heading or a reused number; an answered question has no date or no answer; or the Open questions section is missing |
+| `not_described_without_reason` | An entry under `## Not described` gives no reason |
+| `bad_status` | Line 1 is not a status line |
+| `reviewed_with_findings` | Marked reviewed, and the check has findings |
+| `reviewed_without_review_log` | Marked reviewed, and there is no `<document>.review.csv` beside it |
+
+Each finding names the unit to correct (`unit_id`). Exit code 0: no finding (warnings do not count); 3: findings; 2: a missing input or a subject area it cannot tell. A part named `<nnn>-<unit-id>.md` (or `<nnn>-<unit-id>-p<n>.md`) is compared with that unit; the other parts have their citations checked and their quotes not. So backticks are only for text copied from a unit: a formula, a name, a value. `--required <csv>` replaces the units' list of required rows with another (columns `row_id`, `table`).
+
+`--unit <unit-id>` checks one unit while the document is being written. It reads only that unit's part files, so the document need not be assembled; it prints the same counts for that unit and writes nothing, not even `<document>.check.csv`. Not checked then: the other units, the status line, the questions.
+
+### Answers: `answer`, `fold-answers`
+
+The answer to an open question is kept in the document itself. There is no answers file.
+
+```
+python tools/kb.py answer artifacts/subject-areas/sample-sales/as-is.md Q1 "Time." --date 2026-12-11
+```
+
+```
+recorded:   Q1, answered 2026-12-11, in artifacts/subject-areas/sample-sales/as-is.md
+answer:     Time.
+The question now stands under 'Answered questions'. A statement that rests on the answer cites [answer:Q1].
+```
+
+The question is moved, under its number, from `## Open questions` to the end of `## Answered questions`, with a line `Answered: <date>` and the answer after `Answer:`, exactly as given. Nothing else is changed. Leave the answer text out to record what was typed after `Answer:` in the document. It works on any markdown file with an Open questions section, also a tab's `trace-questions.md`.
+
+- A recorded answer is never changed or removed. Refused with exit code 2 and nothing written: a number that is not an open question, one that is already answered, an empty answer, an answer that differs from one typed in the document.
+- `assemble-doc` carries the section `## Answered questions` over from the document that is there, and leaves an answered question out of Open questions. It refuses to overwrite a document that holds a typed answer not yet recorded: the questions are printed and the exit code is 3. So do not delete a document to regenerate it.
+- A statement that rests on an answer cites it as `[answer:Q<n>]`.
+- `fold-answers <document.md>` is for a document from before that still has `<name>.answers.md` beside it (for `trace-questions.md`: `trace.answers.md`). It puts every answer of that file under Answered questions with its date and deletes the file. Until then `assemble-doc` writes nothing.
 
 ## From an FSD to checked matches
 
-One folder per FSD, `work/<tab>/`. The Operator puts the FSD there as `fsd.docx`; the trace skill proposes a column for each item; `check-matches` checks the proposal; the Operator records the verdicts. The exact columns and values of every file are in `docs/skill-conventions.md`, section 10.
+One folder per tab, `artifacts/dashboards/<dashboard>/<tab>/`. The Operator puts the FSD there as `fsd.docx`; the trace skill proposes a column for each item; `check-matches` checks the proposal; the Operator records the verdicts. The exact columns and values of every file are in `docs/skill-conventions.md`, section 10.
 
 ### Turn the FSD into text
 
+This is the jar's command.
+
 ```
-java -jar build/obi2pbi.jar fsd-text work/sample-sales-monthly/fsd.docx
+java -jar build/obi2pbi.jar fsd-text artifacts/dashboards/sales-overview/monthly/fsd.docx
 ```
 
 It reads the `.docx` with the JDK's zip and XML support and writes, beside it:
@@ -427,44 +622,60 @@ It reads the `.docx` with the JDK's zip and XML support and writes, beside it:
 | [t1.r2.c1] F1 | [t1.r2.c2] Year | [t1.r2.c3] Calendar year of the order | [t1.r2.c4] Current year |
 ```
 
-Headings are the paragraphs styled "heading 1" to "heading 6" (or "Title"); a list keeps its bullets or numbers; a merged cell's other positions are cells of their own, `(merged with t1.r2.c1)`, so rows stay aligned; an empty cell keeps its anchor. Not read: images, comments, deleted text of tracked changes, headers, footers. An old `.doc` is refused with a request to save it as `.docx`; a file that is not a zip, or a zip with no `word/document.xml`, is refused by name (exit 2). `--out <folder>` writes elsewhere. A `fsd.sections` folder with no `index.md` is not this command's and is refused.
+Headings are the paragraphs styled "heading 1" to "heading 6" (or "Title"); a list keeps its bullets or numbers; a merged cell's other positions are cells of their own, `(merged with t1.r2.c1)`, so rows stay aligned; an empty cell keeps its anchor. Not read: images, comments, deleted text of tracked changes, headers, footers, footnotes. An old `.doc` is refused with a request to save it as `.docx`; a file that is not a zip, or a zip with no `word/document.xml`, is refused by name (exit 2). `--out <folder>` writes elsewhere. A `fsd.sections` folder with no `index.md` is not this command's and is refused.
 
-`work/sample-sales-monthly/fsd.docx` is a test FSD built from `fsd-source.md` by `src/test/java/obi2pbi/FsdDocxGenerator.java` (JDK only: headings as Word heading styles, the tables as Word tables, the list as a Word list): `java -cp build/classes/main:build/classes/test obi2pbi.FsdDocxGenerator work/sample-sales-monthly/fsd-source.md work/sample-sales-monthly/fsd.docx`.
+`samples/sampleapp/artifacts/dashboards/sales-overview/monthly/fsd.docx` is a test FSD built from `fsd-source.md` beside it by `src/test/java/obi2pbi/FsdDocxGenerator.java` (JDK only: headings as Word heading styles, the tables as Word tables, the list as a Word list): `java -cp build/classes/main:build/classes/test obi2pbi.FsdDocxGenerator <fsd-source.md> <fsd.docx>`.
 
-### Look a business term up
+### Look a business term up: `find`
 
 ```
-java -jar build/obi2pbi.jar find-columns kb/sampleapp "net revenue" --subject-area "Sample Sales"
-java -jar build/obi2pbi.jar find-columns kb/sampleapp --formula-contains "VALUEOF(NQ_SESSION"
+python tools/kb.py find "net revenue" --area "Sample Sales" --limit 2
+python tools/kb.py find --formula "VALUEOF("
 ```
 
-A short ranked list of presentation columns, by plain text matching (no AI), for the trace skill, which never opens a Knowledge Base file. It compares the term's words with each presentation column's name, its logical column's name, the table names and the logical column's formulas, ignoring letter case, punctuation and plural endings, and taking a short word as an abbreviation of a longer one (`Discnt` for discount, `Rep` for representative), which counts for less. Columns whose whole name is the term come first, then those with all its words, then those with some; inside a group a word in the column's own name counts more than one in a table's name or a formula. For each candidate it prints the Row identifier as a document cites it, the subject area, presentation table and column, the logical column, whether it is a measure and its default aggregation, the formula of a derived column, the database columns behind it through lineage, and the report columns that use it (when the estate has a catalog).
+A short ranked list of the columns users see, by plain text matching (no AI), for the trace skill. It compares the term's words with each presentation column's name, its logical column's name, the table names and the logical column's formulas, ignoring letter case, punctuation and plural endings, and taking a short word as an abbreviation of a longer one (`Discnt` for discount), which counts for less. Columns whose whole name is the term come first, then those with all its words, then those with some.
+
+```
+find "net revenue" in samples/sampleapp/knowledge, subject area "Sample Sales"
+words looked for: net, revenue
+candidates: 16, the first 2 shown (--limit 2)
+
+1. [kb:sampleapp::pres::Sample Sales.Fact Revenue.Revenue]  (some words: revenue; not found: net; score 3)
+   subject area "Sample Sales", presentation table "Fact Revenue", column "Revenue"
+   logical column [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue]: measure, default aggregation SUM [kb:sampleapp::bmm::SAMPLESALES.Fact Revenue.Revenue#aggr0]
+   database columns: [kb:sampleapp::phys::xe.SAMPLESALES.SAMP_REVENUE_A.REVENUE], ... (4 paths to the database)
+   report columns: not known (no catalog in this Knowledge Base)
+```
 
 | Argument | Meaning |
 |---|---|
-| `<kb-folder>` | A Knowledge Base written by `extract` |
-| `"<term>"` | The words to look for, in quotes when several |
-| `--subject-area <name>` | Only this subject area (its exact name or Row identifier) |
-| `--formula-contains <text>` | Only columns one of whose formulas contains the text (letter case and runs of spaces ignored); the term may then be left out. Each candidate then shows which formula matched and its text (around the match, when it is long) |
+| `"<term>"` | The words to look for, in quotes when several. May be left out when `--formula` is given |
+| `--area "<name>"` | Only the columns of this subject area |
+| `--formula "<text>"` | Only columns one of whose formulas contains the text (letter case and runs of spaces ignored). Each candidate then has a line saying which formula matched, with its text (around the match, when it is longer than 160 characters) |
 | `--limit <n>` | At most n candidates (default 10); the count of all is printed |
+| `--pages` | Look for a dashboard, a dashboard page or a report, not for a column |
 
-It writes nothing. Exit 0, also when nothing matches (it says so); 2 for wrong usage.
+With `--pages` the words are compared with the name and catalog path of every dashboard, dashboard page and report (a page's dashboard name counts too). For a page it prints the Row identifier to put in `fsd_items.csv` (`existing_id` of the `replaces` row), its dashboard, its position, and the reports placed on it with their subject areas; for a dashboard, its pages; for a report, its subject areas and the pages that place it.
 
-### Name the page the tab replaces
+`find` writes nothing. Exit code 0, also when nothing matches (it says so); 2 for wrong usage or no Knowledge Base. A name that matches is not proof of the same meaning, and no candidate is not proof that the thing does not exist.
 
-```
-java -jar build/obi2pbi.jar find-pages kb/sampleapp-v607 "overview" --limit 3
-```
-
-Plain text search of dashboards, dashboard pages and reports by name and catalog path (a page's dashboard name counts too). For a page: the Row identifier to put in `fsd_items.csv` (`existing_id` of the `replaces` row), its dashboard, its position, and the reports placed on it with their subject areas; for a dashboard, its pages; for a report, its subject areas and the pages that place it. A Knowledge Base built without a catalog has no page to name, and it says so. Writes nothing; exit 0, or 2 for wrong usage.
-
-### Check the matches
+### Check the matches: `check-matches`
 
 ```
-java -jar build/obi2pbi.jar check-matches work/sample-sales-monthly --kb kb/sampleapp
+python tools/kb.py check-matches --tab sales-overview/monthly
 ```
 
 It reads `fsd.md`, `fsd_items.csv` and `matches.csv` (written by the trace skill), `decisions.csv` when the Operator has written it, and the Knowledge Base, and writes `check.csv`: one row per finding (`finding`, `severity`, `file`, `row`, `item_id`, `row_id`, `detail`), only a header when nothing is wrong. It never changes the other files and does not judge whether a match means the right thing.
+
+```
+tab:        samples/sampleapp/artifacts/dashboards/sales-overview/monthly (fsd.md, fsd_items.csv, matches.csv)
+knowledge:  samples/sampleapp/knowledge
+items:      21 that need data, and 1 naming what the tab replaces
+matches:    29 rows (27 proposed, 2 unmatched)
+decisions:  none yet (decisions.csv is written by the Operator)
+failures:   0  -> samples/sampleapp/artifacts/dashboards/sales-overview/monthly/check.csv
+warnings:   1 {derived_column=1}  (in the same file; they do not fail the check)
+```
 
 | Finding | Severity | Raised when |
 |---|---|---|
@@ -475,13 +686,13 @@ It reads `fsd.md`, `fsd_items.csv` and `matches.csv` (written by the trace skill
 | `unknown_item` | failure | `matches.csv` or `decisions.csv` names an item that is not in `fsd_items.csv` |
 | `bad_value` | failure | A value the contract does not allow: confidence outside 0-100 or its band, an unknown status, `proposed` with no column, a decision other than `confirmed` / `rejected` |
 | `derived_column` | warning | The column is computed by a formula and has no database column of its own |
-| `differs_from_existing_report` | warning | The FSD names the page the tab replaces, and the column is not among that page's report columns; the detail names the page's report columns that share a word with the item |
+| `differs_from_existing_report` | warning | The FSD names the page the tab replaces, and the column is not among that page's report columns |
 
 Exit 0: no failure (warnings do not count); 3: failures; 2: a missing input or wrong usage. When the Knowledge Base has no catalog, or the FSD names no page it replaces, the comparison with the existing report is skipped and the run says so.
 
 ### Record the decisions
 
-The Operator writes `work/<tab>/decisions.csv` by hand; no program writes it. `slice` and the later skills use the confirmed rows only.
+`decisions.csv` holds the Operator's verdicts. Either write it yourself, or tell the agent and it records each verdict with `python tools/kb.py decide --tab <dashboard>/<tab> <item_id> confirmed|rejected [--row <row identifier>] [--note "..."]`. The command appends a row, or replaces the verdict on the same item and column and says so. It refuses an unknown item, a missing column where the item has several proposals or none, and a rejection of a column that was not proposed. The agent records only what you said, never a verdict of its own. The later skills use the confirmed rows only.
 
 | Column | Meaning |
 |---|---|
@@ -497,33 +708,40 @@ The Operator writes `work/<tab>/decisions.csv` by hand; no program writes it. `s
 "F4","rejected","","no region in Sample Sales; ask the FSD author"
 ```
 
-Copy a `row_id` from `matches.csv` or from `find-columns` (without the square brackets and the `kb:` before it), and run `check-matches` again afterwards: it checks the decisions too.
+Copy a `row_id` from `matches.csv` or from `find` (without the square brackets and the `kb:` before it), and run `check-matches` again afterwards: it checks the decisions too.
 
-## The developer test of a document
+## The migration's own commands (Epic 7)
 
-A developer must be able to read an as-is document and know the subject area as it is today without going to the source (`docs/templates/as-is-template.md`). The test measures that.
+Each is `python tools/kb.py <command> --help` for the details; all take `--knowledge` and `--artifacts`.
 
-```
-java -jar build/obi2pbi.jar quiz --slice slices/sampleapp/sample-sales --out work/quiz/sample-sales
-java -jar build/obi2pbi.jar quiz-score --questions work/quiz/sample-sales --answers work/quiz/sample-sales/answers.md
-```
+| Command | What it does |
+|---|---|
+| `stocktake` | Writes `artifacts/stocktake.md`: the counts of the estate, which tabs need which subject areas, what no report uses, reports on no tab, and a proposed order of work (each step one subject area and the tabs it frees). Exit 3 when there is no catalog or no report column is linked to the repository: then no order can be proposed, and the document says why |
+| `tab-matches --tab <dashboard>/<tab>` | For a tab without an FSD: writes `fsd_items.csv`, `matches.csv` and `source.md` from the reports placed on the page. A report column linked to the repository is proposed with confidence 100; one that is not (a calculation, an unresolved name) is unmatched with the reason. `--list` lists every tab with its folder and what has been done |
+| `decide` | Records one of the Operator's verdicts in `decisions.csv` (see "Record the decisions") |
+| `used --area "<name>"`, `units --used`, `unit --used` | What the tabs use of a subject area: walking out from the presentation columns that reports placed on dashboard pages use, whether as a report column or named inside a formula, a filter or a prompt. With `--used`, every row stays `REQUIRED` (the shared design covers the whole subject area) and a row no tab uses is marked `REQUIRED, not used by any tab` |
+| `dummy-data --area "<name>"` | Makes invented rows for the new tables from `code/dummy-data/spec.csv`, and checks keys, references and hierarchies. Same file, same bytes. The format is `docs/dummy-data-spec.md` |
+| `gold-names --area "<name>"` or `--all` | Writes `artifacts/subject-areas/<area-folder>/gold-names.csv`: every database table and column of the subject area, whether a tab uses it, and the gold table and column Data Engineering fills in. A rerun keeps every name filled in, adds new rows and keeps a row no longer there as `gone`; a name given in another subject area's file is copied, two different names are a conflict (exit 3) |
+| `check-spec --area "<name>" [--partial]` | With `--partial` (one story of a MEPIC at a time), the design's items not in the spec yet are listed as still to do, not findings. Checks the build spec the agent wrote (`to-be-model.spec.json`) against the reviewed design: every item has its entry, every value stands word for word in its item, what the design leaves open stays open, the spec is not older than the design. Findings in `to-be-model.spec.check.csv`. Exit 0 passes, 3 findings |
+| `build-model --area "<name>" [--partial]` | With `--partial`, builds the part of the model the spec holds so far and lists the rest in `build/to-do.csv` (`status` shows "partly built"). From the build spec that `check-spec` passes (written from the reviewed shared design), `gold-names.csv` and `custom_instructions/semantic-layer.md`: the view scripts, the semantic model as a PBIP project (TMDL), the deployment checklist, under `build/`. Same inputs, same bytes. Exit 3 when a placeholder is left or the model check finds a break of the practices; 2 when the design is not reviewed |
+| `build-compare --area "<name>"`, `compare <obiee.csv> <model.csv> --keys <n>` | The comparison kit (`build/compare/`), layer by layer: profiles of each gold table against OBIEE's database (`gold/<TABLE>/`, from the build spec and `gold-names.csv`), the view tests and the measure tests of the reviewed test plan; and the exact comparison of two exported results (exit 3 on any difference, written to `result.csv`) |
+| `shared-views` | Every reporting view of the estate (one per OBIEE business table), the subject areas that read it, and whether its file in `artifacts/shared-views/` is written and reviewed (`artifacts/shared-views/shared-views.csv`); the subject areas in the suggested order, one at a time |
+| `status` | Writes `artifacts/status.csv`: every subject area and tab of the Knowledge Base, the state of each document (none, draft, reviewed, changed since review), open questions and findings, decisions, unresolved fields, the MEPIC, and the next step with the BMad agent and menu item to ask. Exit 3 when a status line cannot be read, a folder matches nothing in the Knowledge Base, or a name in `mepics.md` matches nothing |
 
-`quiz` generates questions from a Slice, the same ones on every run for the same `--per-category` (default 3) and `--seed` (default 1), spread over tables. Categories: a field's database column through a named source, a measure's aggregation, a column's formula, a source's content filter, grain, and tables and joins, business-model joins, database joins, hierarchy levels and level keys, the parent-child definition, a variable's default and init SQL, row filters, permissions, a column's type and nullability, a table's key, a query table's SQL, and report formulas when the Slice holds reports. Questions name objects as a developer would, never by Row identifier. It writes `questions.md` (give it, with the document, to the answerer) and `answer-key.csv` (the answers, exactly as in the Slice, with the rows they come from and `not_recorded` where the export does not hold the answer; never give it to the answerer). It prints the number of questions per category.
-
-`quiz-score` reads the answers (`Q<n>: <answer>` per line; `not in the document`, `not recorded`; `docs/skill-conventions.md`, section 11), marks each right, wrong or missing, writes `score.csv` beside the key and prints the counts per category. Names are compared ignoring case, quotes and white space; formulas and SQL ignoring runs of white space only; lists item by item. Exit 0 only when every answer is right; 3 otherwise; 2 for wrong usage.
+`check-doc`, `assemble-doc` and `answer` work on the shared design, the tab's design and the test plan as on the as-is document; the kind of document is its file name. What each holds and what the check reports is in `docs/skill-conventions.md`, section 14.
 
 ## Compare with the reference Knowledge Base
 
 `reference/knowledge-base/` holds the Python extractor's output for the sample estates `sampleapp` and `bi-analytics-2013` (repositories) and `sampleapp-v607` (catalog). To check the jar against it:
 
 ```
-java -jar build/obi2pbi.jar extract estates/sampleapp
-./build.sh compare sampleapp                               # every table in kb/sampleapp
+java -jar build/obi2pbi.jar extract estates/sampleapp --estate sampleapp --out samples/sampleapp/knowledge/full/csv
+./build.sh compare sampleapp                               # every table in samples/sampleapp/knowledge/full/csv
 ./build.sh compare sampleapp physical_tables physical_columns
 ./build.sh compare sampleapp unparsed --where object_type=PhysicalTable
 ```
 
-For each table it reports rows missing, extra rows, and differing cells. It ignores the reference's `_guarded` columns and skips `manifest`, `schema` and `schema_tables` (`compare-all`, below, compares the manifest too). Options: `--kb <folder>`, `--ref <folder>`, `--source <estate folder>` (default `estates/<estate>`), `--where <column>=<v1>,<v2>` (keep these rows), `--where-not <column>=<value>` (leave these rows out; one value per option, repeatable), `--show <n>`, `--show-explained <n>`.
+For each table it reports rows missing, extra rows, and differing cells. It ignores the reference's `_guarded` columns and skips `manifest`, `schema` and `schema_tables` (`compare-all`, below, compares the manifest too). Options: `--kb <folder>` (default `samples/<estate>/knowledge/full/csv`), `--ref <folder>`, `--source <estate folder>` (default `estates/<estate>`), `--where <column>=<v1>,<v2>` (keep these rows), `--where-not <column>=<value>` (leave these rows out; one value per option, repeatable), `--show <n>`, `--show-explained <n>`.
 
 Differences that are intended are listed, with numbers, in `docs/port-guide/00-read-me-first.md`. Any other difference is a bug. The comparison knows twelve of the intended ones and checks each cell or row; it never passes a difference because of the column it is in:
 
@@ -554,7 +772,7 @@ On the two sample repositories the comparison of every repository table, `errors
 On the sample catalog (`sampleapp-v607`, 5,371 files, about three seconds, in a 96 MB heap) the comparison of every table, unfiltered, leaves nothing unexplained:
 
 ```
-java -jar build/obi2pbi.jar extract estates/sampleapp-v607
+java -jar build/obi2pbi.jar extract estates/sampleapp-v607 --estate sampleapp-v607 --out samples/sampleapp-v607/knowledge/full/csv
 ./build.sh compare sampleapp-v607
 ```
 
@@ -572,9 +790,9 @@ build.cmd compare-all           # Windows
 This is the evidence that the port matches the first attempt. It needs the three sample estates under `estates/` (above) and takes about fifteen seconds. It:
 
 1. builds the jar;
-2. runs `extract` on `estates/sampleapp`, `estates/bi-analytics-2013` and `estates/sampleapp-v607`, writing `kb/<estate>`;
+2. runs `extract` on `estates/sampleapp`, `estates/bi-analytics-2013` and `estates/sampleapp-v607`, writing `samples/<estate>/knowledge/full/csv`;
 3. compares all 39 reference tables for each estate, row by row and cell by cell, and `manifest.csv` key by key;
-4. builds two small estates with both halves under `build/compare-all/` (the first attempt's hand-made pair and `src/test/fixtures/linked-estate`), runs the jar and, if Python 3 is installed, the first attempt's Python program on each, and compares the two outputs. This is the only place where a report column links to a repository;
+4. builds two small estates with both halves under `build/compare-all/` (`src/test/fixtures/constructed-cases` and `src/test/fixtures/linked-estate`), runs the jar and, if Python 3 is installed, the first attempt's Python program on each, and compares the two outputs. This is the only place where a report column links to a repository;
 5. writes `documents/implementation-artifacts/kb-comparison-report.md` and prints the totals.
 
 ```
@@ -585,24 +803,40 @@ rows:     60,138 reference rows compared
 unexplained differences: 0
 ```
 
-The exit code is 0 only when all three estates were compared and nothing is unexplained. The report is written for a reader who has not seen the code: what was compared and how, a line for every table of every estate, each deliberate difference that occurred with its counts and three real examples, anything unexplained, and what the comparison does not prove. It never shows the value of a variable. A sample estate whose folder is missing is reported as not confirmed. `--no-extract` compares what is already in `kb/` and `build/compare-all/`; `--out <file>` writes the report elsewhere.
+The exit code is 0 only when all three estates were compared and nothing is unexplained. The report is written for a reader who has not seen the code: what was compared and how, a line for every table of every estate, each deliberate difference that occurred with its counts and three real examples, anything unexplained, and what the comparison does not prove. It never shows the value of a variable. A sample estate whose folder is missing is reported as not confirmed. `--no-extract` compares what is already in `samples/<estate>/knowledge/full/csv` and `build/compare-all/`; `--out <file>` writes the report elsewhere.
 
 ## Where things are
 
 | Path | Holds |
 |---|---|
 | `src/main/java/obi2pbi/cli` | `Main` and one class per command |
-| `src/main/java/obi2pbi/core` | The model, identifiers, `ReportLineage` (the link from report columns to the repository), `KbSchema`, the one place every table and column is declared, `Slice` (the walk), `Packets` (units and packet text), `Citation` and `DocCheck`, and `SliceSchema` for the Slice's own tables; for an FSD, the document model (`FsdDocument`, with the anchors), `ColumnSearch` (behind `find-columns`), `MatchSchema` (the columns of `fsd_items`, `matches`, `decisions` and `check`), `MatchCheck`, `PageSearch` (behind `find-pages`) and `TabDecisions` (the starting columns of a tab's Slice) |
+| `src/main/java/obi2pbi/core` | The model, identifiers, `ReportLineage` (the link from report columns to the repository), `VariableUses` (the names inside `VALUEOF(...)`), and `KbSchema`, the one place every table, column and watch-out is declared; the FSD document model (`FsdDocument`, with the anchors). |
 | `src/main/java/obi2pbi/in/xml` | The recording XML layer and the audit that finds unread content |
 | `src/main/java/obi2pbi/in/mds` | The repository reader |
 | `src/main/java/obi2pbi/in/catalog` | The Web Catalog reader: discovery, name decoding, the path index and resolver, and one reader per object type |
-| `src/main/java/obi2pbi/in/kb` | Reading a CSV table back, and a whole Knowledge Base or Slice folder through its manifest |
+| `src/main/java/obi2pbi/in/kb` | Reading a CSV table back, and a whole Knowledge Base through its manifest (the table-lineage sheet and the Java tests read with it) |
 | `src/main/java/obi2pbi/in/docx` | The FSD reader: a `.docx` opened as a zip, its document, styles and numbering read into the document model |
-| `src/main/java/obi2pbi/out` | The CSV writer, the Knowledge Base writer, the Slice writer, the packet writer and `FsdMarkdownWriter` (`fsd.md` and its sections) |
-| `skills/` | The migration agent (`obiee-migration-agent`) and its skills (`obiee-as-is`, `obiee-review`): plain markdown, copied to `.agents/skills/` (GitHub Copilot, started from `.github/agents/obiee-migration-agent.agent.md`) and `.claude/skills/` (Claude) by `./build.sh skills` |
-| `docs/skill-conventions.md` | The text rules for skill-written documents that `check-doc` relies on, and (section 10) the contract of the FSD, items, matches, decisions and check files |
-| `src/test/java/obi2pbi` | The test runner, the tests, `KbCompare`, and `KbCompareReport`, which writes the comparison report |
-| `src/test/fixtures` | Small hand-made input: a repository (`testrpd`), an estate with both halves (`linked-estate`), an FSD as the XML parts of a `.docx` with the `fsd.md` it must give (`fsd`), and a tab's match files with one fault of each kind (`matches`) |
-| `work/<tab>/` | One folder per FSD; `work/sample-sales-monthly/` holds the test FSD (`fsd-source.md`, `fsd.docx`, `fsd.md`) |
+| `src/main/java/obi2pbi/out` | The CSV writer, the Knowledge Base writer and `FsdMarkdownWriter` (`fsd.md` and its sections) |
+| `src/test/java/obi2pbi` | The test runner, the Java tests, `KbCompare`, and `KbCompareReport`, which writes the comparison report |
+| `src/test/fixtures` | Small hand-made input: a repository (`testrpd`), two estates with both halves (`linked-estate`, `constructed-cases`), an FSD as the XML parts of a `.docx` with the `fsd.md` it must give (`fsd`), and a tab's match files with one fault of each kind (`matches`) |
+| `tools/kb.py` | The entry point of the Python tool: it lists the commands and hands each to its module |
+| `tools/kb_store.py` | Where the folders are, loading the CSV files into the database, opening it (`load`) |
+| `tools/kb_sql.py`, `tools/kb_citations.py` | `sql`; the citation form and `check-citations` |
+| `tools/kb_queries.py` | Reads the predefined queries of `tools/queries/` and runs them |
+| `tools/kb_areas.py` | `areas`, `slice`: runs the scope queries in stages |
+| `tools/kb_units.py` | `units`, `unit`: prints what the unit queries give |
+| `tools/kb_assemble.py` | `assemble-doc`, `answer`, `fold-answers` |
+| `tools/kb_doccheck.py` | `check-doc` |
+| `tools/kb_find.py`, `tools/kb_matches.py` | `find`; `check-matches` |
+| `tools/queries/` | Every SQL statement that names tables of the Knowledge Base, one to a file: `scope-`, `scope-fact-`, `areas-`, `units-`, `unit-`, `find-`, `matches-` |
+| `tools/test_*.py`, `tools/fixtures/` | The tool's tests (Python's `unittest`, run by the build) and what they compare with: a small estate with a catalog and its expected units (`catalog-estate`), and the expected tables of the sample Slices as row counts and checksums (`slice-rows.csv`) |
+| `skills/` | The steps of the migration (`obiee-migration`, offered on our agents' menus) and the skills they use (`obiee-as-is`, `obiee-trace`, `obiee-to-be`, `obiee-review`, `obiee-ask`): plain markdown, copied to `.agents/skills/` (GitHub Copilot, started from `.github/agents/obiee-migration.agent.md`) and `.claude/skills/` (Claude) by `./build.sh skills` |
+| `docs/skill-conventions.md` | The folders and commands, the text rules for skill-written documents that `check-doc` relies on (sections 1 to 9), the contract of the FSD, items, matches, decisions and check files (10), the ask skill (12), helpers (13), and the designs and test plans (14) |
+| `custom_instructions/` | The team's own rules for the agent's skills: `to-be-design.md` (scope, reporting views and their names, what goes to Data Engineering, types), followed by every design where a rule is set; `semantic-layer.md` (the build settings, the team's modelling conventions, deployment), read by `build-model` and the design |
+| `knowledge/` | The estate of the project: `input/` for the export, `full/csv/` as `extract` wrote it, `full/kb.sqlite` loaded from it, `areas/` with one database per subject area, `schema.md`. Git-ignored, except `README.md`, `schema.md` and the two notes in `input/` |
+| `artifacts/` | Everything written from the Knowledge Base: `subject-areas/<area-folder>/`, `dashboards/<dashboard>/<tab>/`, `research/<date>/` |
+| `samples/<name>/` | A sample estate with its own `knowledge/` (git-ignored; made with `extract`) and `artifacts/` (in git: the worked examples) |
+| `estates/` | Git-ignored. `estates/<estate>` may hold the input of a sample estate. The earlier top-level `kb/`, `slices/`, `as-is/`, `work/` and `research/` are gone (Story 7.11): everything is under `knowledge/`, `artifacts/` and `samples/` |
+| `archive/` | What was built and then replaced, kept so nothing is lost; each folder has a README that says by what |
 | `documents/implementation-artifacts/kb-comparison-report.md` | The last full comparison with the reference Knowledge Base |
 | `docs/port-guide/` | What the Python program does, and the list of deliberate differences |

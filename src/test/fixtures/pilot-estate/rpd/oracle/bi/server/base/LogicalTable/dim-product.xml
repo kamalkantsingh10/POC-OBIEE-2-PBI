@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LogicalTable mdsid="lt_prod" name="Dim Product" xmlns="http://www.oracle.com/obis/repository" subjectAreaRef="/oracle/bi/server/base/BusinessModel/pilot-sales-bm.xml#bm_sales">
+<LogicalColumn mdsid="lc_line" name="Product Line" isWriteable="false"/>
+<LogicalColumn mdsid="lc_brand" name="Brand" isWriteable="false"/>
+<LogicalColumn mdsid="lc_pname" name="Product" isWriteable="false"/>
+<LogicalColumn mdsid="lc_pack" name="Pack Size" isWriteable="false"/>
+<LogicalKey mdsid="lt_prod_key" name="Dim Product Key" isPrimary="true"><RefColumns><RefLogicalColumn refId="lt_prod_k1" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-product.xml#lc_pname"/></RefColumns></LogicalKey>
+<RefTableSources><RefLogicalTableSource refId="lt_prod_s" logicalTableSourceRef="/oracle/bi/server/base/LogicalTableSource/lts-dim-product.xml#lt_prod_lts"/></RefTableSources>
+</LogicalTable>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LogicalTable mdsid="lt_date" name="Dim Date" xmlns="http://www.oracle.com/obis/repository" subjectAreaRef="/oracle/bi/server/base/BusinessModel/pilot-sales-bm.xml#bm_sales">
+<LogicalColumn mdsid="lc_year" name="Year" isWriteable="false"/>
+<LogicalColumn mdsid="lc_qtr" name="Quarter" isWriteable="false"/>
+<LogicalColumn mdsid="lc_month" name="Month" isWriteable="false"/>
+<LogicalKey mdsid="lt_date_key" name="Dim Date Key" isPrimary="true"><RefColumns><RefLogicalColumn refId="lt_date_k1" logicalColumnRef="/oracle/bi/server/base/LogicalTable/dim-date.xml#lc_month"/></RefColumns></LogicalKey>
+<RefTableSources><RefLogicalTableSource refId="lt_date_s" logicalTableSourceRef="/oracle/bi/server/base/LogicalTableSource/lts-dim-date.xml#lt_date_lts"/></RefTableSources>
+</LogicalTable>

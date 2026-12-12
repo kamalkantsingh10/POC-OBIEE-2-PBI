@@ -1,0 +1,8 @@
+"unit","line","kind","detail","action"
+"joins","18","missing","Database joins: the printout's rule for pairing columns has a condition (same length) that the sentence left out","corrected: added the condition as printed"
+"hierarchies","5","wrong","It is not marked as a time dimension; the printout says marked as a time dimension: not recorded","corrected: Marked as a time dimension: not recorded."
+"variables","3","misquoted","Paraphrase 'holds no variable that the expressions point at' and 'uses no variable' did not match the printout's wording","corrected: printout's sentence on variables and VALUEOF names"
+"reports","3","wrong","States that the export records no report built on the subject area, but the reports were not examined; the count 0 is unchecked","corrected: count of 0 stated as counted, not checked"
+"_summary","18","wrong","Opening said the subject area has no report built on it, though reports were not examined","corrected: count 0 stated as unchecked"
+"gaps","_","misquoted","Identifiers paragraph said the export holds no missing meaning; the printout says they are not to be reported as content not read","corrected: printout's wording"
+"_observations","3","unsupported","Observation said the source maps State ID 'not from STATE_ID'; the cited row only says it maps State ID from POP_CITY.ID","corrected: cut back to the cited row's claim"

@@ -2,12 +2,13 @@
 # The only build path (Architecture AD-15): javac --release 11, jar, and the project's own test runner.
 #
 #   ./build.sh                      compile, build build/obi2pbi.jar, build/kb-extract.jar and build/table-lineage.jar, run every test
+#                                   (the Java tests, then the tests of tools/kb.py; Python 3.8 or later is needed)
 #   ./build.sh test [filter]        the same, running only tests whose name contains the filter
 #   ./build.sh compare <estate> [table ...] [--kb <folder>] [--source <estate folder>] [--where column=v1,v2]
 #                                   [--where-not column=value] [--show-explained n]
-#                                   compare kb/<estate> (or --kb) with reference/knowledge-base
+#                                   compare samples/<estate>/knowledge/full/csv (or --kb) with reference/knowledge-base
 #   ./build.sh compare-all [--out <report file>] [--no-extract]
-#                                   extract the three sample estates into kb/, compare every table with the
+#                                   extract the three sample estates into samples/<estate>/knowledge/full/csv, compare every table with the
 #                                   reference, and write documents/implementation-artifacts/kb-comparison-report.md
 #   ./build.sh skills               copy each folder of skills/ unchanged to .agents/skills/ and .claude/skills/
 #                                   (the agent and its skills are edited only under skills/; a test compares the copies)
@@ -42,10 +43,22 @@ compile() {
     javac --release 11 -encoding UTF-8 -Xlint:all -Werror -cp "$MAIN_OUT" -d "$TEST_OUT" @build/test-sources.txt
 }
 
+# The tools that work on the Knowledge Base after the jar has written it (tools/kb.py): Python, standard library only.
+python_tests() {
+    local python
+    python="$(command -v python3 || command -v python || true)"
+    if [ -z "$python" ]; then
+        echo "python not found: tools/kb.py needs Python 3.8 or later, and its tests could not be run" >&2
+        return 1
+    fi
+    "$python" -m unittest discover -s tools -p 'test_*.py'
+}
+
 case "${1:-build}" in
     build)
         compile
         java -cp "$MAIN_OUT:$TEST_OUT" obi2pbi.TestRunner
+        python_tests
         echo "built $JAR, $EXTRACT_JAR and $LINEAGE_JAR"
         ;;
     test)

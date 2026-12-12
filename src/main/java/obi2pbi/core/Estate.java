@@ -68,6 +68,8 @@ public final class Estate {
     public final List<LineageRow> lineage = new ArrayList<>();
     /** Built by {@link ReportLineage#resolve} once both halves are merged: one row per report column. */
     public final List<ReportLineageRow> reportLineage = new ArrayList<>();
+    /** Built by {@link ReportColumnUses#resolve} once both halves are merged: one row per column reference in a text. */
+    public final List<ReportColumnUse> reportColumnUses = new ArrayList<>();
 
     public final List<Unparsed> unparsed = new ArrayList<>();
     public final List<ExtractionError> errors = new ArrayList<>();
@@ -135,6 +137,7 @@ public final class Estate {
         lists.put("analysis_prompts", analysisPrompts);
         lists.put("saved_filters", savedFilters);
         lists.put("report_lineage", reportLineage);
+        lists.put("report_column_uses", reportColumnUses);
         return lists;
     }
 
@@ -178,6 +181,7 @@ public final class Estate {
         analysisPrompts.addAll(other.analysisPrompts);
         savedFilters.addAll(other.savedFilters);
         reportLineage.addAll(other.reportLineage);
+        reportColumnUses.addAll(other.reportColumnUses);
         unparsed.addAll(other.unparsed);
         errors.addAll(other.errors);
         halvesPresent.putAll(other.halvesPresent);

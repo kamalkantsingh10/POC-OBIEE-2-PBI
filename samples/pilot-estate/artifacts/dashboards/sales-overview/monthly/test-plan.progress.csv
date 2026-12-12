@@ -1,0 +1,31 @@
+item,status,last_test,last_question,note
+_run,start,0,0,"Status: reviewed 2026-12-11 (2 findings corrected, 0 turned into questions, 2 questions open; reviewed in the same session as the writing)"
+revenue-by-month-c0-0,written,001,0,
+revenue-by-month-c0-1,written,002,0,
+revenue-by-month-c0-2,written,003,0,
+revenue-by-month-c0-3,written,004,0,
+margin-by-month-c0-0,written,005,0,
+margin-by-month-c0-1,written,006,0,
+margin-by-month-c0-2,written,007,0,
+margin-by-month-c0-3,written,008,0,
+margin-by-month-c0-4,written,009,0,
+P01,written,010,0,
+P02,written,011,0,
+P03,written,012,0,
+P04,written,013,1,
+revenue-by-month-c0-0,reviewed,001,1,0 findings
+revenue-by-month-c0-1,reviewed,002,1,0 findings
+revenue-by-month-c0-2,reviewed,003,1,0 findings
+revenue-by-month-c0-3,reviewed,004,1,0 findings
+margin-by-month-c0-0,reviewed,005,1,0 findings
+margin-by-month-c0-1,reviewed,006,1,0 findings
+margin-by-month-c0-2,reviewed,007,1,0 findings
+margin-by-month-c0-3,reviewed,008,1,0 findings
+margin-by-month-c0-4,reviewed,009,1,0 findings
+P01,reviewed,010,1,0 findings
+P02,reviewed,011,1,0 findings
+P03,reviewed,012,1,0 findings
+P04,reviewed,013,1,0 findings
+_questions,reviewed,1,0 findings
+_summary,reviewed,1,0 findings
+_document,reviewed,1,2026-12-11

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PhysicalTable mdsid="pt_reg" name="W_REGION_D" type="none" xmlns="http://www.oracle.com/obis/repository" containerRef="/oracle/bi/server/base/Schema/pilot-dw.xml#psch">
+<DBMapItem name="DefaultMulDB"><Value>W_REGION_D</Value></DBMapItem>
+<PhysicalColumn mdsid="pc_r_key" name="REGION_KEY" dataType="INT" nullable="true"/>
+<PhysicalColumn mdsid="pc_r_name" name="REGION_NAME" dataType="VARCHAR" nullable="true"/>
+<PhysicalColumn mdsid="pc_r_ctry" name="COUNTRY_NAME" dataType="VARCHAR" nullable="true"/>
+<PhysicalKey mdsid="pk_reg" name="W_REGION_D_PK"><RefColumns><RefColumn columnRef="/oracle/bi/server/base/PhysicalTable/w-region-d.xml#pc_r_key"/></RefColumns></PhysicalKey>
+</PhysicalTable>

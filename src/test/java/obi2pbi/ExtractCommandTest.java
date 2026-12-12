@@ -23,8 +23,103 @@ public final class ExtractCommandTest {
             "logical_tables.csv", "lts_column_map.csv", "lts_joins.csv", "lts_tables.csv", "manifest.csv", "physical_columns.csv", "physical_joins.csv", "physical_keys.csv",
             "physical_table_definitions.csv", "physical_tables.csv", "presentation_columns.csv",
             "presentation_hierarchies.csv", "presentation_level_columns.csv", "presentation_levels.csv",
-            "presentation_subject_areas.csv", "presentation_tables.csv", "report_lineage.csv", "saved_filters.csv", "schema.csv", "schema_tables.csv",
-            "security_rls.csv", "unparsed.csv", "variables.csv");
+            "presentation_subject_areas.csv", "presentation_tables.csv", "report_column_uses.csv", "report_lineage.csv", "saved_filters.csv", "schema.csv", "schema_tables.csv", "schema_watch_outs.csv",
+            "security_rls.csv", "unparsed.csv", "variable_uses.csv", "variables.csv");
+
+    public void testTheEstateNameCanBeGivenWhenTheFolderIsNotNamedForIt() throws Exception {
+        // knowledge/input holds the export; the folder's name says nothing about the estate.
+        Path work = TestSupport.work("cmd-estate-name");
+        Path input = TestSupport.estateFrom(work.resolve("knowledge"), "input", TestSupport.testRpd());
+        Path kb = work.resolve("knowledge/full/csv");
+        TestSupport.Run run = TestSupport.run("extract", input.toString(), "--estate", "sales-prod", "--out", kb.toString());
+        Check.equal(0, run.exit, "exit code: " + run.err);
+        Check.contains(run.out, "estate:   sales-prod (rpd)", "estate line");
+        Check.equal("sales-prod", TestSupport.table(kb, "manifest").value(TestSupport.row(TestSupport.table(kb, "manifest"), "key", "rpd_ids"), "value"), "the manifest names the estate");
+        for (String id : TestSupport.column(TestSupport.table(kb, "physical_tables"), "row_id")) {
+            Check.that(id.startsWith("sales-prod::"), "every row identifier begins with the estate name: " + id);
+        }
+        // The project's note in each half folder changes nothing, and a half with nothing else is absent.
+        java.nio.file.Files.write(input.resolve("rpd/PUT-THE-EXPORT-HERE.md"), new byte[] {'x'});
+        java.nio.file.Files.createDirectories(input.resolve("catalog"));
+        java.nio.file.Files.write(input.resolve("catalog/PUT-THE-EXPORT-HERE.md"), new byte[] {'x'});
+        Path again = work.resolve("again");
+        TestSupport.Run noted = TestSupport.run("extract", input.toString(), "--estate", "sales-prod", "--out", again.toString());
+        Check.equal(0, noted.exit, "with the notes: " + noted.err);
+        Check.contains(noted.out, "estate:   sales-prod (rpd)", "the catalog half with only the note is absent");
+        for (String file : List.of("unparsed.csv", "coverage.csv", "physical_tables.csv")) {
+            Check.that(java.util.Arrays.equals(java.nio.file.Files.readAllBytes(kb.resolve(file)), java.nio.file.Files.readAllBytes(again.resolve(file))), file + " is the same with the notes");
+        }
+        Path empty = work.resolve("empty/input");
+        java.nio.file.Files.createDirectories(empty.resolve("rpd"));
+        java.nio.file.Files.createDirectories(empty.resolve("catalog"));
+        java.nio.file.Files.write(empty.resolve("rpd/PUT-THE-EXPORT-HERE.md"), new byte[] {'x'});
+        TestSupport.Run none = TestSupport.run("extract", empty.toString(), "--estate", "sales-prod", "--out", work.resolve("y").toString());
+        Check.equal(2, none.exit, "an input folder with no export yet");
+        Check.contains(none.err, "holds no export yet", "says so plainly");
+        TestSupport.Run bad = TestSupport.run("extract", input.toString(), "--estate", "Sales Prod", "--out", work.resolve("x").toString());
+        Check.equal(2, bad.exit, "a name that is not allowed is refused");
+        Check.contains(bad.err, "--estate", "and the message says how to give another");
+    }
+
+    /** Story 7.12: the halves read where they are, with --rpd and --catalog, give the Knowledge Base an estate folder gives. */
+    public void testTheHalvesCanBeGivenWhereTheyAreAndGiveTheSameKnowledgeBase() throws Exception {
+        Path work = TestSupport.work("cmd-halves");
+        Path estate = work.resolve("le");
+        TestSupport.copyTree(TestSupport.root().resolve("src/test/fixtures/linked-estate"), estate);
+        Path byFolder = work.resolve("by-folder");
+        Check.equal(0, TestSupport.run("extract", estate.toString(), "--out", byFolder.toString(), "--timestamp", "t").exit, "by the folder");
+
+        Path byHalves = work.resolve("by-halves");
+        TestSupport.Run run = TestSupport.run("extract", "--rpd", estate.resolve("rpd").toString(), "--catalog",
+                estate.resolve("catalog").toString(), "--estate", "le", "--out", byHalves.toString(), "--timestamp", "t");
+        Check.equal(0, run.exit, "exit code: " + run.err);
+        Check.contains(run.out, "estate:   le (rpd + catalog)", "both halves read");
+        for (String file : FILES) {
+            if (file.equals("manifest.csv")) {
+                continue;   // it records the input as typed
+            }
+            Check.that(java.util.Arrays.equals(Files.readAllBytes(byFolder.resolve(file)), Files.readAllBytes(byHalves.resolve(file))),
+                    file + " is the same, byte for byte");
+        }
+        CsvTable manifest = TestSupport.table(byHalves, "manifest");
+        Check.contains(manifest.value(TestSupport.row(manifest, "key", "corpus_root"), "value"), "--rpd ", "the manifest says how the input was given");
+
+        // The repository may be named by its base folder; the catalog may be left out.
+        Path base = estate.resolve("rpd/oracle/bi/server/base");
+        Path rpdOnly = work.resolve("rpd-only");
+        TestSupport.Run fromBase = TestSupport.run("extract", "--rpd", base.toString(), "--estate", "le", "--out", rpdOnly.toString());
+        Check.equal(0, fromBase.exit, "from the base folder: " + fromBase.err);
+        Check.contains(fromBase.out, "estate:   le (rpd)", "the repository only");
+        Check.that(java.util.Arrays.equals(Files.readAllBytes(byFolder.resolve("physical_tables.csv")),
+                Files.readAllBytes(rpdOnly.resolve("physical_tables.csv"))), "the same repository tables");
+    }
+
+    public void testWrongHalvesAreRefusedBeforeAnythingIsWritten() throws Exception {
+        Path work = TestSupport.work("cmd-halves-wrong");
+        Path estate = work.resolve("le");
+        TestSupport.copyTree(TestSupport.root().resolve("src/test/fixtures/linked-estate"), estate);
+        Path out = work.resolve("out");
+        Path binary = TestSupport.write(work.resolve("Sales.rpd"), "not xml");
+        Object[][] cases = {
+            {new String[] {"--rpd", estate.resolve("rpd").toString(), "--out", out.toString()}, "--estate <name> is needed"},
+            {new String[] {"--rpd", binary.toString(), "--estate", "le", "--out", out.toString()}, "MDS XML"},
+            {new String[] {"--rpd", work.resolve("nowhere").toString(), "--estate", "le", "--out", out.toString()}, "is not a folder"},
+            {new String[] {"--rpd", estate.resolve("catalog").toString(), "--estate", "le", "--out", out.toString()}, "no oracle/bi/server/base/"},
+            {new String[] {"--catalog", work.resolve("nowhere").toString(), "--estate", "le", "--out", out.toString()}, "is not a folder (--catalog)"},
+            {new String[] {estate.toString(), "--rpd", estate.resolve("rpd").toString(), "--estate", "le", "--out", out.toString()}, "not both"},
+            {new String[] {"--rpd", estate.resolve("rpd").toString(), "--estate", "Le Bad", "--out", out.toString()}, "--estate"},
+        };
+        for (Object[] c : cases) {
+            String[] arguments = (String[]) c[0];
+            String[] line = new String[arguments.length + 1];
+            line[0] = "extract";
+            System.arraycopy(arguments, 0, line, 1, arguments.length);
+            TestSupport.Run run = TestSupport.run(line);
+            Check.equal(2, run.exit, String.join(" ", arguments));
+            Check.contains(run.err, (String) c[1], String.join(" ", arguments));
+        }
+        Check.that(!Files.exists(out), "nothing written");
+    }
 
     public void testHappyPathWritesTheTablesAndPrintsCounts() {
         Path work = TestSupport.work("cmd-happy");
@@ -205,7 +300,7 @@ public final class ExtractCommandTest {
                 .directory(work.toFile()).redirectErrorStream(true).start();
         String output = new String(process.getInputStream().readAllBytes(), "UTF-8");
         Check.equal(0, process.waitFor(), "exit code of java -jar: " + output);
-        Check.equal(FILES, TestSupport.fileNames(work.resolve("kb/testrpd")), "written to kb/<estate> under the working folder");
+        Check.equal(FILES, TestSupport.fileNames(work.resolve("knowledge/full/csv")), "written to knowledge/full/csv under the working folder");
 
         Process bad = new ProcessBuilder(java, "-jar", jar.toString(), "nonsense")
                 .directory(work.toFile()).redirectErrorStream(true).start();

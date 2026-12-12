@@ -95,12 +95,7 @@ Numbered; each with why it matters, assumed meanwhile, how to get the answer, `A
 
 ## The developer test
 
-A gate, not a spot check.
-
-1. `java -jar build/obi2pbi.jar quiz --slice <slice> --out <folder>` generates questions from the Slice, deterministically, covering every category a developer needs: a field's database column through a given source; a measure's aggregation; a formula; which source has a content filter and what it is; a join's type and columns; a hierarchy's level order; a variable's default and init SQL; a row filter's text; a column's type; whether a column is nullable as recorded. The answer key is written separately and is never shown to the answerer.
-2. A fresh agent, given only the document (no Slice, no Knowledge Base, no code), answers each question, or answers "not in the document".
-3. `java -jar build/obi2pbi.jar quiz-score` marks each answer against the key: right, wrong, or missing.
-4. **Pass mark: every question answered right, except those whose answer the export does not hold** (the key marks these, and the right answer is then "not recorded"). A wrong answer is a defect of the document; a missing answer is a gap in the template or the generator.
+Dropped (Story 7.11, 2026-12-11). A document is checked by `check-doc` and by its review, best done in a new chat.
 
 ## To-be notes
 

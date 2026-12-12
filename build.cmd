@@ -6,7 +6,7 @@ rem   build.cmd test [filter]        the same, running only tests whose name con
 rem   build.cmd compare ^<estate^> [table ...] [--kb ^<folder^>] [--source ^<estate folder^>] [--where column=v1,v2]
 rem                                  [--where-not column=value] [--show-explained n]
 rem   build.cmd compare-all [--out ^<report file^>] [--no-extract]
-rem                                  extract the three sample estates into kb\, compare every table with the
+rem                                  extract the three sample estates into samples\<estate>\knowledge\full\csv, compare every table with the
 rem                                  reference, and write documents\implementation-artifacts\kb-comparison-report.md
 rem   build.cmd skills               copy each folder of skills\ unchanged to .agents\skills\ and .claude\skills\
 rem                                  (the agent and its skills are edited only under skills\; a test compares the copies)
@@ -66,6 +66,15 @@ exit /b 0
 :build
 call :compile || exit /b 1
 java -cp "%MAIN_OUT%;%TEST_OUT%" obi2pbi.TestRunner || exit /b 1
+rem The tools that work on the Knowledge Base after the jar has written it (tools\kb.py): Python, standard library only.
+set PYTHON=
+where python >nul 2>nul && set PYTHON=python
+if not defined PYTHON (where py >nul 2>nul && set PYTHON=py)
+if not defined PYTHON (
+    echo python not found: tools\kb.py needs Python 3.8 or later, and its tests could not be run
+    exit /b 1
+)
+%PYTHON% -m unittest discover -s tools -p "test_*.py" || exit /b 1
 echo built %JAR%, %EXTRACT_JAR% and %LINEAGE_JAR%
 exit /b 0
 

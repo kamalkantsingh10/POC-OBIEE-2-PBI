@@ -1,0 +1,415 @@
+# Every command the trial run made, in order, with the first lines of what each printed.
+# Model: Claude Haiku, fresh context. Taken from the run's own record on 2026-12-11.
+
+Files read: 
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-migration-agent/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/SKILL.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/report.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/confirm.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/sql.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/report.md
+  /home/kamal/office-work/POC-OBIEE-2-PBI/skills/obiee-ask/references/confirm.md
+
+--- 1
+$ ls tools/ && ls samples/sampleapp-v607/ && ls samples/sampleapp-v607/knowledge | head -50 && ls samples/sampleapp-v607/artifacts 2>/dev/null | head
+__pycache__
+kb.py
+kb_citations.py
+kb_sql.py
+kb_store.py
+test_kb.py
+
+--- 2
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls tools/ && ls samples/sampleapp-v607/ && ls samples/sampleapp-v607/knowledge | head -50 && ls samples/sampleapp-v607/artifacts 2>/dev/null | head
+__pycache__
+kb.py
+kb_citations.py
+kb_sql.py
+kb_store.py
+test_kb.py
+
+--- 3
+$ ls -R samples/sampleapp-v607/knowledge | head -60; ls -la samples/sampleapp-v607/artifacts 2>&1 | head -3
+samples/sampleapp-v607/knowledge:
+full
+schema.md
+
+samples/sampleapp-v607/knowledge/full:
+csv
+
+--- 4
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && ls -R samples/sampleapp-v607/knowledge | head -60; ls -la samples/sampleapp-v607/artifacts 2>&1 | head -3
+samples/sampleapp-v607/knowledge:
+full
+schema.md
+
+samples/sampleapp-v607/knowledge/full:
+csv
+
+--- 5
+$ python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/sampleapp-v607/knowledge
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 0
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 6
+$ python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/sampleapp-v607/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 7
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]" --limit 100 --knowledge samples/sampleapp-v607/knowledge
+query: SELECT k.[table], k.rows, t.description FROM kb_tables k JOIN schema_tables t ON t.[table] = k.[table] WHERE k.kind = 'table' ORDER BY t.layer, k.[table]
+rows:  47
+1.
+   table: aggregation_rules
+   rows: 0
+   description: How each measure is aggregated: its default rule and any rule that replaces the default for particular dimensions.
+
+--- 8
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py sql "SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'" --limit 50 --full --knowledge samples/sampleapp-v607/knowledge
+query: SELECT watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table = '*'
+rows:  4
+1.
+   watch_out_id: W01
+   watch_out: An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count.
+2.
+
+--- 9
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM dashboards WHERE name = 'git test dashboard'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM dashboards WHERE name LIKE '%git test%'" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K
+query: SELECT count(*) FROM dashboards WHERE name = 'git test dashboard'
+rows:  1
+column: count(*)
+1. 2
+query: SELECT row_id, name FROM dashboards WHERE name LIKE '%git test%'
+rows:  2
+
+--- 10
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT [table], [column], meaning, references_table, holds_list, note FROM schema WHERE [table] IN ('dashboards','dashboard_pages','dashboard_contents') ORDER BY [table], CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT applies_to_table, watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('dashboards','dashboard_pages','dashboard_contents','analyses','analysis_criteria','report_lineage')" --limit 50 --full --knowledge $K
+query: SELECT [table], [column], meaning, references_table, holds_list, note FROM schema WHERE [table] IN ('dashboards','dashboard_pages','dashboard_contents') ORDER BY [table], CAST(position AS INTEGER)
+rows:  23
+1.
+   table: dashboard_contents
+   column: row_id
+   meaning: Row identifier: <container row_id>#page<n> for a dashboard's page reference, <container row_id>#item<n> for a reference on a page.
+
+--- 11
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) FROM dashboards WHERE name = 'git test dashboard'" --knowledge $K; python3 tools/kb.py sql "SELECT row_id, name FROM dashboards WHERE name LIKE '%git test%'" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT * FROM manifest" --limit 20 --full --knowledge $K
+query: SELECT count(*) FROM dashboards WHERE name = 'git test dashboard'
+rows:  1
+column: count(*)
+1. 2
+query: SELECT row_id, name FROM dashboards WHERE name LIKE '%git test%'
+rows:  2
+
+--- 12
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT [table], [column], meaning, references_table, holds_list, note FROM schema WHERE [table] IN ('dashboards','dashboard_pages','dashboard_contents') ORDER BY [table], CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT applies_to_table, watch_out_id, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('dashboards','dashboard_pages','dashboard_contents','analyses','analysis_criteria','report_lineage')" --limit 50 --full --knowledge $K
+query: SELECT [table], [column], meaning, references_table, holds_list, note FROM schema WHERE [table] IN ('dashboards','dashboard_pages','dashboard_contents') ORDER BY [table], CAST(position AS INTEGER)
+rows:  23
+1.
+   table: dashboard_contents
+   column: row_id
+   meaning: Row identifier: <container row_id>#page<n> for a dashboard's page reference, <container row_id>#item<n> for a reference on a page.
+
+--- 13
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS n, resolution, element FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard') GROUP BY resolution, element ORDER BY element, resolution" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard')" --limit 100 --full --knowledge $K
+query: SELECT count(*) AS n, resolution, element FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard') GROUP BY resolution, element ORDER BY element, resolution
+rows:  1
+1.
+   n: 2
+   resolution: exact
+   element: {com.siebel.analytics.web/dashboard/v1.1}dashboardPageRef
+
+--- 14
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS n, resolution, element FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard') GROUP BY resolution, element ORDER BY element, resolution" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard')" --limit 100 --full --knowledge $K
+query: SELECT count(*) AS n, resolution, element FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard') GROUP BY resolution, element ORDER BY element, resolution
+rows:  1
+1.
+   n: 2
+   resolution: exact
+   element: {com.siebel.analytics.web/dashboard/v1.1}dashboardPageRef
+
+--- 15 (failed)
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN ('[kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1]'.replace('[kb:','').replace(']',''), 'git_test_dash/_portal/git test dashboard/page 1') OR container_id IN (SELECT target_id FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard'))" --limit 100 --full --knowledge $K
+Exit code 2
+error: near "(": syntax error
+the column names table and column are words of SQL: write them [table] and [column]. Text goes in single quotes.
+
+--- 16 (failed)
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN ('[kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1]'.replace('[kb:','').replace(']',''), 'git_test_dash/_portal/git test dashboard/page 1') OR container_id IN (SELECT target_id FROM dashboard_contents WHERE container_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard'))" --limit 100 --full --knowledge $K
+Exit code 2
+error: near "(": syntax error
+the column names table and column are words of SQL: write them [table] and [column]. Text goes in single quotes.
+
+--- 17
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN ('sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1', 'sampleapp-v607::cat::git_test_dash/_portal/git test dashboard/page 1')" --limit 100 --full --knowledge $K
+query: SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN ('sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1', 'sampleapp-v607::cat::git_test_dash/_portal/git test dashboard/page 1')
+rows:  4
+1.
+   row_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1#item0]
+   container_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1]
+   element: {com.siebel.analytics.web/dashboard/v1.1}reportRef
+
+--- 18
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN ('sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1', 'sampleapp-v607::cat::git_test_dash/_portal/git test dashboard/page 1')" --limit 100 --full --knowledge $K
+query: SELECT row_id, container_id, element, position, reference, resolution, target_id, target_kind, detail FROM dashboard_contents WHERE container_id IN ('sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1', 'sampleapp-v607::cat::git_test_dash/_portal/git test dashboard/page 1')
+rows:  4
+1.
+   row_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1#item0]
+   container_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1]
+   element: {com.siebel.analytics.web/dashboard/v1.1}reportRef
+
+--- 19
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS n, resolution FROM report_lineage GROUP BY resolution ORDER BY n DESC" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'report_lineage' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column], references_table, holds_list FROM schema WHERE [table] IN ('analyses','analysis_criteria','analysis_columns') AND (references_table <> '' OR holds_list = 'true' OR [column] IN ('name','subject_area','catalog_path','row_id'))" --limit 80 --knowledge $K
+query: SELECT count(*) AS n, resolution FROM report_lineage GROUP BY resolution ORDER BY n DESC
+rows:  3
+1.
+   n: 5806
+   resolution: unresolved
+2.
+
+--- 20
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS n, resolution FROM report_lineage GROUP BY resolution ORDER BY n DESC" --limit 50 --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'report_lineage' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column], references_table, holds_list FROM schema WHERE [table] IN ('analyses','analysis_criteria','analysis_columns') AND (references_table <> '' OR holds_list = 'true' OR [column] IN ('name','subject_area','catalog_path','row_id'))" --limit 80 --knowledge $K
+query: SELECT count(*) AS n, resolution FROM report_lineage GROUP BY resolution ORDER BY n DESC
+rows:  3
+1.
+   n: 5806
+   resolution: unresolved
+2.
+
+--- 21 (failed)
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, name, catalog_path FROM analyses WHERE row_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT c.row_id, c.analysis_id, c.subject_area, c.[column] AS x FROM analysis_criteria c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --limit 20 --full --knowledge $K
+Exit code 2
+query: SELECT row_id, name, catalog_path FROM analyses WHERE row_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  2
+1.
+   row_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type]
+   name: revenues by product type
+
+--- 22 (failed)
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, name, catalog_path FROM analyses WHERE row_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --limit 10 --full --knowledge $K; python3 tools/kb.py sql "SELECT c.row_id, c.analysis_id, c.subject_area, c.[column] AS x FROM analysis_criteria c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --limit 20 --full --knowledge $K
+Exit code 2
+query: SELECT row_id, name, catalog_path FROM analyses WHERE row_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  2
+1.
+   row_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type]
+   name: revenues by product type
+
+--- 23
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT c.row_id, c.analysis_id, c.subject_area FROM analysis_criteria c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'analysis_columns' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K
+query: SELECT c.row_id, c.analysis_id, c.subject_area FROM analysis_criteria c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  2
+1.
+   row_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type#criteria0]
+   analysis_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type]
+   subject_area: "A - Sample Sales"
+
+--- 24
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT c.row_id, c.analysis_id, c.subject_area FROM analysis_criteria c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT [column], meaning, references_table, holds_list, note FROM schema WHERE [table] = 'analysis_columns' ORDER BY CAST(position AS INTEGER)" --limit 80 --full --knowledge $K
+query: SELECT c.row_id, c.analysis_id, c.subject_area FROM analysis_criteria c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  2
+1.
+   row_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type#criteria0]
+   analysis_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type]
+   subject_area: "A - Sample Sales"
+
+--- 25
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS columns_n, sum(formula = '') AS no_formula, sum(is_computation = 'true') AS computations FROM analysis_columns WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --knowledge $K; python3 tools/kb.py sql "SELECT c.analysis_id, c.row_id, c.position, c.column_id, c.heading, c.formula, c.is_computation, c.uses_eval FROM analysis_columns c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') ORDER BY c.analysis_id, CAST(c.position AS INTEGER)" --limit 60 --full --knowledge $K
+query: SELECT count(*) AS columns_n, sum(formula = '') AS no_formula, sum(is_computation = 'true') AS computations FROM analysis_columns WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  1
+1.
+   columns_n: 5
+   no_formula: 0
+   computations: 0
+
+--- 26
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS columns_n, sum(formula = '') AS no_formula, sum(is_computation = 'true') AS computations FROM analysis_columns WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --knowledge $K; python3 tools/kb.py sql "SELECT c.analysis_id, c.row_id, c.position, c.column_id, c.heading, c.formula, c.is_computation, c.uses_eval FROM analysis_columns c WHERE c.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') ORDER BY c.analysis_id, CAST(c.position AS INTEGER)" --limit 60 --full --knowledge $K
+query: SELECT count(*) AS columns_n, sum(formula = '') AS no_formula, sum(is_computation = 'true') AS computations FROM analysis_columns WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  1
+1.
+   columns_n: 5
+   no_formula: 0
+   computations: 0
+
+--- 27
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT l.row_id, l.analysis_column_id, l.subject_area, l.reference_text, l.resolution, l.presentation_column_id, l.logical_column_id, l.physical_column_id, l.source_state FROM report_lineage l WHERE l.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') ORDER BY l.analysis_id, l.row_id" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, kind FROM errors GROUP BY kind ORDER BY n DESC" --limit 30 --knowledge $K
+query: SELECT l.row_id, l.analysis_column_id, l.subject_area, l.reference_text, l.resolution, l.presentation_column_id, l.logical_column_id, l.physical_column_id, l.source_state FROM report_lineage l WHERE l.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') ORDER BY l.analysis_id, l.row_id
+rows:  5
+1.
+   row_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type#c0.0#lineage]
+   analysis_column_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type#c0.0]
+   subject_area: "A - Sample Sales"
+
+--- 28
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT l.row_id, l.analysis_column_id, l.subject_area, l.reference_text, l.resolution, l.presentation_column_id, l.logical_column_id, l.physical_column_id, l.source_state FROM report_lineage l WHERE l.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') ORDER BY l.analysis_id, l.row_id" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, kind FROM errors GROUP BY kind ORDER BY n DESC" --limit 30 --knowledge $K
+query: SELECT l.row_id, l.analysis_column_id, l.subject_area, l.reference_text, l.resolution, l.presentation_column_id, l.logical_column_id, l.physical_column_id, l.source_state FROM report_lineage l WHERE l.analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') ORDER BY l.analysis_id, l.row_id
+rows:  5
+1.
+   row_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type#c0.0#lineage]
+   analysis_column_id: [kb:sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type#c0.0]
+   subject_area: "A - Sample Sales"
+
+--- 29
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT [table], [column], meaning, note FROM schema WHERE [table] IN ('errors','unparsed') AND [column] IN ('kind','object_type','object','object_id','row_id','detail','message','source_object','where','item','what','construct','reason','column') ORDER BY [table]" --limit 40 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE [table] IN ('errors','unparsed')" --limit 40 --knowledge $K
+query: SELECT [table], [column], meaning, note FROM schema WHERE [table] IN ('errors','unparsed') AND [column] IN ('kind','object_type','object','object_id','row_id','detail','message','source_object','where','item','what','construct','reason','column') ORDER BY [table]
+rows:  6
+1.
+   table: errors
+   column: kind
+   meaning: What went wrong: malformed_xml, unreadable, missing_name, invalid_name, unresolved_reference, ambiguous_reference or duplicate_identifier.
+
+--- 30
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT [table], [column], meaning, note FROM schema WHERE [table] IN ('errors','unparsed') AND [column] IN ('kind','object_type','object','object_id','row_id','detail','message','source_object','where','item','what','construct','reason','column') ORDER BY [table]" --limit 40 --full --knowledge $K; python3 tools/kb.py sql "SELECT [table], [column] FROM schema WHERE [table] IN ('errors','unparsed')" --limit 40 --knowledge $K
+query: SELECT [table], [column], meaning, note FROM schema WHERE [table] IN ('errors','unparsed') AND [column] IN ('kind','object_type','object','object_id','row_id','detail','message','source_object','where','item','what','construct','reason','column') ORDER BY [table]
+rows:  6
+1.
+   table: errors
+   column: kind
+   meaning: What went wrong: malformed_xml, unreadable, missing_name, invalid_name, unresolved_reference, ambiguous_reference or duplicate_identifier.
+
+--- 31
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS n, kind, object_type FROM errors GROUP BY kind, object_type ORDER BY n DESC" --limit 40 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, source_id FROM errors WHERE source_id LIKE '%git_test_dash%' OR source_id LIKE '%git test dashboard%' OR source_id LIKE '%git test%' GROUP BY source_id" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, kind, object_type FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 40 --knowledge $K
+query: SELECT count(*) AS n, kind, object_type FROM errors GROUP BY kind, object_type ORDER BY n DESC
+rows:  5
+1.
+   n: 599
+   kind: unresolved_reference
+   object_type: {com.siebel.analytics.web/dashboard/v1.1}reportRef
+
+--- 32
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS n, kind, object_type FROM errors GROUP BY kind, object_type ORDER BY n DESC" --limit 40 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, source_id FROM errors WHERE source_id LIKE '%git_test_dash%' OR source_id LIKE '%git test dashboard%' OR source_id LIKE '%git test%' GROUP BY source_id" --limit 20 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, kind, object_type FROM unparsed GROUP BY kind, object_type ORDER BY n DESC" --limit 40 --knowledge $K
+query: SELECT count(*) AS n, kind, object_type FROM errors GROUP BY kind, object_type ORDER BY n DESC
+rows:  5
+1.
+   n: 599
+   kind: unresolved_reference
+   object_type: {com.siebel.analytics.web/dashboard/v1.1}reportRef
+
+--- 33
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, dashboard_id, position, name, catalog_path FROM dashboard_pages WHERE name = 'page 1' OR dashboard_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard')" --limit 30 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS reports_to_physical FROM report_lineage WHERE physical_column_id <> ''" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, resolution, source_state FROM report_lineage GROUP BY resolution, source_state" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS physical_columns FROM physical_columns" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS subject_areas FROM presentation_subject_areas" --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*','dashboard_pages','dashboards','dashboard_contents','analyses','analysis_criteria','analysis_columns','report_lineage','errors','unparsed','manifest','physical_columns','presentation_subject_areas')" --limit 50 --full --knowledge $K
+query: SELECT row_id, dashboard_id, position, name, catalog_path FROM dashboard_pages WHERE name = 'page 1' OR dashboard_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard')
+rows:  8
+1.
+   row_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1]
+   dashboard_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/dashboard layout]
+   position: 0
+
+--- 34
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT row_id, dashboard_id, position, name, catalog_path FROM dashboard_pages WHERE name = 'page 1' OR dashboard_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard')" --limit 30 --full --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS reports_to_physical FROM report_lineage WHERE physical_column_id <> ''" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, resolution, source_state FROM report_lineage GROUP BY resolution, source_state" --limit 20 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS physical_columns FROM physical_columns" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS subject_areas FROM presentation_subject_areas" --knowledge $K; python3 tools/kb.py sql "SELECT watch_out_id, applies_to_table, watch_out FROM schema_watch_outs WHERE applies_to_table IN ('*','dashboard_pages','dashboards','dashboard_contents','analyses','analysis_criteria','analysis_columns','report_lineage','errors','unparsed','manifest','physical_columns','presentation_subject_areas')" --limit 50 --full --knowledge $K
+query: SELECT row_id, dashboard_id, position, name, catalog_path FROM dashboard_pages WHERE name = 'page 1' OR dashboard_id IN (SELECT row_id FROM dashboards WHERE name = 'git test dashboard')
+rows:  8
+1.
+   row_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1]
+   dashboard_id: [kb:sampleapp-v607::cat::00. va projects/_portal/git test dashboard/dashboard layout]
+   position: 0
+
+--- 35
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "WITH a(id) AS (SELECT row_id FROM physical_tables), b(id) AS (SELECT row_id FROM physical_columns WHERE [table] IN (SELECT id FROM a)), c(id) AS (SELECT row_id FROM report_lineage WHERE physical_column_id IN (SELECT id FROM b)), d(id) AS (SELECT analysis_id FROM report_lineage WHERE row_id IN (SELECT id FROM c)), e(id) AS (SELECT container_id FROM dashboard_contents WHERE target_id IN (SELECT id FROM d)) SELECT (SELECT count(*) FROM a) AS physical_tables, (SELECT count(*) FROM b) AS physical_columns, (SELECT count(*) FROM c) AS lineage_rows_to_physical, (SELECT count(*) FROM d) AS reports, (SELECT count(*) FROM e) AS dashboard_references" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, resolution FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') GROUP BY resolution" --limit 10 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM analysis_columns WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') AND formula <> ''" --knowledge $K
+error: no such column: table
+to see a table's columns:  python tools/kb.py sql "SELECT [column], meaning FROM schema WHERE [table] = '<table>'" --limit 60
+text is compared with single quotes ('like this'); the column names table and column are written [table] and [column]
+query: SELECT count(*) AS n, resolution FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') GROUP BY resolution
+rows:  1
+1.
+
+--- 36
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "WITH a(id) AS (SELECT row_id FROM physical_tables), b(id) AS (SELECT row_id FROM physical_columns WHERE [table] IN (SELECT id FROM a)), c(id) AS (SELECT row_id FROM report_lineage WHERE physical_column_id IN (SELECT id FROM b)), d(id) AS (SELECT analysis_id FROM report_lineage WHERE row_id IN (SELECT id FROM c)), e(id) AS (SELECT container_id FROM dashboard_contents WHERE target_id IN (SELECT id FROM d)) SELECT (SELECT count(*) FROM a) AS physical_tables, (SELECT count(*) FROM b) AS physical_columns, (SELECT count(*) FROM c) AS lineage_rows_to_physical, (SELECT count(*) FROM d) AS reports, (SELECT count(*) FROM e) AS dashboard_references" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n, resolution FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') GROUP BY resolution" --limit 10 --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS n FROM analysis_columns WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') AND formula <> ''" --knowledge $K
+error: no such column: table
+to see a table's columns:  python tools/kb.py sql "SELECT [column], meaning FROM schema WHERE [table] = '<table>'" --limit 60
+text is compared with single quotes ('like this'); the column names table and column are written [table] and [column]
+query: SELECT count(*) AS n, resolution FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand') GROUP BY resolution
+rows:  1
+1.
+
+--- 37
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "WITH b(id) AS (SELECT row_id FROM physical_columns), c(id) AS (SELECT row_id FROM report_lineage WHERE physical_column_id IN (SELECT id FROM b)), d(id) AS (SELECT analysis_id FROM report_lineage WHERE row_id IN (SELECT id FROM c)), e(id) AS (SELECT container_id FROM dashboard_contents WHERE target_id IN (SELECT id FROM d)) SELECT (SELECT count(*) FROM b) AS physical_columns, (SELECT count(*) FROM c) AS lineage_rows_to_physical, (SELECT count(*) FROM d) AS reports, (SELECT count(*) FROM e) AS dashboard_references" --knowledge $K
+query: WITH b(id) AS (SELECT row_id FROM physical_columns), c(id) AS (SELECT row_id FROM report_lineage WHERE physical_column_id IN (SELECT id FROM b)), d(id) AS (SELECT analysis_id FROM report_lineage WHERE row_id IN (SELECT id FROM c)), e(id) AS (SELECT container_id FROM dashboard_contents WHERE target_id IN (SELECT id FROM d)) SELECT (SELECT count(*) FROM b) AS physical_columns, (SELECT count(*) FROM c) AS lineage_rows_to_physical, (SELECT count(*) FROM d) AS reports, (SELECT count(*) FROM e) AS dashboard_references
+rows:  1
+1.
+   physical_columns: 0
+   lineage_rows_to_physical: 0
+   reports: 0
+
+--- 38
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "WITH b(id) AS (SELECT row_id FROM physical_columns), c(id) AS (SELECT row_id FROM report_lineage WHERE physical_column_id IN (SELECT id FROM b)), d(id) AS (SELECT analysis_id FROM report_lineage WHERE row_id IN (SELECT id FROM c)), e(id) AS (SELECT container_id FROM dashboard_contents WHERE target_id IN (SELECT id FROM d)) SELECT (SELECT count(*) FROM b) AS physical_columns, (SELECT count(*) FROM c) AS lineage_rows_to_physical, (SELECT count(*) FROM d) AS reports, (SELECT count(*) FROM e) AS dashboard_references" --knowledge $K
+query: WITH b(id) AS (SELECT row_id FROM physical_columns), c(id) AS (SELECT row_id FROM report_lineage WHERE physical_column_id IN (SELECT id FROM b)), d(id) AS (SELECT analysis_id FROM report_lineage WHERE row_id IN (SELECT id FROM c)), e(id) AS (SELECT container_id FROM dashboard_contents WHERE target_id IN (SELECT id FROM d)) SELECT (SELECT count(*) FROM b) AS physical_columns, (SELECT count(*) FROM c) AS lineage_rows_to_physical, (SELECT count(*) FROM d) AS reports, (SELECT count(*) FROM e) AS dashboard_references
+rows:  1
+1.
+   physical_columns: 0
+   lineage_rows_to_physical: 0
+   reports: 0
+
+--- 39
+$ K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(subject_area_id = '') AS subject_area_empty, sum(presentation_column_id = '') AS presentation_empty, sum(logical_column_id = '') AS logical_empty, sum(physical_column_id = '') AS physical_empty FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(target_id = '') AS target_empty FROM dashboard_contents WHERE container_id IN ('sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1', 'sampleapp-v607::cat::git_test_dash/_portal/git test dashboard/page 1')" --knowledge $K; ls samples/sampleapp-v607/artifacts 2>&1; date +%F
+query: SELECT count(*) AS all_rows, sum(subject_area_id = '') AS subject_area_empty, sum(presentation_column_id = '') AS presentation_empty, sum(logical_column_id = '') AS logical_empty, sum(physical_column_id = '') AS physical_empty FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  1
+1.
+   all_rows: 5
+   subject_area_empty: 5
+   presentation_empty: 5
+
+--- 40
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && K=samples/sampleapp-v607/knowledge; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(subject_area_id = '') AS subject_area_empty, sum(presentation_column_id = '') AS presentation_empty, sum(logical_column_id = '') AS logical_empty, sum(physical_column_id = '') AS physical_empty FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')" --knowledge $K; python3 tools/kb.py sql "SELECT count(*) AS all_rows, sum(target_id = '') AS target_empty FROM dashboard_contents WHERE container_id IN ('sampleapp-v607::cat::00. va projects/_portal/git test dashboard/page 1', 'sampleapp-v607::cat::git_test_dash/_portal/git test dashboard/page 1')" --knowledge $K; ls samples/sampleapp-v607/artifacts 2>&1; date +%F
+query: SELECT count(*) AS all_rows, sum(subject_area_id = '') AS subject_area_empty, sum(presentation_column_id = '') AS presentation_empty, sum(logical_column_id = '') AS logical_empty, sum(physical_column_id = '') AS physical_empty FROM report_lineage WHERE analysis_id IN ('sampleapp-v607::cat::git_test_dash/git_test_analyses/revenues by product type', 'sampleapp-v607::cat::git_test_dash/git_test_analyses/shipped amount by product type, brand')
+rows:  1
+1.
+   all_rows: 5
+   subject_area_empty: 5
+   presentation_empty: 5
+
+--- 41
+$ mkdir -p /home/kamal/office-work/POC-OBIEE-2-PBI/samples/sampleapp-v607/artifacts/research/2026-12-11 && ls /home/kamal/office-work/POC-OBIEE-2-PBI/samples/sampleapp-v607/artifacts/research/2026-12-11/
+(Bash completed with no output)
+
+--- 42
+$ python3 tools/kb.py check-citations samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md; echo "exit=$?"
+error: no Knowledge Base at knowledge/full/csv: knowledge/full/csv/manifest.csv is missing. Build it first: java -jar build/obi2pbi.jar extract <estate-folder> --out knowledge/full/csv
+exit=2
+
+--- 43
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md; echo "exit=$?"
+error: no Knowledge Base at knowledge/full/csv: knowledge/full/csv/manifest.csv is missing. Build it first: java -jar build/obi2pbi.jar extract <estate-folder> --out knowledge/full/csv
+exit=2
+
+--- 44
+$ python3 tools/kb.py check-citations samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md --knowledge samples/sampleapp-v607/knowledge; echo "exit=$?"
+document:  samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md
+citations: 26, naming 24 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 45
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md --knowledge samples/sampleapp-v607/knowledge; echo "exit=$?"
+document:  samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md
+citations: 26, naming 24 different rows
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+
+--- 46
+$ python3 tools/kb.py check-citations samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md --knowledge samples/sampleapp-v607/knowledge | tail -2; echo "exit=$?"; head -3 samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+# What does the dashboard 'git test dashboard' use: which reports, and which database tables behind them?
+
+Status: confirmed: second derivation agrees, 7 watch-outs handled, 26 citations checked.
+
+--- 47
+$ cd /home/kamal/office-work/POC-OBIEE-2-PBI && python3 tools/kb.py check-citations samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md --knowledge samples/sampleapp-v607/knowledge | tail -2; echo "exit=$?"; head -3 samples/sampleapp-v607/artifacts/research/2026-12-11/git-test-dashboard-reports-and-tables.md
+not found: 0
+Every citation names a row. Whether each statement is true of its row is not checked here.
+exit=0
+# What does the dashboard 'git test dashboard' use: which reports, and which database tables behind them?
+
+Status: confirmed: second derivation agrees, 7 watch-outs handled, 26 citations checked.
+

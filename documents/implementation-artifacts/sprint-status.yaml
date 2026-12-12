@@ -29,11 +29,12 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-23-2026 00:41
-last_updated: 11-23-2026 01:39
+last_updated: 12-11-2026
 project: POC-OBIEE-2-PBI
 project_key: NOKEY
 tracking_system: file-system
 story_location: documents/implementation-artifacts
+# The story files of Epics 1 to 4 are in documents/archive/2026-11-23/stories/.
 development_status:
   epic-1: in-progress
   1-1-build-the-jar-and-extract-the-physical-layer: done
@@ -49,22 +50,58 @@ development_status:
   1-11-confirm-the-knowledge-base-matches-the-reference: review
   epic-1-retrospective: optional
 
+  # Epics 2 to 4 are built. Epic 6 moves Epics 2 and 3 onto the database; Epic 7 replaces Epic 4's design per tab.
   epic-2: done
-  2-4-review-the-as-is-document-before-it-goes-to-users: done
-  2-1-cut-a-slice-for-a-subject-area: done
-  2-2-describe-today-s-semantic-model-with-the-as-is-skill: done
-  2-3-check-the-as-is-document-is-complete: done
-  epic-2-retrospective: optional
-
   epic-3: done
-  3-1-turn-the-fsd-into-text-with-anchors: done
-  3-2-propose-matches-with-the-trace-skill: done
-  3-3-check-the-matches: done
-  epic-3-retrospective: optional
-
   epic-4: done
-  4-1-cut-a-slice-for-a-tab: done
-  4-2-design-the-new-tables-and-views-with-the-to-be-skill: done
-  4-3-design-the-power-bi-model-and-list-the-tab-s-fields: done
-  4-4-take-one-fsd-from-start-to-finish: done
-  epic-4-retrospective: optional
+
+  epic-5: in-progress
+  5-1-put-the-watch-outs-and-the-list-markers-into-the-schema: review
+  5-2-load-the-knowledge-base-into-one-sqlite-database-and-query-it: review
+  5-3-check-the-citations-of-any-document-and-take-the-answers-out-of-the-jar: review
+  5-4-ask-a-question-and-get-a-research-report: review
+  5-5-confirm-the-answer-twice-before-reporting: review
+  5-6-prove-it-on-five-questions-and-on-the-target-system: in-progress
+  epic-5-retrospective: optional
+
+  epic-6: in-progress
+  6-1-define-a-slice-as-predefined-queries: review
+  6-2-give-a-slice-as-units-of-work: review
+  6-3-check-a-document-against-a-slice-the-check-cuts-itself: review
+  6-4-record-answers-in-the-document-itself: review
+  6-5-find-candidates-for-a-business-term: review
+  6-6-move-the-skills-onto-the-tools: review
+  6-7-findings-in-the-as-is-document-which-the-user-closes: review
+  epic-6-retrospective: optional
+
+  epic-7: in-progress
+  7-1-take-stock-of-the-estate: review
+  7-2-take-a-tab-s-matches-from-its-reports: review
+  7-3-write-the-shared-design-for-a-subject-area: review
+  7-4-write-a-tab-s-design-tied-to-the-shared-design: review
+  7-5-write-a-test-plan-with-each-design: review
+  7-6-create-dummy-data-for-a-subject-area-s-new-model: review
+  7-7-show-where-everything-stands: review
+  7-8-put-the-skills-on-the-bmad-agents-menus: review
+  7-9-write-each-wave-of-the-migration-as-a-mepic: review
+  7-10-take-mepic-1-to-the-end: review
+  7-11-cut-the-jar-back-to-building-the-knowledge-base: review
+  7-12-start-a-project-from-the-agent-s-menu: review
+  7-13-the-team-s-own-rules-for-the-design: in-progress
+  7-14-moved-to-epic-8: done
+  epic-7-retrospective: optional
+  epic-8: in-progress
+  8-1-a-design-to-build-from: review
+  8-2-gold-names: review
+  8-3-the-view-scripts: review
+  8-4-the-semantic-model-project: review
+  8-5-the-comparison-with-legacy: review
+  8-6-the-deployment-checklist: review
+  8-7-the-developer-s-menu-and-the-order-of-the-work: review
+  8-8-the-pilot-end-to-end: review
+  8-9-the-ai-writes-the-build-spec-python-checks-it: review
+  8-10-one-shared-view-per-logical-table: in-progress
+  8-11-compare-layer-by-layer: in-progress
+  8-12-views-first-one-view-at-a-time: review
+  8-13-our-own-agents-copies-of-bmad: review
+  8-14-mepics-for-development-by-bmad-method: in-progress

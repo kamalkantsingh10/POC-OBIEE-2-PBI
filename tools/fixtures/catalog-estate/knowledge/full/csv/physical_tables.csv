@@ -1,0 +1,3 @@
+"row_id","rpd_id","container","name","table_type","max_conn","source_table_id","description","member_key_column_id","parent_key_column_id","distance_column_id","leaf_column_id"
+"linked-estate::phys::LK.F_AGG","linked-estate","LK","F_AGG","Table","","","","","","",""
+"linked-estate::phys::LK.F_DETAIL","linked-estate","LK","F_DETAIL","Table","","","","","","",""

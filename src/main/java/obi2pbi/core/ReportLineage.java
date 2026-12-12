@@ -2,7 +2,6 @@ package obi2pbi.core;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -16,7 +15,8 @@ import java.util.regex.Pattern;
  * in {@code resolution}. Nothing here is an error, so no error row is written.
  *
  * <p>Only a formula that is nothing but {@code "Table"."Column"} is looked up. A calculation is marked
- * {@code not_a_column_reference}; the columns inside it are not looked for.
+ * {@code not_a_column_reference}; the columns inside it are not looked for here. {@link ReportColumnUses}
+ * writes them, one row for each reference in each text.
  */
 public final class ReportLineage {
 
@@ -24,7 +24,6 @@ public final class ReportLineage {
     private static final Pattern BARE = Pattern.compile("\"([^\"]+)\"\\.\"([^\"]+)\"");
     /** How a formula over an uploaded dataset starts. Letter case matters. */
     private static final String UPLOADED_DATASET = "XSA(";
-    private static final char SEP = '\u0000';
 
     private ReportLineage() {
     }
@@ -36,34 +35,8 @@ public final class ReportLineage {
             return;
         }
 
-        // Estate, subject area, table, column -> presentation column. Where two entries fold to the same
-        // lower-case key the later one in reading order replaces the earlier, as in the reference.
-        Map<String, String> areaNameOf = new HashMap<>();
-        for (SubjectArea area : estate.subjectAreas) {
-            areaNameOf.put(area.rowId, area.name);
-        }
-        Map<String, String[]> areaAndTableOf = new HashMap<>();
-        for (PresentationTable table : estate.presentationTables) {
-            areaAndTableOf.put(table.rowId,
-                    new String[] {areaNameOf.getOrDefault(table.subjectAreaId, ""), table.name});
-        }
-        Map<String, String> columns = new HashMap<>();
-        Map<String, String> columnsFolded = new HashMap<>();
-        for (PresentationColumn column : estate.presentationColumns) {
-            String[] areaAndTable = areaAndTableOf.get(column.tableId);
-            if (areaAndTable == null || areaAndTable[0].isEmpty()) {
-                continue;
-            }
-            columns.put(key(column.rpdId, areaAndTable[0], areaAndTable[1], column.name), column.rowId);
-            columnsFolded.put(key(column.rpdId, fold(areaAndTable[0]), fold(areaAndTable[1]), fold(column.name)),
-                    column.rowId);
-        }
-        Map<String, String> areas = new HashMap<>();
-        Map<String, String> areasFolded = new HashMap<>();
-        for (SubjectArea area : estate.subjectAreas) {
-            areas.put(key(area.rpdId, area.name), area.rowId);
-            areasFolded.put(key(area.rpdId, fold(area.name)), area.rowId);
-        }
+        // How a name is matched to the repository is in PresentationIndex, which report_column_uses shares.
+        PresentationIndex index = new PresentationIndex(estate);
         Map<String, AnalysisCriteria> criteria = new HashMap<>();
         for (AnalysisCriteria block : estate.analysisCriteria) {
             criteria.put(block.rowId, block);
@@ -76,10 +49,7 @@ public final class ReportLineage {
             // the value as written.
             String stated = block == null ? "" : block.subjectArea;
             String areaName = stripQuotes(stated);
-            String areaId = areas.get(key(column.rpdId, areaName));
-            if (areaId == null || areaId.isEmpty()) {
-                areaId = areasFolded.getOrDefault(key(column.rpdId, fold(areaName)), "");
-            }
+            String areaId = index.areaId(column.rpdId, areaName);
 
             String formula = Text.strip(column.formula);
             Matcher bare = BARE.matcher(formula);
@@ -97,12 +67,11 @@ public final class ReportLineage {
 
             String presentationId = "";
             if (isBare && !areaName.isEmpty()) {
-                presentationId = columns.getOrDefault(key(column.rpdId, areaName, bare.group(1), bare.group(2)), "");
+                presentationId = index.exact(column.rpdId, areaName, bare.group(1), bare.group(2));
                 if (!presentationId.isEmpty()) {
                     resolution = ReportLineageRow.EXACT;
                 } else {
-                    presentationId = columnsFolded.getOrDefault(
-                            key(column.rpdId, fold(areaName), fold(bare.group(1)), fold(bare.group(2))), "");
+                    presentationId = index.folded(column.rpdId, areaName, bare.group(1), bare.group(2));
                     if (!presentationId.isEmpty()) {
                         resolution = ReportLineageRow.CASE_NORMALISED;
                     }
@@ -169,13 +138,5 @@ public final class ReportLineage {
             end--;
         }
         return text.substring(start, end);
-    }
-
-    private static String fold(String name) {
-        return name.toLowerCase(Locale.ROOT);
-    }
-
-    private static String key(String... parts) {
-        return String.join(String.valueOf(SEP), parts);
     }
 }
