@@ -2,7 +2,7 @@
 
 The steps for taking one OBIEE estate through the migration, in order, with the commands to run. Run every command from the project folder.
 
-This page grows as the dry run goes on. It covers every step, 0 to 12. What the dry run found that is not fixed yet is listed in `documents\implementation-artifacts\dry-run-2026-12-13.md` and planned as stories 10.7 and 10.9 to 10.15 of `documents\planning-artifacts\epics.md`; where a step is affected, its "From the dry run" says so.
+It covers every step, 0 to 12, each with what a dry run on a sample estate printed ("From the dry run"). The dry run's findings that are not fixed yet are kept with the project's source (`documents\implementation-artifacts\dry-run-2026-12-13.md`, not part of a release); where a step is affected, its "From the dry run" says so.
 
 ## The migration plan
 
