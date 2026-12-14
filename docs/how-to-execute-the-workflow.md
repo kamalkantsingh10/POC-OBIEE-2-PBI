@@ -2,7 +2,7 @@
 
 The steps for taking one OBIEE estate through the migration, in order, with the commands to run. Run every command from the project folder.
 
-This page grows as the dry run goes on. It covers every step, 0 to 12.
+This page grows as the dry run goes on. It covers every step, 0 to 12. What the dry run found that is not fixed yet is listed in `documents\implementation-artifacts\dry-run-2026-12-13.md` and planned as stories 10.7 and 10.9 to 10.15 of `documents\planning-artifacts\epics.md`; where a step is affected, its "From the dry run" says so.
 
 ## The migration plan
 
@@ -230,14 +230,15 @@ From the dry run (the `bi-analytics-2013` repository and the sample Web Catalog)
 estate:   estate (rpd + catalog)
 parsed:   20379 objects
 skipped:  2778 objects
-gaps:     1236 not modelled  -> knowledge/full/csv/unparsed.csv
+gaps:     1398 not modelled  -> knowledge/full/csv/unparsed.csv
 errors:   1186                 -> knowledge/full/csv/errors.csv
 written:  knowledge/full/csv
 loaded:   knowledge/full/kb.sqlite
-size:     131530752 bytes
-tables:   51, with 79194 rows
+size:     131547136 bytes
+tables:   51, with 79357 rows
 lists:    22 list columns, each also as a table <table>__<column>
 schema:   knowledge/schema.md
+next:     python tools/kb.py sql "SELECT [table], rows FROM kb_tables WHERE kind = 'table' AND rows > 0"
 ```
 
 The first six lines are from `extract`, the rest from `load`.
@@ -247,7 +248,7 @@ The first six lines are from `extract`, the rest from `load`.
 | `estate:` | The estate's name and the parts that were read: `(rpd)`, `(catalog)` or `(rpd + catalog)` |
 | `parsed:` | Objects read into the Knowledge Base. A part of an object (a column, a level) counts as one of its own, so this is more than the number of files |
 | `skipped:` | Objects seen but deliberately not taken (for a catalog, also each reference that did not resolve) |
-| `gaps:` | Things found but not modelled, listed in `unparsed.csv`: files that are not catalog objects (images, templates), and XML parts the jar does not read yet. Gaps are not errors |
+| `gaps:` | Things found but not modelled, listed in `unparsed.csv`: files that are not catalog objects (images, templates), and XML parts the jar does not read yet. BI Publisher reports and data models are out of scope: each is one gap, kind `out_of_scope` (79 reports and 118 data models in the dry run), and `stocktake` counts them. Gaps are not errors |
 | `errors:` | Things that could not be read, listed in `errors.csv`. In the dry run 1185 are `unresolved_reference` (a dashboard page points to a catalog object that is not in the copy) and 1 is `duplicate_identifier` (two roles with the same name in the repository). They are recorded, not repaired |
 | `loaded:`, `tables:` | The database every later step reads, and how much it holds |
 | `schema:` | The description of every table and column, for people and for the agents |
