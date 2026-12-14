@@ -82,6 +82,15 @@ This compiles with `javac --release 11`, builds `build/obi2pbi.jar`, `build/kb-e
 | `./build.sh skills` | Copy each folder of `skills/` unchanged to `.agents/skills/` and `.claude/skills/`. The agent and its skills are edited only under `skills/`; `SkillCopiesTest` fails the build when a copy differs |
 | `./build.sh compare-all` | Extract the three sample estates, compare every table with the reference, and write `documents/implementation-artifacts/kb-comparison-report.md` (see below) |
 
+### Make a release
+
+```
+./build.sh
+python3 release/make-release.py
+```
+
+It writes `build/release/obiee-to-pbi-<date>-<commit>.zip`: everything a team needs to run the workflow and nothing to build it. In it: the three jars in `build/`, the agents and skills (`.claude/`, `.agents/`, `.github/agents/`, `_bmad/`, `skills/`), `tools/` (without its tests and fixtures), `custom_instructions/`, `docs/`, the empty `knowledge/` folders, `samples/` (the outputs of earlier runs), a small example export in `samples/example-export/`, and `START-HERE.md`. Not in it: the source, the planning documents, the tests, `artifacts/`, any Knowledge Base, and any real estate's export (a repository export carries connection pools with passwords). The developer's name in `_bmad/config.user.toml` is replaced by `Team`. Unzip it, then follow `START-HERE.md`: Java 11 and Python 3.8 are all it needs.
+
 ## Fetch the sample repositories
 
 Two public OBIEE repositories are used to check the jar. They are not kept in this project (they are other people's work, with no licence). To fetch them, at the commits the reference Knowledge Base was made from:
