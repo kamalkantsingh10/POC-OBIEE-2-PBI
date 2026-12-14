@@ -9,7 +9,10 @@ reviewed design, only after check-spec passes it against to-be-model.md (kb_spec
 beside it, and the "Build settings" of custom_instructions/semantic-layer.md. Writes, under
 artifacts/subject-areas/<area-folder>/build/, replacing what an earlier run wrote there:
 
-    views/<view>.sql                         one CREATE VIEW per T item
+    views/<view>.sql                         one CREATE VIEW per T item that is not a shared view (a view of
+                                             artifacts/shared-views/ has its own script there, written and proven
+                                             first; the model check reports one that does not follow the build
+                                             settings, view-settings)
     model/<Area>.SemanticModel/              the semantic model: definition.pbism, .platform and
                                              definition/ (database, model, expressions, relationships,
                                              tables/<table>.tmdl, roles/<role>.tmdl)
@@ -20,7 +23,9 @@ artifacts/subject-areas/<area-folder>/build/, replacing what an earlier run wrot
 
 It reasons about nothing: every name, type, expression and filter comes from the checked spec, the gold names
 from gold-names.csv, the platform from the settings. A value missing there is written as a marked
-placeholder <<...>> and listed. The same inputs always give the same bytes (no clock is read). It needs no
+placeholder <<...>> and listed. Where the design states nothing (a column's sort-by column, display folder,
+summarise or visibility) it writes nothing, and Power BI's default holds; the practices it checks are findings,
+never applied (Story 10.10). The same inputs always give the same bytes (no clock is read). It needs no
 Knowledge Base and names no table or column of one.
 """
 import csv
@@ -33,6 +38,7 @@ import shutil
 import kb_gold
 import kb_spec
 import kb_store
+import kb_views
 from kb_store import Stop
 
 DESIGN = "to-be-model.md"
@@ -83,9 +89,14 @@ class Column:
         self.type_text = type_text
         self.comes_from = comes_from    # the cell, with its marker
         self.gold_cell = gold_cell
-        self.model_name = name          # the name in the model: the field's display name, else the view's
-        self.shown = False              # a field row shows it to report authors
-        self.key = False
+        self.model_name = name          # the name in the model: the field's model_name, else the view's
+        self.listed = False             # the design gives a field row for it
+        self.shown = True               # False: hidden; None: open in the design; True also when not listed
+        self.open = None                # the question that leaves shown open
+        self.sort_by = None             # a T column identifier
+        self.folder = None
+        self.summarize = None           # the design's word: none, sum, average ...
+        self.many = False               # the many side of a relationship
 
 
 class Table:
@@ -106,7 +117,8 @@ class ModelTable:
         self.reads = None               # a T identifier
         self.reads_text = ""
         self.date_table = False
-        self.fields = {}                # T column identifier -> (display name, shown)
+        self.date_key = None            # the T column the date table is marked on
+        self.fields = {}                # T column identifier -> the spec's field entry
         self.measures = []
         self.hierarchies = []
 
@@ -214,8 +226,9 @@ def design_from_spec(spec, gold_rows):
         model.reads = entry.get("reads")
         model.reads_text = "none until %s is answered" % entry["open"] if entry.get("open") else ""
         model.date_table = bool(entry.get("date_table"))
+        model.date_key = entry.get("date_key")
         for field in entry.get("fields") or []:
-            model.fields[field["column"]] = (field["display_name"], bool(field["shown"]))
+            model.fields[field["column"]] = field
         design.model_tables.append(model)
     for entry in ordered(spec.get("relationships")):
         design.relationships.append(Relationship(entry["item"], {
@@ -334,13 +347,71 @@ def guid(*parts):
     return "%s-%s-%s-%s-%s" % (digest[:8], digest[8:12], digest[12:16], digest[16:20], digest[20:32])
 
 
-def view_scripts(build, design, gold, settings, out, shared_out=None):
+def unquoted(name):
+    return name.strip().strip('[]"`')
+
+
+def script_settings(text, name):
+    """What a view's script says of the build settings: the schema of its CREATE VIEW (None when it names none),
+    and its '-- SQL:' line (None when it has none)."""
+    code = "\n".join(line.split("--", 1)[0] for line in text.split("\n"))
+    found = re.search(r"create\s+(?:or\s+(?:replace|alter)\s+)?view\s+([^\s(]+)", code, re.I)
+    parts = [unquoted(part) for part in re.split(r"\.(?=[^.]*$)", found.group(1))] if found else []
+    schema = parts[0] if len(parts) == 2 else None
+    sql = re.search(r"^--\s*SQL:\s*(.+?)\s*$", text, re.M | re.I)
+    return schema, sql.group(1) if sql else None
+
+
+def same_sql(one, other):
+    return re.sub(r"[\s\-]", "", (one or "").lower()) == re.sub(r"[\s\-]", "", (other or "").lower())
+
+
+def check_shared_script(build, table, folder, settings):
+    """A shared view's script (artifacts/shared-views/<view>/<view>.sql, written by write-a-view.md) follows the build
+    settings: its CREATE VIEW in the schema of the reporting views, its '-- SQL:' line the SQL of the view scripts, and
+    its test's view query reads the view in that schema (Story 10.10). A difference is a finding: the script is
+    written again."""
+    script = os.path.join(folder, table.name, table.name + ".sql")
+    if not os.path.isfile(script):
+        build.find("view-settings", table.ident, table.name, "the shared view has no script %s" % kb_views.shown(
+            table.name, table.name + ".sql"))
+        return
+    with open(script, encoding="utf-8") as handle:
+        schema, sql = script_settings(handle.read(), table.name)
+    wanted = settings["view_schema"]
+    problems = []
+    if (schema or "").lower() != (wanted or "").lower():
+        problems.append("its CREATE VIEW is in schema %s and the build settings say %s" % (
+            schema or "(none)", wanted or "not set yet"))
+    if settings["sql"] and not same_sql(sql, settings["sql"]):
+        problems.append("its '-- SQL:' line says %s and the build settings say %s" % (sql or "nothing", settings["sql"]))
+    test = os.path.join(folder, table.name, table.name + ".test.sql")
+    if os.path.isfile(test):
+        with open(test, encoding="utf-8") as handle:
+            text = handle.read()
+        view_part = text.split(kb_views.VIEW_LINE, 1)[1] if kb_views.VIEW_LINE in text else ""
+        named = re.findall(r"\bfrom\s+([^\s;]*\b%s\b[^\s;]*)" % re.escape(table.name), view_part, re.I)
+        for full in named:
+            parts = [unquoted(part) for part in re.split(r"\.(?=[^.]*$)", full)]
+            used = parts[0] if len(parts) == 2 else None
+            if (used or "").lower() != (wanted or "").lower():
+                problems.append("its test's view query reads %s" % full)
+    if problems:
+        build.find("view-settings", table.ident, table.name, "the script of the shared view does not follow the build "
+                   "settings: %s. Write the script (and its test's view query) again with the settings, as "
+                   "write-a-view.md says" % "; ".join(problems))
+
+
+def view_scripts(build, design, gold, settings, out, shared_folder=None):
     dialect = (settings["sql"] or "").lower().replace(" ", "") in ("t-sql", "tsql", "transact-sql")
     view_schema = settings["view_schema"] or build.hold("settings", "schema of the reporting views: not set")
     written = {}
     for table in design.tables:
         if getattr(table, "shared", False):
-            # A shared view (AD-38) has its own script, artifacts/shared-views/<name>/<name>.sql, deployed and proven first.
+            # A shared view (AD-38) has its own script, artifacts/shared-views/<name>/<name>.sql, deployed and proven
+            # first; build-model writes none for it, and checks that it follows the build settings.
+            if shared_folder:
+                check_shared_script(build, table, shared_folder, settings)
             written[table.ident] = table.name
             continue
         lines = ["-- Generated by python tools/kb.py build-model from %s (%s). Do not edit: change the design."
@@ -431,10 +502,16 @@ def model_files(build, design, settings, groups, folder):
             build.find("unknown-item", model.name, model.reads, "Reads: names no T item of the design")
             continue
         owner[model.reads] = model
-        for ident, (display, shown) in model.fields.items():
+        for ident, field in model.fields.items():
             if ident in columns and columns[ident][0].ident == model.reads:
-                columns[ident][1].model_name = display
-                columns[ident][1].shown = shown
+                col = columns[ident][1]
+                col.listed = True
+                col.model_name = field.get("model_name") or col.name
+                col.shown = field.get("shown")
+                col.open = field.get("open")
+                col.sort_by = field.get("sort_by")
+                col.folder = field.get("display_folder")
+                col.summarize = field.get("summarize")
     for table in design.tables:
         if table.ident not in owner:
             build.find("table-not-in-model", table.ident, table.name, "no model table reads this view")
@@ -443,7 +520,10 @@ def model_files(build, design, settings, groups, folder):
         seen = {}
         if model.reads in by_table:
             for col in by_table[model.reads].columns:
-                if col.model_name in seen:
+                if col.model_name.lower() in {key.lower() for key in seen}:
+                    build.find("name-clash", col.ident, col.model_name, "two columns of %s have this name in the model "
+                               "(letter case is ignored): Power BI refuses it; the view's name %s written, give one "
+                               "another name in the design" % (model.name, col.name))
                     col.model_name = col.name
                 seen[col.model_name] = col
         names[model.name] = seen
@@ -462,7 +542,12 @@ def model_files(build, design, settings, groups, folder):
         if not from_model or not to_model:
             build.find("relationship", rel.ident, rel.cells.get("from", ""), "a side names no column of a view a model table reads")
             continue
-        from_col.key = to_col.key = True
+        from_col.many = True
+        types = (data_type(from_col.type_text), data_type(to_col.type_text))
+        if None not in types and types[0] != types[1]:
+            build.find("practice-6", rel.ident, "relationship", "its two columns differ in type: %s %s (%s), %s %s (%s); "
+                       "give both one type in the views" % (from_col.ident, types[0], from_col.type_text, to_col.ident,
+                                                             types[1], to_col.type_text))
         cardinality = rel.cells.get("cardinality", "").lower()
         direction = rel.cells.get("direction", "").lower()
         if not cardinality or cardinality.startswith("missing"):
@@ -556,31 +641,28 @@ def model_files(build, design, settings, groups, folder):
         table = by_table.get(model.reads)
         described(lines, "", "Reads the view %s (%s)." % (table.name if table else "?", model.reads or "no T item"))
         lines.append("table %s" % tmdl_name(model.name))
-        if model.date_table:
+        if model.date_table and model.date_key:
             lines.append("\tdataCategory: Time")
+        elif model.date_table:
+            build.hold(model.name, "key of the date table %s: not given in the design; the table is not marked as the "
+                       "date table" % model.name)
         lines.append("")
         for measure in model.measures:
             lines += measure_lines(build, measure, check_dax)
-        date_key = None
+        own = {col.ident: col for col in (table.columns if table else [])}
         for col in (table.columns if table else []):
             kind = data_type(col.type_text)
             if kind is None:
                 build.hold(col.ident, "type of %s: '%s' has no Power BI type; string written" % (col.name, col.type_text))
                 kind = "string"
-            hidden = col.key or not col.shown or re.search(r"(_key|_id|_wid)$", col.name.lower())
-            described(lines, "\t", "%s, from %s" % (col.ident, re.sub(r"\s*\[kb:[^\]]+\]", "", col.comes_from)))
-            lines.append("\tcolumn %s" % tmdl_name(col.model_name))
-            lines.append("\t\tdataType: %s" % kind)
-            if model.date_table and kind == "dateTime" and date_key is None:
-                date_key = col
-                lines.append("\t\tisKey")
-            lines.append("\t\tsourceColumn: %s" % col.name)
-            lines.append("\t\tsummarizeBy: none")
-            if hidden:
-                lines.append("\t\tisHidden")
-            lines.append("")
-        if model.date_table and date_key is None:
-            build.find("practice-3", model.name, "date table", "the date table has no column of type date, so it cannot be marked")
+            lines += column_lines(build, model, col, kind, own)
+        if model.date_table and model.date_key:
+            key = own.get(model.date_key)
+            if key is None:
+                build.find("practice-3", model.name, "date table", "its key %s is no column of its view" % model.date_key)
+            elif data_type(key.type_text) != "dateTime":
+                build.find("practice-3", model.name, "date table", "its key %s %s is of type '%s', not a date: Power BI "
+                           "marks a date table only on a date column" % (key.ident, key.name, key.type_text))
         for hierarchy in model.hierarchies:
             described(lines, "\t", "%s %s" % (hierarchy.ident, hierarchy.name))
             lines.append("\thierarchy %s" % tmdl_name(hierarchy.name))
@@ -654,6 +736,49 @@ def model_files(build, design, settings, groups, folder):
         "model Model", "\tculture: en-US", "\tdefaultPowerBIDataSourceVersion: powerBI_V3", "\tdiscourageImplicitMeasures",
         "\tsourceQueryCulture: en-US", "", "\tannotation __PBI_TimeIntelligenceEnabled = 0", ""])
     return files, owner, mode
+
+
+SUMMARIZE_BY = {"none": "none", "sum": "sum", "average": "average", "minimum": "min", "maximum": "max", "count": "count",
+                "distinct count": "distinctCount"}
+NUMBERS = ("int64", "decimal", "double")
+
+
+def column_lines(build, model, col, kind, own):
+    """One column of a model table, as the spec gives it (Story 10.10): its name in the model, the date table's key,
+    summarise, hidden, display folder and sort-by column only where the design states them; Power BI's default
+    elsewhere. The practices are checked, never applied."""
+    lines = []
+    described(lines, "\t", "%s, from %s" % (col.ident, re.sub(r"\s*\[kb:[^\]]+\]", "", col.comes_from)))
+    lines.append("\tcolumn %s" % tmdl_name(col.model_name))
+    lines.append("\t\tdataType: %s" % kind)
+    if model.date_table and col.ident == model.date_key:
+        lines.append("\t\tisKey")
+    lines.append("\t\tsourceColumn: %s" % col.name)
+    if col.summarize:
+        lines.append("\t\tsummarizeBy: %s" % SUMMARIZE_BY.get(col.summarize.lower(), col.summarize))
+    if col.shown is False:
+        lines.append("\t\tisHidden")
+    if col.folder:
+        lines.append("\t\tdisplayFolder: %s" % col.folder)
+    if col.sort_by:
+        other = own.get(col.sort_by)
+        if other is None:
+            build.find("sort-by", col.ident, col.model_name, "sorted by %s, which is no column of the same model table"
+                       % col.sort_by)
+        else:
+            lines.append("\t\tsortByColumn: %s" % tmdl_name(other.model_name))
+    lines.append("")
+    if col.listed and col.shown is None:
+        build.hold(col.ident, "whether %s is hidden: open in the design (%s); shown written, as Power BI does"
+                   % (col.model_name, col.open or "no question named"))
+    if col.shown is True:
+        if col.many or re.search(r"(_key|_id|_wid)$", col.name.lower()):
+            build.find("practice-14", col.ident, col.model_name, "a key or technical column (%s) is not hidden" % (
+                "the many side of a relationship" if col.many else "its name ends in _key, _id or _wid"))
+        if model.measures and kind in NUMBERS and (col.summarize or "").lower() != "none":
+            build.find("practice-7", col.ident, col.model_name, "a numeric column of a fact is shown and adds up by "
+                       "itself (%s): hide it, or set it not to summarise" % (col.summarize or "Power BI's default"))
+    return lines
 
 
 def measure_lines(build, measure, check_dax):
@@ -791,8 +916,8 @@ def command_build_model(argv):
     out = os.path.join(folder, OUT)
     for old in ("views", "model"):
         shutil.rmtree(os.path.join(out, old), ignore_errors=True)
-    shared_out = os.path.join(os.path.dirname(os.path.dirname(folder)), "shared-views", "build")
-    views = view_scripts(build, design, gold, settings, out, shared_out)
+    shared_folder = os.path.join(os.path.dirname(os.path.dirname(folder)), kb_views.FOLDER)
+    views = view_scripts(build, design, gold, settings, out, shared_folder)
     tmdl, owner, mode = model_files(build, design, settings, groups, None)
     for path, text in sorted(project_files(name, tmdl).items()):
         write_text(os.path.join(out, "model", path), text)

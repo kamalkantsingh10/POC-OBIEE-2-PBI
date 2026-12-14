@@ -135,6 +135,55 @@ class CheckSpecTest(unittest.TestCase):
         self.edit(None)
         self.assertEqual((0, set()), self.check())
 
+    def field(self, spec, ident):
+        return [f for table in spec["model_tables"] for f in table["fields"] if f["column"] == ident][0]
+
+    def test_a_field_is_copied_from_its_row_and_its_open_visibility_stays_open(self):
+        # Story 10.10: the name in the model, hidden, sort by, display folder and summarise are the cells of the
+        # field's row; the date table's key is the one its 'Date table:' line names.
+        def change(spec):
+            self.field(spec, "T01.C03")["sort_by"] = "T01.C01"         # the row says "-"
+            self.field(spec, "T02.C02")["summarize"] = "sum"           # the row says none
+            self.field(spec, "T02.C04")["shown"] = False               # the row says Hidden no
+            self.field(spec, "T02.C04")["model_name"] = "region_name"  # the row says Region
+            self.field(spec, "T01.C02")["display_folder"] = None       # the row says Time
+            spec["model_tables"][0]["date_key"] = "T01.C03"            # the line names T01.C02
+        self.edit(change)
+        code, found = self.check()
+        self.assertEqual(3, code)
+        self.assertEqual({("not_in_design", "Dim Date"), ("not_in_design", "Fact Sales")}, found)
+        with open(os.path.join(self.area, kb_spec.CHECK), encoding="utf-8", newline="") as handle:
+            details = " ".join(row[2] for row in csv.reader(handle))
+        for words in ("Sort by of T01.C03 is '-'", "Summarise of T02.C02 is 'none' in its row and 'sum'",
+                      "T02.C04 is hidden in the spec, and its Hidden cell says 'no'",
+                      "Name in the model of T02.C04 is 'Region' in its row and 'region_name'",
+                      "Display folder of T01.C02 is 'Time' in its row, and the spec leaves it out",
+                      "names T01.C03 as its key"):
+            self.assertIn(words, details)
+        # The design leaves Region's visibility open: the spec leaves it open with the same question, or fails.
+        text = self.read_design().replace("| T02.C04 (region_name) | Region | no |", "| T02.C04 (region_name) | Region | open: Q1 |")
+        self.write_design(text)
+        shutil.copy(os.path.join(FIXTURE, "subject-areas", "shop-sales", kb_spec.SPEC), os.path.join(self.area, kb_spec.SPEC))
+        self.edit(None)
+        self.assertEqual((3, {("decided", "Fact Sales")}), self.check())
+        self.edit(lambda spec: self.field(spec, "T02.C04").update(shown=None, open="Q2"))
+        self.assertEqual((3, {("open_unknown", "Fact Sales")}), self.check())
+        self.edit(lambda spec: self.field(spec, "T02.C04").update(shown=None, open="Q1"))
+        self.assertEqual((0, set()), self.check())
+        # The date table's key: the spec may not leave out the key the design names.
+        self.edit(lambda spec: spec["model_tables"][0].update(date_key=None))
+        self.assertEqual((3, {("not_in_design", "Dim Date")}), self.check())
+
+    def test_a_proposed_cardinality_in_the_row_is_copied(self):
+        # Story 10.10: the export prints no cardinality; the row carries the proposal, so the spec copies it.
+        old = "| many to one | single |"
+        self.write_design(self.read_design().replace(old, "| missing in the export; many to one (proposal, to be signed) | single |"))
+        self.edit(None)
+        self.assertEqual((0, set()), self.check())
+        self.write_design(self.read_design().replace("many to one (proposal, to be signed)", "missing"))
+        self.edit(None)
+        self.assertEqual((3, {("not_in_design", "R01")}), self.check())
+
     def test_no_spec_or_no_design_stops(self):
         os.remove(os.path.join(self.area, kb_spec.SPEC))
         code, out, err = run("check-spec", "--area", "Shop Sales", "--artifacts", self.artifacts)

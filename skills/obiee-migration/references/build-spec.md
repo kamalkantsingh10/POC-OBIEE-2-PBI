@@ -2,7 +2,7 @@
 
 The shared design (`artifacts/subject-areas/<folder>/to-be-model.md`) is a document for people: it may have been edited by hand since the skill wrote it. Before a build you read it as a person would and write what the generator needs into `artifacts/subject-areas/<folder>/to-be-model.spec.json`. Then `check-spec` compares your spec with the design, item by item and value by value, and `build-model` builds only from a spec that passes.
 
-You copy; you never decide. Every value comes from the design's text, word for word. When the design leaves something open (`none until Q3 is answered`, `missing`), the spec leaves it open too. If you cannot find a value, write `null`: the build marks it as a placeholder, which is the right result.
+You copy; you never decide. Every value comes from the design's text, word for word. When the design leaves something open (`none until Q3 is answered`, `missing`), the spec leaves it open too. If you cannot find a value, write `null`: the build marks it as a placeholder, which is the right result. Where the design says nothing (a field with no sort-by column, no display folder, no summarise), write `null`: the build writes nothing and Power BI's default holds. The build decides nothing of its own (Story 10.10).
 
 ## Steps
 
@@ -38,8 +38,20 @@ The spec records the design's checksum (`design_sha256`, the SHA-256 of the file
   ],
   "view_sha256": {"vw_w_sales_f": "<checksum of artifacts/shared-views/vw_w_sales_f/vw_w_sales_f.md>"},
   "model_tables": [
-    {"name": "Fact Sales", "reads": "T02", "open": null, "date_table": false,
-     "fields": [{"column": "T02.C04", "display_name": "Region", "shown": true}]}
+    {"name": "Dim Date", "reads": "T01", "open": null, "date_table": true, "date_key": "T01.C02",
+     "fields": [
+       {"column": "T01.C02", "display_name": "Date", "model_name": "Date", "shown": true, "open": null,
+        "sort_by": null, "display_folder": "Time", "summarize": null},
+       {"column": "T01.C04", "display_name": "Month", "model_name": "Month", "shown": null, "open": "Q2",
+        "sort_by": "T01.C05", "display_folder": "Time", "summarize": null}
+     ]},
+    {"name": "Fact Sales", "reads": "T02", "open": null, "date_table": false, "date_key": null,
+     "fields": [
+       {"column": "T02.C01", "display_name": null, "model_name": "date_key", "shown": false, "open": null,
+        "sort_by": null, "display_folder": null, "summarize": "none"},
+       {"column": "T02.C04", "display_name": "Region", "model_name": "Region", "shown": true, "open": null,
+        "sort_by": null, "display_folder": "Sales", "summarize": null}
+     ]}
   ],
   "relationships": [
     {"item": "R01", "from": "T02.C01", "to": "T01.C01", "cardinality": "many to one", "direction": "single", "reason": null}
@@ -69,10 +81,13 @@ The spec records the design's checksum (`design_sha256`, the SHA-256 of the file
 | views: `filter`, `query` | The view filter's text, whole, without its indentation; the OBIEE query when the design says the table is defined by one; else `null` |
 | views: `shared`, `joins` | `shared`: `true` when the T item points to a view of `artifacts/shared-views/`, else `false`. `joins`: one per line under `View joins`, `TABLE.COLUMN = TABLE.COLUMN (<kind>)`: the left table and column, the right table and column, the kind as written (`left outer`, `inner` …); `[]` when there are none |
 | columns | One per `T..C..` row (or `C..` row of the view file, under the item's T identifier): the column name, the type as written, the OBIEE column it comes from (the part after the table name), and `obiee_table` when that table is not the view's `obiee_table` (a joined table) |
-| model_tables | When the design contradicts itself (a "Date table: yes" line and a question saying it is not marked yet), copy the line, and tell the user which item must be made consistent. One per model table: its name, the T item it reads (or `null` and `open`), whether it is the date table, and each field the design lists for it, no other: its T column and the name report authors see (`shown: false` when the design says it is hidden; a key column the design does not list is hidden by the build) |
-| relationships | From (the many side) and To as T column identifiers; cardinality `many to one`, `one to one`, `many to many` or `null` when the row says missing (the row governs, not a proposal elsewhere: the build then writes many to one and lists it); direction `single`, `both` (with `reason`, the design's words) or `null` |
+| model_tables | When the design contradicts itself (a "Date table: yes" line and a question saying it is not marked yet), copy the line, and tell the user which item must be made consistent. One per model table: its name, the T item it reads (or `null` and `open`), whether it is the date table, and `date_key`: the T column its line `Date table: yes, key T<nn>.C<nn>` names (`null` when the table is not the date table, or the line names no key: the build then does not mark it, and lists it) |
+| model_tables: `fields` | One per row of the model table's field table, no other, copied from its cells: `column` (From new column, in full); `display_name` (Shown to report authors as: OBIEE's name without its quotes and marker, `null` for "not shown"); `model_name` (Name in the model); `shown` (Hidden: `no` gives `true`, `yes` gives `false`; a question, `open: Q<n>`, gives `null` and `open` that question); `sort_by` (Sort by: a T column of the same view); `display_folder` (Display folder); `summarize` (Summarise: `none`, `sum`, `average`, `minimum`, `maximum`, `count` or `distinct count`). A cell that says `-` is `null`. When the design has no such cell (an older layout), `model_name` `null` (the build uses the view column's name) and the others `null` unless a line of the model table states them with the column |
+| relationships | From (the many side) and To as T column identifiers; cardinality `many to one`, `one to one`, `many to many` as the row's Cardinality cell gives it, the proposal included (`missing in the export; many to one (proposal, to be signed)` gives `many to one`), or `null` when the row says only missing (the row governs, not a proposal elsewhere: the build then writes many to one and lists it); direction `single`, `both` (with `reason`, the design's words) or `null` |
 | measures | The name, the home table, format, display folder and description as written; `dax` the whole DAX block, each line without its four-space indentation, line breaks kept; or `null` and `open` the question named in `DAX: none until Q<n>` |
 | hierarchies | Each level's name and its T column (a grand-total level with no column, such as "Total" or "All", is left out: Power BI has no such level); when the design says the hierarchy waits for an answer (`none until Q4 is answered`), `open` the question too (the build then leaves it out) |
 | roles | The role's name (the S heading's name when the design gives no other); the OBIEE role it replaces; the model table the row filter is on; the filter's DAX, or `null` and `open` |
+
+`check-spec` compares each field's values with the cells of its row (`not_in_design` when one differs, or when the spec leaves out a value the row gives; `decided` when the spec gives a visibility the row leaves open) and `date_key` with the `Date table:` line.
 
 `used_by_tab` is `yes` or `no` as the item's `Used by a tab` line says. The spec carries nothing the design does not: no gold names (the build reads `gold-names.csv` itself), no settings (it reads `custom_instructions/semantic-layer.md`).

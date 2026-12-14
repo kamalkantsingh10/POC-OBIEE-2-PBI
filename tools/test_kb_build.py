@@ -144,7 +144,8 @@ class BuildModelTest(unittest.TestCase):
                       "\tmeasure Revenue = SUM ( 'Fact Sales'[sales_amt] )\n\t\tformatString: #,0.00\n\t\tdisplayFolder: Sales\n", sales)
         self.assertIn("\tmeasure 'Margin %' =\n\t\t\tVAR r = [Revenue]\n\t\t\tRETURN DIVIDE ( r - SUM ( 'Fact Sales'[cost_amt] ), r )\n", sales)
         self.assertIn('\tmeasure Target = ERROR("<<DAX of Target: none until Q1 is answered.>>")\n', sales)
-        self.assertIn("\tcolumn Region\n\t\tdataType: string\n\t\tsourceColumn: region_name\n\t\tsummarizeBy: none\n\n", sales)
+        self.assertIn("\tcolumn Region\n\t\tdataType: string\n\t\tsourceColumn: region_name\n\t\tdisplayFolder: Sales\n\n", sales)
+        self.assertIn("\tcolumn sales_amt\n\t\tdataType: decimal\n\t\tsourceColumn: sales_amt\n\t\tsummarizeBy: none\n\t\tisHidden\n", sales)
         self.assertIn("\t\tmode: import\n", sales)
         self.assertEqual("relationship R01\n\tfromColumn: 'Fact Sales'.date_key\n\ttoColumn: 'Dim Date'.date_key\n",
                          read(os.path.join(self.model, "relationships.tmdl")))
@@ -176,9 +177,60 @@ class BuildModelTest(unittest.TestCase):
         self.build()
         found = {(row[0], row[1], row[2]) for row in self.rows("model-check.csv")}
         for expected in (("practice-9", "M02", "/"), ("dax-reference", "M02", "[Cost]"), ("practice-8", "M01", "Revenue"),
-                         ("practice-4", "R01", "relationship"), ("practice-3", "Dim Date, Fact Sales", "date table"),
-                         ("practice-3", "Fact Sales", "date table")):
+                         ("practice-4", "R01", "relationship"), ("practice-3", "Dim Date, Fact Sales", "date table")):
             self.assertIn(expected, found)
+        # A date table whose key the design does not give is not marked: a placeholder, not a choice of the build.
+        self.assertIn(["Fact Sales", "key of the date table Fact Sales: not given in the design; the table is not marked "
+                       "as the date table", "<<key of the date table Fact Sales: not given in the design; the table is "
+                       "not marked as the date table>>"], self.rows("placeholders.csv"))
+        self.assertNotIn("dataCategory", read(os.path.join(self.model, "tables", "Fact Sales.tmdl")))
+
+    def field(self, ident):
+        return lambda spec: [f for table in spec["model_tables"] for f in table["fields"] if f["column"] == ident][0]
+
+    def test_every_choice_of_a_column_comes_from_the_spec(self):
+        # Story 10.10: the date table's key, the name in the model, sort by and an open visibility are the design's;
+        # the build decides none of them.
+        self.change("Date table: yes, key T01.C02", "Date table: yes, key T01.C01",
+                    lambda spec: self.item("model_tables", "Dim Date")(spec).update(date_key="T01.C01"))
+        self.change("| T01.C03 (cal_year) | Year | no | - |", "| T01.C03 (cal_year) | cal_year | open: Q1 | T01.C01 |",
+                    lambda spec: self.field("T01.C03")(spec).update(model_name="cal_year", shown=None, open="Q1",
+                                                                    sort_by="T01.C01"))
+        code, out, err = self.build()
+        self.assertEqual("", err)
+        date = read(os.path.join(self.model, "tables", "Dim Date.tmdl"))
+        self.assertIn("\tcolumn date_key\n\t\tdataType: int64\n\t\tisKey\n\t\tsourceColumn: date_key\n", date)
+        self.assertIn("\tcolumn Date\n\t\tdataType: dateTime\n\t\tsourceColumn: cal_date\n\t\tdisplayFolder: Time\n\n", date)
+        self.assertIn("\tcolumn cal_year\n\t\tdataType: int64\n\t\tsourceColumn: cal_year\n\t\tsummarizeBy: none\n"
+                      "\t\tdisplayFolder: Time\n\t\tsortByColumn: date_key\n\n", date)
+        self.assertIn("\t\tlevel Year\n\t\t\tcolumn: cal_year\n", date)
+        self.assertIn(["T01.C03", "whether cal_year is hidden: open in the design (Q1); shown written, as Power BI does",
+                       "<<whether cal_year is hidden: open in the design (Q1); shown written, as Power BI does>>"],
+                      self.rows("placeholders.csv"))
+        self.assertIn(("practice-3", "Dim Date", "date table"), {tuple(row[:3]) for row in self.rows("model-check.csv")})
+
+    def test_the_practices_the_build_no_longer_applies_are_findings(self):
+        # Story 10.10: a key shown, a numeric column of a fact that adds up, and a relationship between two types are
+        # reported, not corrected.
+        self.change("| T02.C01 (date_key) | date_key | yes | - | - | none |", "| T02.C01 (date_key) | date_key | no | - | - | none |",
+                    lambda spec: self.field("T02.C01")(spec).update(shown=True))
+        self.change("| T02.C02 (sales_amt) | sales_amt | yes | - | - | none |", "| T02.C02 (sales_amt) | sales_amt | no | - | - | - |",
+                    lambda spec: self.field("T02.C02")(spec).update(shown=True, summarize=None))
+        self.change("| T02.C01 | date_key | whole number |", "| T02.C01 | date_key | number, precision 18, scale 0 |",
+                    lambda spec: self.item("views", "T02")(spec)["columns"][0].update(type="number, precision 18, scale 0"))
+        code, out, err = self.build()
+        self.assertEqual("", err)
+        found = {tuple(row[:3]) for row in self.rows("model-check.csv")}
+        self.assertIn(("practice-14", "T02.C01", "date_key"), found)
+        self.assertIn(("practice-7", "T02.C02", "sales_amt"), found)
+        self.assertIn(("practice-6", "R01", "relationship"), found)
+        sales = read(os.path.join(self.model, "tables", "Fact Sales.tmdl"))
+        self.assertIn("\tcolumn sales_amt\n\t\tdataType: decimal\n\t\tsourceColumn: sales_amt\n\n", sales)
+
+    def test_a_proposed_cardinality_leaves_nothing_open(self):
+        self.change("| many to one | single |", "| missing in the export; many to one (proposal, to be signed) | single |")
+        self.build()
+        self.assertFalse([row for row in self.rows("placeholders.csv") if row[0] == "R01"])
 
     def test_a_missing_cardinality_is_a_placeholder(self):
         self.change("| many to one | single |", "| missing (not printed) | missing |",
@@ -370,12 +422,37 @@ class BuildModelTest(unittest.TestCase):
                       "vw_w_sales_f.", read(os.path.join(self.out, "DEPLOY.md")))
         self.assertIn("views 2 of 2", out)
 
+        # Story 10.10: the shared view's own script follows the build settings (schema, SQL); build-model reports one
+        # that does not, so that it is written again.
+        def view_findings():
+            self.build()
+            return [row[3] for row in self.rows("model-check.csv") if row[0] == "view-settings"]
+        self.assertIn("has no script", view_findings()[0])
+        script = os.path.join(self.artifacts, "shared-views", "vw_w_sales_f", "vw_w_sales_f.sql")
+        test = os.path.join(self.artifacts, "shared-views", "vw_w_sales_f", "vw_w_sales_f.test.sql")
+        write(script, "-- View: vw_w_sales_f\n-- SQL: not set yet\nCREATE VIEW vw_w_sales_f AS\nSELECT 1 AS x;\n")
+        found = view_findings()
+        self.assertIn("its CREATE VIEW is in schema (none) and the build settings say reporting", found[0])
+        self.assertIn("its '-- SQL:' line says not set yet and the build settings say T-SQL", found[0])
+        write(script, "-- View: reporting.vw_w_sales_f\n-- SQL: T-SQL\nCREATE VIEW [reporting].[vw_w_sales_f] AS\nSELECT 1 AS x;\n")
+        write(test, "-- OBIEE query (logical SQL):\nSELECT 1;\n-- View query (on the views):\n"
+                    "SELECT x, COUNT(*) FROM vw_w_sales_f GROUP BY x;\n")
+        self.assertIn("its test's view query reads vw_w_sales_f", view_findings()[0])
+        write(test, read(test).replace("FROM vw_w_sales_f", "FROM reporting.vw_w_sales_f"))
+        self.assertEqual([], view_findings())
+
         # The view's file changes after the spec was written, or it is not reviewed: nothing is built.
         write(view, read(view).replace("Status: reviewed 2026-12-12", "Status: draft, not reviewed\nWas: 2026-12-12"))
         self.assertEqual(2, self.build()[0])
         with open(os.path.join(self.area, kb_spec.CHECK), encoding="utf-8", newline="") as handle:
             kinds = [row[0] for row in csv.reader(handle)][1:]
         self.assertEqual(["not_reviewed", "stale"], sorted(set(kinds)))
+
+    def test_a_script_says_its_schema_and_its_sql(self):
+        self.assertEqual(("reporting", "T-SQL"), kb_build.script_settings(
+            "-- SQL:   T-SQL\n-- the view\ncreate or alter view [reporting].[vw_x] AS SELECT 1;", "vw_x"))
+        self.assertEqual((None, None), kb_build.script_settings("CREATE VIEW \"vw_x\" AS SELECT 1;", "vw_x"))
+        self.assertTrue(kb_build.same_sql("T-SQL", "t sql"))
 
     def test_types_map_to_power_bi_types(self):
         for text, kind in (("whole number", "int64"), ("number, precision 18, scale 2", "decimal"), ("text, length 30", "string"),

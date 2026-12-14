@@ -57,6 +57,7 @@ Written by you, with the gold names, in the team's SQL dialect, and commented so
 ````
 -- =====================================================================================
 -- View:      reporting.vw_customer
+-- SQL:       T-SQL
 -- Replaces:  the OBIEE business table "Customer" (business model SALES)
 -- Written from the description vw_customer.md. Open questions: Q1 (open-questions.md).
 -- =====================================================================================
@@ -74,7 +75,7 @@ LEFT JOIN gold.dim_geo AS g
     ON c.country_id = g.country_id;
 ````
 
-`CREATE VIEW <schema of the views>.<view>` (while the schema is `Not set yet`, `CREATE VIEW <view>` without one; the same in the test's view query); every column of the mapping table by its `Column` name; a filter as `WHERE`, as OBIEE has it, through gold names. A source defined by an SQL query (an opaque view) is written over gold from that query, with the query quoted in a comment.
+`CREATE VIEW <schema of the views>.<view>` (while the schema is `Not set yet`, `CREATE VIEW <view>` without one; the same in the test's view query); the line `-- SQL:` gives the SQL of the view scripts as the build settings say it (`Not set yet` while they do not). The script follows the build settings: when they change, `build-model` reports each shared view whose schema or `-- SQL:` line differs (`view-settings`), and its script and its test's view query are written again with the settings, nothing else of the view changed; every column of the mapping table by its `Column` name; a filter as `WHERE`, as OBIEE has it, through gold names. A source defined by an SQL query (an opaque view) is written over gold from that query, with the query quoted in a comment.
 
 ## `<view>.test.sql`, the data test
 

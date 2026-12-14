@@ -50,20 +50,24 @@ View filter (proposal, to be signed):
 
 #### Model table Dim Date
 Reads: T01
-Date table: yes
+Date table: yes, key T01.C02
 
-| # | Field | Shown to report authors as | From new column | Evidence |
-|---|---|---|---|---|
-| 1 | Date | "Date" in "Time" [kb:shop::pres::Shop Sales.Time.Date] | T01.C02 (cal_date) | [kb:shop::bmm::BM.Dim Date.Date] |
-| 2 | Year | "Year" in "Time" [kb:shop::pres::Shop Sales.Time.Year] | T01.C03 (cal_year) | [kb:shop::bmm::BM.Dim Date.Year] |
+| # | Field | Shown to report authors as | From new column | Name in the model | Hidden | Sort by | Display folder | Summarise | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | - | not shown | T01.C01 (date_key) | date_key | yes | - | - | none | the key of R01 |
+| 2 | Date | "Date" in "Time" [kb:shop::pres::Shop Sales.Time.Date] | T01.C02 (cal_date) | Date | no | - | Time | - | [kb:shop::bmm::BM.Dim Date.Date] |
+| 3 | Year | "Year" in "Time" [kb:shop::pres::Shop Sales.Time.Year] | T01.C03 (cal_year) | Year | no | - | Time | none | [kb:shop::bmm::BM.Dim Date.Year] |
 
 #### Model table Fact Sales
 Reads: T02
 Date table: no
 
-| # | Field | Shown to report authors as | From new column | Evidence |
-|---|---|---|---|---|
-| 1 | Region | "Region" in "Sales" [kb:shop::pres::Shop Sales.Sales.Region] | T02.C04 (region_name) | [kb:shop::bmm::BM.Fact Sales.Region] |
+| # | Field | Shown to report authors as | From new column | Name in the model | Hidden | Sort by | Display folder | Summarise | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | - | not shown | T02.C01 (date_key) | date_key | yes | - | - | none | the many side of R01 |
+| 2 | - | not shown | T02.C02 (sales_amt) | sales_amt | yes | - | - | none | read by M01 |
+| 3 | - | not shown | T02.C03 (cost_amt) | cost_amt | yes | - | - | none | read by M02 |
+| 4 | Region | "Region" in "Sales" [kb:shop::pres::Shop Sales.Sales.Region] | T02.C04 (region_name) | Region | no | - | Sales | - | [kb:shop::bmm::BM.Fact Sales.Region] |
 
 #### M01. Revenue
 Used by a tab: yes

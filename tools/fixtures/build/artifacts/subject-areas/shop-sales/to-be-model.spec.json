@@ -2,7 +2,7 @@
   "spec_version": 1,
   "subject_area": "Shop Sales",
   "design_status": "Status: reviewed 2026-12-12 (0 findings corrected, 0 turned into questions, 1 questions open)",
-  "design_sha256": "f7779eb7a2c6d07432dcb0e81d28ef3dc3d425b8be3df28dfb5600126eb6ad9a",
+  "design_sha256": "8681ca002503131cfebb4254ffb1b9183dc5861d52aa803c47bfd763297a0d58",
   "storage_mode": "import",
   "views": [
     {
@@ -76,16 +76,37 @@
       "reads": "T01",
       "open": null,
       "date_table": true,
+      "date_key": "T01.C02",
       "fields": [
         {
           "column": "T01.C02",
           "display_name": "Date",
-          "shown": true
+          "model_name": "Date",
+          "shown": true,
+          "open": null,
+          "sort_by": null,
+          "display_folder": "Time",
+          "summarize": null
         },
         {
           "column": "T01.C03",
           "display_name": "Year",
-          "shown": true
+          "model_name": "Year",
+          "shown": true,
+          "open": null,
+          "sort_by": null,
+          "display_folder": "Time",
+          "summarize": "none"
+        },
+        {
+          "column": "T01.C01",
+          "display_name": null,
+          "model_name": "date_key",
+          "shown": false,
+          "open": null,
+          "sort_by": null,
+          "display_folder": null,
+          "summarize": "none"
         }
       ]
     },
@@ -94,11 +115,47 @@
       "reads": "T02",
       "open": null,
       "date_table": false,
+      "date_key": null,
       "fields": [
         {
           "column": "T02.C04",
           "display_name": "Region",
-          "shown": true
+          "model_name": "Region",
+          "shown": true,
+          "open": null,
+          "sort_by": null,
+          "display_folder": "Sales",
+          "summarize": null
+        },
+        {
+          "column": "T02.C01",
+          "display_name": null,
+          "model_name": "date_key",
+          "shown": false,
+          "open": null,
+          "sort_by": null,
+          "display_folder": null,
+          "summarize": "none"
+        },
+        {
+          "column": "T02.C02",
+          "display_name": null,
+          "model_name": "sales_amt",
+          "shown": false,
+          "open": null,
+          "sort_by": null,
+          "display_folder": null,
+          "summarize": "none"
+        },
+        {
+          "column": "T02.C03",
+          "display_name": null,
+          "model_name": "cost_amt",
+          "shown": false,
+          "open": null,
+          "sort_by": null,
+          "display_folder": null,
+          "summarize": "none"
         }
       ]
     }

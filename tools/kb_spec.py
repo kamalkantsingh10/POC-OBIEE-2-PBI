@@ -14,7 +14,9 @@ to-be-model.spec.check.csv:
     item_missing    an item of the design (T, T..C.., R, M, H, S) has no entry in the spec
     item_unknown    an entry names an item the design does not have, or names one twice
     not_in_design   a value (a name, type, DAX, format, folder, description, filter) does not stand, word for
-                    word with white space aside, in the text of the item it names
+                    word with white space aside, in the text of the item it names; or a field's value (its name in
+                    the model, hidden, sort by, display folder, summarise) is not the one its row of the field table
+                    gives, or the date table's key is not the one its 'Date table:' line names (Story 10.10)
     decided         the spec gives a value where the item leaves it open ("none until Q<n>")
     open_unknown    the spec leaves a value open with a question the item does not name
     reference       a model table, column, home table or level names something the spec does not hold; a
@@ -57,6 +59,14 @@ VIEW_ROW = re.compile(r"^\|\s*C(\d{2})\s*\|")
 VIEW_POINTER = re.compile(r"\[view:(vw_[a-z0-9_]+)\]")
 SHARED_VIEWS = "shared-views"
 QUESTION = re.compile(r"\bQ(\d+)\b")
+SHORT_COLUMN = re.compile(r"(?<![\w.])C(\d{2})(?!\w)")
+FULL_COLUMN = re.compile(r"\bT\d{2}\.C\d{2}\b")
+# The cells of a model table's field table that the build reads (document-structure.md, Story 10.10): spec key -> header.
+FIELD_CELLS = (("model_name", "Name in the model"), ("sort_by", "Sort by"), ("display_folder", "Display folder"),
+               ("summarize", "Summarise"))
+HIDDEN = "Hidden"
+SUMMARISE = ("none", "sum", "average", "minimum", "maximum", "count", "distinct count")
+EMPTY = ("", "-")
 
 HELP = """usage: python tools/kb.py check-spec --area "<subject area>" [--partial] [--artifacts <folder>]
 
@@ -201,6 +211,133 @@ def open_value(check, text, item, key, value, question):
         check.add("decided", item, "%s is given, and the item says it waits for an answer ('none until ...')" % key)
 
 
+def column_of(text, reads):
+    """The T column a cell or a line names: in full (T03.C04), or as a view's own C04 under the T item reads."""
+    found = FULL_COLUMN.search(text or "")
+    if found:
+        return found.group(0)
+    found = SHORT_COLUMN.search(text or "")
+    return "%s.C%s" % (reads, found.group(1)) if found and reads else None
+
+
+def field_rows(text, reads):
+    """The rows of a model table's field tables (the tables whose heading has 'From new column'), by the T column
+    each names: {T column: {heading: cell}}."""
+    rows, heading = {}, None
+    for line in (text or "").split("\n"):
+        line = line.strip()
+        if not line.startswith("|"):
+            heading = None
+            continue
+        cells = kb_views.cells(line)
+        if heading is None:
+            heading = cells if "From new column" in cells else []
+            continue
+        if not heading or all(re.fullmatch(r"[-: ]*", cell) for cell in cells):
+            continue
+        row = dict(zip(heading, cells))
+        ident = column_of(row.get("From new column", ""), reads)
+        if ident:
+            rows.setdefault(ident, row)
+    return rows
+
+
+def cell_value(cell):
+    """A cell as the spec copies it: back quotes, and double quotes around the whole, removed."""
+    value = norm(cell)
+    if len(value) > 1 and value[0] == value[-1] == '"':
+        value = value[1:-1].strip()
+    return value
+
+
+def hidden_of(cell):
+    """What a field row's 'Hidden' cell says: True (yes), False (no), the question it waits for ('Q1'), or None."""
+    value = cell_value(cell).lower()
+    if value.startswith("yes"):
+        return True
+    if value.startswith("no") and not QUESTION.search(value):
+        return False
+    found = QUESTION.search(cell_value(cell))
+    return found.group(0) if found else None
+
+
+def check_field(check, text, name, field, row, reads, columns, pointed):
+    """One field of a model table: its values against its row of the field table, where the design has that cell;
+    elsewhere a value given must stand on one line with its column (Story 10.10)."""
+    ident = need(check, field, "column", (str,), name)
+    if ident is not None and ident not in columns:
+        check.add("reference", name, "a field names the column %s, which the spec does not hold" % ident)
+    together(check, text, name, "display name", ident,
+             need(check, field, "display_name", (str,), name, optional=True), pointed)
+    if not isinstance(field, dict):
+        return
+    if "shown" not in field:
+        check.add("spec_form", name, "the field %s has no key 'shown' (true, false, or null when the design leaves "
+                  "it open)" % ident)
+    shown = field.get("shown")
+    question = field.get("open")
+    if shown is not None and not isinstance(shown, bool):
+        check.add("spec_form", name, "'shown' of %s is true, false or null" % ident)
+        shown = True
+    said = hidden_of(row[HIDDEN]) if row is not None and HIDDEN in row else "not said"
+    if shown is None and "shown" in field:
+        if not question:
+            check.add("spec_form", name, "'shown' of %s is null and no question is named in 'open'" % ident)
+        elif said == "not said":
+            line = next((l for l in text.split("\n") if ident and ident in l), "")
+            if not re.search(r"\b%s\b" % re.escape(question), line):
+                check.add("open_unknown", name, "%s is left open with %s, which its line does not name" % (ident, question))
+        elif said != question:
+            check.add("open_unknown" if not isinstance(said, bool) else "not_in_design", name,
+                      "%s is left open with %s, and its Hidden cell says '%s'" % (ident, question, row[HIDDEN]))
+    elif isinstance(shown, bool) and said != "not said":
+        if isinstance(said, str):
+            check.add("decided", name, "%s is %s in the spec, and its Hidden cell waits for an answer (%s)"
+                      % (ident, "shown" if shown else "hidden", said))
+        elif said is None or said == shown:
+            check.add("not_in_design", name, "%s is %s in the spec, and its Hidden cell says '%s'"
+                      % (ident, "shown" if shown else "hidden", row[HIDDEN]))
+    for key, heading in FIELD_CELLS:
+        value = need(check, field, key, (str,), name, optional=True)
+        if value is None:
+            if row is not None and heading in row and cell_value(row[heading]) not in EMPTY:
+                check.add("not_in_design", name, "%s of %s is '%s' in its row, and the spec leaves it out"
+                          % (heading, ident, cell_value(row[heading])))
+            continue
+        if key == "summarize" and value.lower() not in SUMMARISE:
+            check.add("spec_form", name, "summarize of %s is one of %s, or null" % (ident, ", ".join(SUMMARISE)))
+            continue
+        if key == "sort_by" and (value not in columns or (reads and not value.startswith(reads + "."))):
+            check.add("reference", name, "%s is sorted by %s, which is no column of the view %s" % (ident, value, reads))
+        if row is None or heading not in row:
+            together(check, text, name, key.replace("_", " "), ident, value, pointed)
+            continue
+        cell = cell_value(row[heading])
+        if key == "sort_by":
+            cell = column_of(cell, reads) or cell
+        same = cell.lower() == norm(value).lower() if key == "summarize" else cell == norm(value)
+        if not same:
+            check.add("not_in_design", name, "%s of %s is '%s' in its row and '%s' in the spec" % (heading, ident, cell, value))
+
+
+def check_date_key(check, text, name, table, date_table, reads, columns):
+    """The date table's key: the column its 'Date table:' line names (Story 10.10)."""
+    date_key = need(check, table, "date_key", (str,), name, optional=True)
+    named = [column_of(line, reads) for line in text.split("\n") if re.search(r"date table", line, re.I)]
+    named = [ident for ident in named if ident]
+    if date_key is None:
+        if date_table and named:
+            check.add("not_in_design", name, "the design names %s as the key of the date table, and the spec leaves "
+                      "date_key out" % named[0])
+        return
+    if not date_table:
+        check.add("spec_form", name, "date_key is given, and the table is not the date table")
+    elif date_key not in named:
+        check.add("not_in_design", name, "no 'Date table:' line of %s names %s as its key" % (name, date_key))
+    if date_key not in columns or (reads and not date_key.startswith(reads + ".")):
+        check.add("reference", name, "the key of the date table %s is no column of the view %s" % (date_key, reads))
+
+
 def check_spec(design, spec, partial=False):
     check = Check()
     if not design.status.startswith("Status: reviewed"):
@@ -300,12 +437,11 @@ def check_spec(design, spec, partial=False):
         date_table = need(check, table, "date_table", (bool,), name)
         if date_table is not None:
             agrees(check, text, name, "Date table", "yes" if date_table else "no")
+        check_date_key(check, text, name, table, date_table, reads, columns)
+        rows = field_rows(text, reads)
         for field in need(check, table, "fields", (list,), name, optional=True) or []:
-            ident = need(check, field, "column", (str,), name)
-            if ident is not None and ident not in columns:
-                check.add("reference", name, "a field names the column %s, which the spec does not hold" % ident)
-            together(check, text, name, "display name", ident, need(check, field, "display_name", (str,), name), pointed)
-            need(check, field, "shown", (bool,), name)
+            ident = field.get("column") if isinstance(field, dict) else None
+            check_field(check, text, name, field, rows.get(ident), reads, columns, pointed)
     for rel in spec.get("relationships") or []:
         item = item_of(rel, "relationships")
         if item is None:

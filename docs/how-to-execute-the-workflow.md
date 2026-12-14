@@ -696,7 +696,7 @@ It holds, each item numbered so that the test plan, the build and the dashboards
 | Item | What it is | Ties to OBIEE |
 |---|---|---|
 | `T01` … | A **view** the subject area reads (from step 5; the design only points to it) and the **model table** over it | The OBIEE logical table it replaces |
-| `T01.C01` … | A column of the view, and the field report authors see (its name, or "not shown") | The OBIEE column it comes from |
+| `T01.C01` … | A column of the view, and its field row in the model table: the name OBIEE shows (or "not shown"), its name in the model, whether it is hidden, its sort-by column, display folder and summarise | The OBIEE column it comes from |
 | `R01` … | A **relationship** between two model tables | The OBIEE join it replaces |
 | `M01` … | A **measure**, with its **DAX**, format, display folder and description | The OBIEE formula it replaces, quoted exactly |
 | `H01` … | A **hierarchy** (a drill path) and its levels | The OBIEE dimension hierarchy |
@@ -868,7 +868,7 @@ For each story he writes the **build spec** (`to-be-model.spec.json`: what the d
 | `kb.py build-model --area "SH - SALES" --partial` | The Power BI project (`build\model\SH - SALES.pbip`, its semantic model as TMDL files), `DEPLOY.md`, the placeholders and the model check |
 | `kb.py build-compare --area "SH - SALES"` | For each test of the plan, its OBIEE query and DAX query in `build\compare\`, ready to run |
 
-The AI writes only the spec; the programs write the model, the same spec always giving the same files. A value not known yet (a build setting, a storage mode the design leaves open) is a marked **placeholder**, listed, never guessed. He ticks the story's acceptance criteria the checks show and writes its story file in `mepic\`; a person marks it done.
+The AI writes only the spec; the programs write the model, the same spec always giving the same files. The build decides nothing: the date table's key, each column's name in the model, whether it is hidden, its sort-by column, display folder and summarise come from the design's lines and field rows, and where the design says nothing Power BI's default holds. A value not known yet (a build setting, a storage mode or a visibility the design leaves open) is a marked **placeholder**, listed, never guessed. A break of the Power BI practices (a key shown, a numeric column of a fact that adds up, a relationship between two types) is a **finding** of the model check, corrected in the design; so is a shared view whose script does not follow the build settings (`view-settings`: its schema or SQL), whose script is then written again. He ticks the story's acceptance criteria the checks show and writes its story file in `mepic\`; a person marks it done.
 
 **A story is finished only when its tests are exactly equal to OBIEE** (step 11). The next story starts when the one before is in review.
 
@@ -889,7 +889,7 @@ check-spec      exit 0   0 findings
 build-model     exit 3   7 tables, 117 columns, 6 relationships, 2 measures; 7 placeholders; model check 0
 ```
 
-The 7 placeholders are values the design leaves open: the cardinality of the six relationships (the export records none) and the storage mode (design question Q5). The build cannot finish with exit 0 until the senior leads settle them (step 7b). `build\compare\` now also holds, for each of the 7 gold tables, a profile query for gold and one for OBIEE's database (layer 1 of the comparison).
+The 7 placeholders are values the design leaves open: the cardinality of the six relationships (the export records none) and the storage mode (design question Q5). The build cannot finish with exit 0 until the senior leads settle them (step 7b). Since Story 10.10 the design writes the proposed cardinality in the relationship row itself (`missing in the export; many to one (proposal, to be signed)`), so these six are no longer placeholders; and the build no longer hides `_id` columns by its own rule, nor chooses the date table's key: the design gives both. `build\compare\` now also holds, for each of the 7 gold tables, a profile query for gold and one for OBIEE's database (layer 1 of the comparison).
 
 ## Step 11. Deploy, compare with OBIEE, sign off
 
@@ -917,7 +917,7 @@ After sign-off, the dashboards that read the subject area are moved, tab by tab,
 **The view always carries every column of the logical table; a subject area that uses fewer hides the rest in its own semantic model.**
 
 1. **The view is the whole logical table.** It is written once, from the OBIEE logical table, with one column per column the table maps. Which subject areas use it does not change it. That is what makes sharing safe: one subject area needs 5 columns, another 20, the view has them all.
-2. **Each subject area's design decides what its users see.** Its semantic model has one model table per view and lists every field of the view, each with "Shown to report authors as": a column its presentation layer shows gets its OBIEE presentation name (`Amount Sold`); a column it does not show is marked **"not shown"**, hidden in the model. It is still there for relationships, measures and sorting, but report authors do not see it.
+2. **Each subject area's design decides what its users see.** Its semantic model has one model table per view and lists every field of the view, each with "Shown to report authors as": a column its presentation layer shows gets its OBIEE presentation name (`Amount Sold`); a column it does not show is marked **"not shown"**, and its row's `Hidden` cell says `yes`. It is still there for relationships, measures and sorting, but report authors do not see it.
 3. **Narrowing is done in the model, never in the view.** A subject area's design never changes a shared view: where its printout differs, that is an open question of its own design. A column no subject area needs is left out of the view, not hidden in every model (`power-bi-practices.md`, rule 18).
 
 Example, one `vw_customers` with 20 columns:
