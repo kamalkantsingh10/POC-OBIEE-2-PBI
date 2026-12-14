@@ -1573,3 +1573,45 @@ artifacts/shared-views/
 **Then** it moves them into the new one (each file to its folder, `open-questions/vw_<name>.md` to `vw_<name>/open-questions.md`), says what it moved, and changes no content
 
 The skills, the README, the guide, the architecture (AD-36, AD-38) and the tests follow.
+
+### Story 10.9: Missing or repeated rows of a fact are caught
+
+As the reporting team, I want a view's data test to catch rows lost or repeated, so that a wrong join or a fact with no key cannot pass the comparison.
+
+From the dry run, findings 40 and 42: `vw_sales.test.sql` compares distinct rows on the view side only, SALES has no key and may repeat rows, and no test counts rows. To do: the view test of a fact compares counts of rows per combination (or no `DISTINCT` on either side); the test plan has a row-count test for a fact with no key; the write-a-view and test-plan skills say so.
+
+### Story 10.10: The build reads every choice from the spec and decides none
+
+As the developer, I want the build to take the date key, sort-by columns, display folders, summarising and visibility from the checked spec, so that the model is what the design says, and a question left open stays open.
+
+From the dry run, findings 54, 58, 59, 60 and 53. To do: the spec form carries the date table's key, sort-by column, display folder, summarise and an open visibility (`null`), and the model column's name apart from the name report authors see; `build-model` writes them and hides nothing by its own rule; the design writes the proposed cardinality in the relationship row, as a proposal; the model check reports a relationship whose two sides differ in type; a shared view's script follows the build settings (schema, SQL).
+
+### Story 10.11: The stories of a MEPIC can be built before the comparison
+
+As the developer, I want a story to reach review when it is built and checked, with its comparison a criterion of sign-off, so that a MEPIC is not done one deploy at a time.
+
+From the dry run, findings 45, 51, 52, 56, 61. To do: `do-a-story.md` lets a story reach review on its build and checks, the comparisons gathered before sign-off; `build-compare --partial` (never overwrites the partial check, writes the gold profiles); the build settings asked for before a MEPIC; who reviews a story; `DEPLOY.md` without roles or views that do not exist; when `build-compare` runs again.
+
+### Story 10.12: `status` follows the subject area's own work
+
+As the product manager, I want "Show where everything stands" to count views, gold names, the as-is, the design, the test plan and the MEPIC of each subject area, and to suggest those steps before its tabs, so that the next step it names is the right one.
+
+From the dry run, findings 14, 47, 48. To do: `status` reads the views (written, reviewed, data-confirmed) and the gold names; a subject area no tab uses is still designed; `shared-views` shows `data_confirmed`.
+
+### Story 10.13: Helpers that cost less and agree with each other
+
+As the reporting team, I want the helpers of the as-is, the design and their reviews to write their own part, cost less, and settle a recurring question once, so that a subject area costs a fraction of today's tokens and reads as one document.
+
+From the dry run, findings 15, 16, 17, 22, 30, 33. To do: a helper writes its own part file, checked by the coordinator with `check-doc --unit`; a result missing only its end line is accepted when the part checks; units with nothing to cover are written by the coordinator; a shorter brief; a list of recurring corrections and questions handed to every helper of a run; the review's steps 4 and 5 with a helper.
+
+### Story 10.14: Answers, findings and reviews follow one rule in every document
+
+As an analyst, I want taking in answers, closing findings and reviewing to work the same for an as-is, a design and a test plan, so that nothing is left saying "open question" after its answer.
+
+From the dry run, findings 13, 21, 23, 24, 25, 26, 27, 35, 41. To do: an as-is with answers becomes "changed since review", and the answer changes every section it bears on, the summary included; where a finding's closing is stated; a marker for an as-is answer in the design; a way in for a change the leads ask that no question covers; one rule for batches with helpers; the review reference of a design and of a plan says which mechanics apply.
+
+### Story 10.15: The skills' rules brought in line with what they write
+
+As the reporting team, I want the skills, the conventions and the checks to describe the same documents, so that no agent works from an out-of-date rule.
+
+From the dry run, findings 18, 19, 20, 28, 29, 31, 32, 34, 36, 37, 38, 39, 43, 49 (small, gathered in one story). To do: the joins printout gives types or the layout drops them; one wording for what a document could not see; a rule for a subject area with no OBIEE measure, and for a test of a measure that replaces a field; the helper brief allows two parts; one place for the storage mode, and the to-be inputs list `create-logical-layer.md`; `used` without the 100-row stop; `docs/skill-conventions.md` section 14, review check 10 and the `build-compare` README brought up to date; leftovers of the old MEPIC model removed.
