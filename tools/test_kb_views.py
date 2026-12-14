@@ -37,11 +37,12 @@ LEFT JOIN gold.dim_geo g ON c.country_id = g.country_id;
 """
 
 TEST = """-- Subject area: VY
--- Keys: 2 (every column)
+-- Keys: 2 (every column; the third, the count of rows, is the figure)
 -- OBIEE query (logical SQL, run in OBIEE):
-SELECT "Customer"."Customer", "Customer"."Customer Key" FROM "VY";
+SELECT "Customer"."Customer", "Customer"."Customer Key", COUNT(*) FROM "VY";
 -- View query (run on the reporting views):
-SELECT DISTINCT customer, customer_key FROM reporting.vw_customer;
+SELECT customer, customer_key, COUNT(*) AS row_count FROM reporting.vw_customer
+GROUP BY customer, customer_key;
 """
 
 
@@ -81,7 +82,10 @@ class ViewFilesTest(unittest.TestCase):
                  "does not create the view vw_customer"),
                 ("vw_customer.sql", "AS customer_key", "AS cust_key", "does not name the column C02 customer_key"),
                 ("vw_customer.sql", "gold.dim_geo", "<<gold table missing: DIM_GEO>>", "holds a placeholder"),
-                ("vw_customer.test.sql", "SELECT DISTINCT", "SELECT", "SELECT DISTINCT"),
+                ("vw_customer.test.sql", ', COUNT(*) FROM "VY"', ' FROM "VY"', "the OBIEE query selects the columns and a count"),
+                ("vw_customer.test.sql", "COUNT(*) AS row_count", "1 AS row_count", "GROUP BY <columns>, without DISTINCT"),
+                ("vw_customer.test.sql", "GROUP BY customer, customer_key", "", "GROUP BY <columns>, without DISTINCT"),
+                ("vw_customer.test.sql", "SELECT customer,", "SELECT DISTINCT customer,", "without DISTINCT"),
                 ("vw_customer.test.sql", "-- View query", "-- Query", "'-- View query'")):
             path = os.path.join(self.folder, "vw_customer", name)
             with open(path, encoding="utf-8") as handle:
@@ -94,6 +98,21 @@ class ViewFilesTest(unittest.TestCase):
         os.remove(os.path.join(self.folder, "vw_customer", "open-questions.md"))
         self.assertIn("no script vw_customer.sql", self.problems())
         self.assertIn("shared-views/vw_customer/open-questions.md", self.problems())
+
+    def test_a_lost_or_repeated_row_is_counted_on_both_sides(self):
+        # Story 10.9: the old form, SELECT DISTINCT on the view, hid a repeated row; it no longer passes.
+        write(os.path.join(self.folder, "vw_customer", "vw_customer.test.sql"),
+              TEST.replace(', COUNT(*) FROM "VY"', ' FROM "VY"').replace(
+                  "SELECT customer, customer_key, COUNT(*) AS row_count FROM reporting.vw_customer\n"
+                  "GROUP BY customer, customer_key;", "SELECT DISTINCT customer, customer_key FROM reporting.vw_customer;"))
+        problems = self.problems()
+        self.assertIn("the OBIEE query selects the columns and a count of rows", problems)
+        self.assertIn("the view query is SELECT <columns>, COUNT(*)", problems)
+        # The queries may come in either order, and the count may be spelled with spaces.
+        write(os.path.join(self.folder, "vw_customer", "vw_customer.test.sql"),
+              "-- View query\nSELECT customer, customer_key, count( * ) FROM reporting.vw_customer GROUP BY 1, 2;\n"
+              "-- OBIEE query\nSELECT \"Customer\".\"Customer\", \"Customer\".\"Customer Key\", COUNT(*) FROM \"VY\";\n")
+        self.assertEqual("", self.problems())
 
     def test_a_comment_or_a_join_in_the_script_is_not_read_as_anything_else(self):
         # The script is never read for its meaning: only that it creates the view and names each column.

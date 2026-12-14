@@ -7,7 +7,8 @@ One reporting view per OBIEE business table, in a folder of its own, artifacts/s
                           and filter in words; no SQL
     vw_<name>.sql         the CREATE VIEW over gold, with its comments, written by the AI with the gold names Data
                           Engineering filled in (a view whose gold names are missing is not written: it is blocked)
-    vw_<name>.test.sql    the data test: OBIEE's logical SQL and SELECT DISTINCT on the view
+    vw_<name>.test.sql    the data test: OBIEE's logical SQL and the view's query, each counting the rows of every
+                          combination of the view's columns (COUNT(*)), so that a row lost or repeated shows (Story 10.9)
     open-questions.md     its open questions and their answers
 
 The review log and the check file (vw_<name>.md.review.csv, vw_<name>.md.check.csv) are in the same folder. Views
@@ -15,8 +16,9 @@ written before Story 10.8 lay at the top of artifacts/shared-views/, their quest
 move_flat moves them, and shared-views runs it.
 
 check-doc reads only what is robust to read: lines that start with a fixed label, the rows of the mapping table,
-whether the script creates the view and names each of its columns, and two comment lines of the test file. It
-never reads the meaning of the SQL: the review does, and the data test is the gate. When the data matches, the
+whether the script creates the view and names each of its columns, two comment lines of the test file, and that
+both of its queries count rows (Story 10.9). It never reads the meaning of the SQL: the review does, and the data
+test is the gate. When the data matches, the
 description gets 'Data confirmed: <date>', and build-model builds a semantic model only on confirmed views. This
 module names no table and no column of the Knowledge Base.
 """
@@ -33,6 +35,13 @@ CITATION = re.compile(r"\s*\[(?:kb|answer):[^\]]*\]")
 OBIEE_LINE = "-- OBIEE query"
 VIEW_LINE = "-- View query"
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}\b")
+COUNT = re.compile(r"count\s*\(\s*\*\s*\)", re.I)
+
+
+def _query(lines, start, other):
+    """The query after the comment line at start, up to the other comment line or the end, comments left out."""
+    after = lines[start + 1:other] if other > start else lines[start + 1:]
+    return " ".join(line for line in after if not line.startswith("--"))
 
 
 class View:
@@ -212,7 +221,7 @@ def read_view(path):
             if not re.search(r"(?<![\w.])[\"\[`]?%s[\"\]`]?(?!\w)" % re.escape(column["name"]), code, re.I):
                 problem("%s.sql does not name the column %s %s of the mapping table." % (view.name, column["item"],
                                                                                          column["name"]))
-    # The test: two comment lines, each followed by its query; nothing else of it is read.
+    # The test: two comment lines, each followed by its query, and that each query counts rows; nothing else is read.
     if not os.path.isfile(view.test_path):
         problem("The view has no test %s.test.sql (OBIEE's query and the view's)." % view.name)
     else:
@@ -223,10 +232,15 @@ def read_view(path):
             problem("%s.test.sql has a line starting '%s' and one starting '%s', each followed by its query."
                     % (view.name, OBIEE_LINE, VIEW_LINE))
         else:
-            after = test[starts[1] + 1:] if starts[1] > starts[0] else test[starts[1] + 1:starts[0]]
-            query = " ".join(line for line in after if not line.startswith("--"))
-            if not re.search(r"select\s+distinct", query, re.I) or view.name not in query:
-                problem("%s.test.sql: the view query is SELECT DISTINCT ... FROM <schema>.%s." % (view.name, view.name))
+            obiee, query = (_query(test, starts[0], starts[1]), _query(test, starts[1], starts[0]))
+            # Story 10.9: both sides count the rows of each combination; DISTINCT would hide a repeated row.
+            if not re.search(r"count\s*\(", obiee, re.I):
+                problem("%s.test.sql: the OBIEE query selects the columns and a count of rows (COUNT(*)), the rows of "
+                        "each combination." % view.name)
+            if (not COUNT.search(query) or not re.search(r"group\s+by", query, re.I) or view.name not in query
+                    or re.search(r"select\s+distinct", query, re.I)):
+                problem("%s.test.sql: the view query is SELECT <columns>, COUNT(*) ... FROM <schema>.%s GROUP BY "
+                        "<columns>, without DISTINCT." % (view.name, view.name))
     if not os.path.isfile(view.questions_path):
         problem("The view has no questions file %s (it has '## Open questions' even when there is none)."
                 % shown(view.name, QUESTIONS))

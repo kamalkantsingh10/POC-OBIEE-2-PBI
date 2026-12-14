@@ -80,14 +80,17 @@ LEFT JOIN gold.dim_geo AS g
 
 ````
 -- Subject area: Sales
--- Keys: 2 (every column)
+-- Keys: 2 (every column; the last, the count of rows, is the figure)
 -- OBIEE query (logical SQL, run in OBIEE through the subject area):
-SELECT "Customer"."Customer", "Customer"."Country" FROM "Sales";
+SELECT "Customer"."Customer", "Customer"."Country", COUNT(*) FROM "Sales";
 -- View query (run on the reporting views, after the same load of gold):
-SELECT DISTINCT customer, country FROM reporting.vw_customer;
+SELECT customer, country, COUNT(*) AS row_count FROM reporting.vw_customer
+GROUP BY customer, country;
 ````
 
-The subject area is one that shows the business table (`shared-views.csv` lists them); the OBIEE query selects the presentation columns of the view's columns, as that subject area's printout names them; the view query the same columns in the same order, `SELECT DISTINCT`, from the view with its schema as the script creates it; `Keys:` the number of columns. A view column with no presentation column is left out of both queries, and said so in an open question.
+The subject area is one that shows the business table (`shared-views.csv` lists them); the OBIEE query selects the presentation columns of the view's columns, as that subject area's printout names them, then `COUNT(*)`; the view query the same columns in the same order, then `COUNT(*)`, from the view with its schema as the script creates it, `GROUP BY` the same columns and no `DISTINCT`; `Keys:` the number of columns before the count. A view column with no presentation column is left out of both queries, and said so in an open question. A column OBIEE adds up (a measure, with an aggregation rule) is left out of both queries too: OBIEE would total it, and the test plan's measure tests compare it.
+
+Why a count: OBIEE returns each combination of columns once (it groups by every column that is not a measure), so the test compares rows of each combination on both sides. `compare` then shows a row lost by a join or a filter as a row on one side only, and a row repeated (a fact with no key may hold the same row twice) as a count that is not equal; `SELECT DISTINCT` would hide it. If OBIEE refuses `COUNT(*)` in this subject area, count a column that is never empty instead (`COUNT("Customer"."Customer")`, and the same column on the view side), and say so in an open question.
 
 ## `open-questions.md`
 

@@ -456,8 +456,8 @@ class DesignsTest(unittest.TestCase):
         cols = [r.split("|")[2].strip() for r in rows.split("\n") if r.startswith("| C")]
         write(path[:-3] + ".sql", "CREATE VIEW reporting.%s AS\nSELECT\n%s\nFROM gold.f_detail;\n"
               % (name, ",\n".join("    %s AS %s" % (c, c) for c in cols) or "    1 AS one"))
-        write(path[:-3] + ".test.sql", "-- Subject area: Sales\n-- OBIEE query\nSELECT \"Fact\".\"Amount\" FROM \"Sales\";\n"
-              "-- View query\nSELECT DISTINCT amount FROM reporting.%s;\n" % name)
+        write(path[:-3] + ".test.sql", "-- Subject area: Sales\n-- OBIEE query\nSELECT \"Fact\".\"Amount\", COUNT(*) FROM \"Sales\";\n"
+              "-- View query\nSELECT amount, COUNT(*) FROM reporting.%s GROUP BY amount;\n" % name)
         if questions:
             write(os.path.join(self.artifacts, "shared-views", name, "open-questions.md"),
                   "# Open questions of %s\n\n## Open questions\n\n## Answered questions\n" % name)

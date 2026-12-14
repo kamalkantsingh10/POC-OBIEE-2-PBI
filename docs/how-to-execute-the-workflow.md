@@ -500,12 +500,12 @@ artifacts\shared-views\
 |---|---|
 | `vw_<name>.md` | The description: the OBIEE logical table it replaces, each view column with the logical column and the gold column it comes from, the joins and the filter in words. Its first line is its status (`draft, not reviewed`, then `reviewed`) |
 | `vw_<name>.sql` | The `CREATE VIEW` over gold, with comments saying where each part comes from in OBIEE |
-| `vw_<name>.test.sql` | The data test: a query on OBIEE and the same question on the view, to compare their results |
+| `vw_<name>.test.sql` | The data test: a query on OBIEE and the same question on the view, each counting the rows of every combination of columns, to compare their results |
 | `open-questions.md` | The questions a person must answer, each under `Answer:` |
 | `vw_<name>.md.review.csv` | The review's log: what the reviewer checked and found |
 | `vw_<name>.md.check.csv` | The findings of the last `check-doc` |
 
-Every view is also checked by a program (`python tools\kb.py check-doc artifacts\shared-views\vw_<name>\vw_<name>.md`) before it counts as written. Views written before this layout (files at the top, questions in `open-questions\`) are moved into their folders by `python tools\kb.py shared-views`, which says what it moved and changes no content.
+Every view is also checked by a program (`python tools\kb.py check-doc artifacts\shared-views\vw_<name>\vw_<name>.md`) before it counts as written. Views written before this layout (files at the top, questions in `open-questions\`) are moved into their folders by `python tools\kb.py shared-views`, which says what it moved and changes no content. A view whose test still says `SELECT DISTINCT` (written before Story 10.9) fails `check-doc`: its two queries are written again with `COUNT(*)`, as step 5a says.
 
 ### When she is done
 
@@ -551,9 +551,9 @@ Each `vw_<name>.test.sql` holds two queries that ask the same question, one of O
 python tools\kb.py compare obiee.csv view.csv --keys 10
 ```
 
-`--keys` is the number on the test's `-- Keys:` line. The result is either exactly equal, or every row found on one side only (what a wrong join or filter causes). When they are equal, the view's description gets `Data confirmed: <date>`.
+`--keys` is the number on the test's `-- Keys:` line. The result is either exactly equal, or every row found on one side only (what a wrong join or filter causes) and every count that differs (a row repeated or lost). When they are equal, the view's description gets `Data confirmed: <date>`.
 
-The view query says `SELECT DISTINCT` because OBIEE, asked only for columns and no measure, returns each combination once.
+Both queries count rows: each selects the view's columns and `COUNT(*)`, the number of rows of each combination (the view query with `GROUP BY` the columns). OBIEE, asked for columns and no measure, returns each combination once, so the count is what shows a row lost or repeated: a combination on one side only is a row a join or a filter keeps or drops differently, and a count that is not equal is a row repeated or lost (a fact with no key, such as SALES, may hold the same row twice). The `-- Keys:` number is the number of columns before the count.
 
 ## Step 6. Describe the subject area as it is today
 
