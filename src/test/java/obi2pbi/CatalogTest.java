@@ -273,6 +273,55 @@ public final class CatalogTest {
         Check.equal("4", value(summary, "measure", "unmodelled_object", "count"), "census");
     }
 
+    public void testABiPublisherFolderIsOneOutOfScopeRowAndItsFilesAreNotReportedAgain() {
+        Path work = TestSupport.work("catalog-bi-publisher");
+        Path estate = work.resolve("bip");
+        String report = "<report xmlns=\"http://xmlns.oracle.com/oxp/xmlp\"/>";
+        String model = "<dataModel xmlns=\"http://xmlns.oracle.com/oxp/xmlp\"/>";
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0};
+        // A report: two XML files, an image and a file whose name does not decode.
+        TestSupport.catalogFile(estate, "05%2e+published/sales%2exdo/_report%2exdo", report);
+        TestSupport.catalogFile(estate, "05%2e+published/sales%2exdo/xdo%2ecfg", "<config xmlns=\"http://xmlns.oracle.com/oxp/config/\"/>");
+        TestSupport.catalogBytes(estate, "05%2e+published/sales%2exdo/chart%2epng", png);
+        TestSupport.catalogFile(estate, "05%2e+published/sales%2exdo/odd%zz", "plain text");
+        // A data model inside it: its own row, its file not the report's.
+        TestSupport.catalogFile(estate, "05%2e+published/sales%2exdo/inner%2exdm/_datamodel%2exdm", model);
+        // A data model whose own name does not decode, at the top of the catalog, and one in upper case.
+        TestSupport.catalogFile(estate, "t%edtulo%2exdm/_datamodel%2exdm", model);
+        TestSupport.catalogFile(estate, "t%edtulo%2exdm/sample%2exml", "<DATA_DS/>");
+        TestSupport.catalogFile(estate, "other/LOUD.XDM/_datamodel.xdm", model);
+        // Outside: still reported as before.
+        TestSupport.catalogFile(estate, "other/_report%2exdo", report);
+        TestSupport.catalogBytes(estate, "other/logo%2epng", png);
+        TestSupport.catalogFile(estate, "other/d", dashboard());
+        Path kb = work.resolve("kb");
+        TestSupport.Run run = TestSupport.extract(estate, kb);
+        Check.equal(0, run.exit, "out of scope is a gap, not an error: " + run.out + run.err);
+
+        CsvTable unparsed = TestSupport.table(kb, "unparsed");
+        List<String> lines = new ArrayList<>();
+        for (String[] row : unparsed.rows) {
+            String kind = unparsed.value(row, "kind");
+            if (!kind.equals("excluded_by_scope") && !kind.startsWith("unread_")) {
+                lines.add(String.join("|", cells(unparsed, row, "kind", "object_type", "detail", "occurrences")));
+            }
+        }
+        lines.sort(null);
+        Check.equal(List.of(
+                "not_a_catalog_object|File|PNG image — present in the tree, never a catalog object|1",
+                "out_of_scope|BI Publisher data model|05. published/sales.xdo/inner.xdm|1",
+                "out_of_scope|BI Publisher data model|other/LOUD.XDM|1",
+                "out_of_scope|BI Publisher data model|t\uFFFDtulo.xdm|2",
+                "out_of_scope|BI Publisher report|05. published/sales.xdo|4",
+                "unmodelled_type|{http://xmlns.oracle.com/oxp/xmlp}report|1 object(s), e.g. other/_report.xdo|1"),
+                lines, "one row per folder, decoded path and file count; nothing from inside the folders, no undecoded_name");
+        CsvTable coverage = TestSupport.table(kb, "coverage");
+        Check.equal("2", value(coverage, "object_type", "{http://xmlns.oracle.com/oxp/xmlp}report", "skipped"),
+                "coverage still counts every object of a type with no reader");
+        CsvTable summary = TestSupport.table(kb, "coverage_summary");
+        Check.equal("11", value(summary, "measure", "files_seen", "count"), "the census still counts every file");
+    }
+
     public void testNamesAreDecodedPlusFirstThenPercentAndNeverThrow() {
         Path work = TestSupport.work("catalog-names");
         Path estate = work.resolve("names");

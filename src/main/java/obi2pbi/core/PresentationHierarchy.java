@@ -14,9 +14,17 @@ public final class PresentationHierarchy implements Row {
     public final String dimensionId;
     public final int levelCount;
     public final String displayColumnId;
+    /** Other names the hierarchy answers to, in source order (Story 10.3). */
+    public final java.util.List<String> aliases;
 
     public PresentationHierarchy(String rowId, String rpdId, String tableId, String name, String dimensionId,
             int levelCount, String displayColumnId) {
+        this(rowId, rpdId, tableId, name, dimensionId, levelCount, displayColumnId, java.util.List.of());
+    }
+
+    public PresentationHierarchy(String rowId, String rpdId, String tableId, String name, String dimensionId,
+            int levelCount, String displayColumnId, java.util.List<String> aliases) {
+        this.aliases = java.util.List.copyOf(aliases);
         this.rowId = rowId;
         this.rpdId = rpdId;
         this.tableId = tableId;

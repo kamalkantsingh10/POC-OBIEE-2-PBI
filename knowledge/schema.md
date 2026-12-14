@@ -14,8 +14,8 @@ Written by `python tools/kb.py load` from the Knowledge Base's own schema tables
 | [The database layer](#the-database-layer) (`phys`) | the tables and columns of the database, as the repository knows them | 5 |
 | [The business model](#the-business-model) (`bmm`) | logical tables and columns, their formulas, and the sources that map them to the database | 12 |
 | [What users see](#what-users-see) (`pres`) | subject areas with their tables and columns | 7 |
-| [Variables](#variables) (`var`) | values the repository sets once or per user session, which formulas and filters use | 3 |
-| [Security](#security) (`sec`) | who may see what | 1 |
+| [Variables](#variables) (`var`) | values the repository sets once or per user session, which formulas and filters use | 4 |
+| [Security](#security) (`sec`) | who may see what | 2 |
 | [The Web Catalog](#the-web-catalog) (`cat`) | each dashboard, its pages, and the reports placed on them | 12 |
 | [About the extraction](#about-the-extraction) (`run`) | what was read, what was not, and the schema itself | 9 |
 
@@ -51,7 +51,7 @@ The known traps in reading the Knowledge Base. An agent reads them before its fi
 | W01 | all tables | An empty cell in a column that points at another table means the source had no link, or the link did not resolve. It never means that the link was looked for and there is none. Count the empty cells and state the count. |
 | W02 | all tables | Before saying that something does not exist or is not used, look at errors (content that should have been read and was not) and unparsed (content that no table carries). What the extractor did not read cannot be found by any query. |
 | W03 | all tables | A column whose schema row has holds_list 'true' holds several Row identifiers in one cell, one to a line. A join on such a column as it is finds nothing or too little. Split the cell on the line feed, or use the table the query tool makes for it, named &lt;table&gt;__&lt;column&gt;, with one identifier to a row. |
-| W04 | all tables | The Web Catalog (dashboards, pages, reports) and the repository are linked in two places only: report_lineage (a report column) and report_column_uses (a column named inside a formula, filter or prompt). Count their rows by resolution before answering any question about which report or dashboard uses which column. When no row is 'exact' or 'case_normalised', the Knowledge Base cannot answer such a question; the manifest says which halves of the estate were extracted. |
+| W04 | all tables | The Web Catalog (dashboards, pages, reports) and the repository are linked in two places only: report_lineage (a report column) and report_column_uses (a column named inside a formula, filter or prompt). Count their rows by resolution before answering any question about which report or dashboard uses which column. When no row is 'exact', 'case_normalised' or 'alias', the Knowledge Base cannot answer such a question; the manifest says which halves of the estate were extracted. |
 | W05 | `physical_tables` | A table can be an alias of another table: source_table_id then names the table it stands for. An alias has a row of its own, and columns, keys, joins and table sources can be recorded against the alias and not against the table it stands for. To find everything that uses a table, include every alias of it, and every alias of an alias: source_table_id goes one step only, so follow it until nothing new turns up. |
 | W06 | `lineage` | lineage is not the whole of what depends on a database column. It has no row for a presentation column whose logical column is defined only by a formula, and its physical_column_id is only the first column a mapping reads. To find everything that reads a database column, start from lts_column_map.physical_expr_refs, then add the logical columns calculated from those (logical_columns.derived_expr_refs), to any depth. |
 | W07 | `lts_column_map` | physical_column_id and logical_column_id are only the first entry of the mapping. A mapping computed from several columns lists all of them in physical_expr_refs; a filter on physical_column_id alone misses every mapping in which the column is not the first. |
@@ -292,16 +292,16 @@ flowchart LR
     bmm_joins -->|"table1_id<br/>table2_id"| logical_tables
     lineage -->|"logical_column_id"| logical_columns
     lineage -->|"source_id"| logical_table_sources
-    logical_columns -->|"descriptor_id_column_id"| logical_columns
+    logical_columns -->|"descriptor_id_column_id<br/>sort_column_id"| logical_columns
     logical_columns -->|"table_id"| logical_tables
     logical_dimensions -->|"default_root_level_id"| logical_levels
     logical_keys -->|"columns (list)"| logical_columns
     logical_keys -->|"logical_table_id"| logical_tables
     logical_level_keys -->|"columns (list)"| logical_columns
     logical_level_keys -->|"level_id"| logical_levels
-    logical_levels -->|"drill_key_column_id"| logical_columns
+    logical_levels -->|"drill_key_column_id<br/>column_ids (list)"| logical_columns
     logical_levels -->|"dimension_id"| logical_dimensions
-    logical_levels -->|"child_level_ids (list)<br/>parent_level_ids (list)"| logical_levels
+    logical_levels -->|"child_level_ids (list)<br/>parent_level_ids (list)<br/>preferred_drill_level_ids (list)"| logical_levels
     logical_table_sources -->|"logical_table_id"| logical_tables
     logical_table_sources -->|"closure_table_id"| physical_tables
     lts_column_map -->|"logical_column_id"| logical_columns
@@ -369,7 +369,7 @@ The columns of the logical tables, with their formulas exactly as written. This 
 
 - **One row is:** One column of one logical table.
 - **Key:** `row_id`
-- **Pointed at by:** `aggregation_rules.logical_column_id`, `lineage.logical_column_id`, `logical_columns.descriptor_id_column_id`, `logical_keys.columns`, `logical_level_keys.columns`, `logical_levels.drill_key_column_id`, `lts_column_map.logical_column_id`, `presentation_columns.logical_column_id`, `presentation_subject_areas.implicit_fact_column_id`, `report_lineage.logical_column_id`
+- **Pointed at by:** `aggregation_rules.logical_column_id`, `lineage.logical_column_id`, `logical_columns.descriptor_id_column_id`, `logical_columns.sort_column_id`, `logical_keys.columns`, `logical_level_keys.columns`, `logical_levels.column_ids`, `logical_levels.drill_key_column_id`, `lts_column_map.logical_column_id`, `presentation_columns.logical_column_id`, `presentation_subject_areas.implicit_fact_column_id`, `report_lineage.logical_column_id`
 - **Watch out (W08):** A calculated column (derived_expr_refs is not empty) has no mapping and reads nothing from the database itself. It depends on the columns it is calculated from, and those can be calculated in turn. Follow derived_expr_refs in both directions, to any depth, when asking what a column is built from or what depends on it.
 
 | Column | What it holds | Points at |
@@ -390,6 +390,7 @@ The columns of the logical tables, with their formulas exactly as written. This 
 | `mapping_expr_text_desc` | The same text of the definition the source keeps on the column itself (its attribute definition) with the names filled in, as OBIEE shows it; empty when there is none. |  |
 | `mapping_expr_refs` | The objects that %1, %2 ... stand for in the definition the source keeps on the column itself (its attribute definition), as Row identifiers. | **list**, rows of different tables |
 | `descriptor_id_column_id` | The logical column that holds the identifier this column is the text of, when the source names one; empty otherwise. | [`logical_columns`](#logical_columns) |
+| `sort_column_id` | The logical column whose values give this column's sort order (OBIEE's custom sort order), when the source names one; empty otherwise. | [`logical_columns`](#logical_columns) |
 
 Notes on the columns:
 
@@ -404,6 +405,7 @@ Notes on the columns:
 - `mapping_expr_text_desc`: Kept exactly as the source wrote it; nothing is trimmed. Written by OBIEE from the template; use it to read the formula, and the _refs column to follow it.
 - `mapping_expr_refs`: One Row identifier per line, in placeholder order: line 1 is %1. Split on the line feed only; identifiers contain spaces. An empty line is a reference that did not resolve (errors.csv has an unresolved_reference row); a cell that is wholly empty is either no references or a single one that did not resolve. The entries point at different tables, so look an identifier up by its layer part and its shape.
 - `descriptor_id_column_id`: OBIEE's 'descriptor ID': this column is shown to users and the column named here is what filters and joins use in its place. Also empty when the link did not resolve (no error row). Not in the first attempt's Knowledge Base (deliberate difference 37).
+- `sort_column_id`: Typically a month name sorted by a month number. Sort by the column named here wherever this column is shown. Also empty when the link did not resolve (no error row). Not in the first attempt's Knowledge Base (deliberate difference 40, Story 10.3).
 
 ### logical_keys
 
@@ -648,7 +650,7 @@ The levels of the logical dimensions, each with the column a drill follows.
 
 - **One row is:** One level of one logical dimension.
 - **Key:** `row_id`
-- **Pointed at by:** `logical_dimensions.default_root_level_id`, `logical_level_keys.level_id`, `logical_levels.child_level_ids`, `logical_levels.parent_level_ids`, `presentation_levels.logical_level_id`
+- **Pointed at by:** `logical_dimensions.default_root_level_id`, `logical_level_keys.level_id`, `logical_levels.child_level_ids`, `logical_levels.parent_level_ids`, `logical_levels.preferred_drill_level_ids`, `presentation_levels.logical_level_id`
 
 | Column | What it holds | Points at |
 | --- | --- | --- |
@@ -662,6 +664,8 @@ The levels of the logical dimensions, each with the column a drill follows.
 | `drill_key_column_id` | The logical column a drill on this level follows: the first column of the level's key marked for drill-down; empty when the level has none. | [`logical_columns`](#logical_columns) |
 | `child_level_ids` | The levels the source lists as this level's children (the levels directly below it), as Row identifiers of logical_levels. | **list** of [`logical_levels`](#logical_levels) |
 | `parent_level_ids` | The levels of the same dimension that list this level as a child (the levels directly above it), as Row identifiers of logical_levels. | **list** of [`logical_levels`](#logical_levels) |
+| `column_ids` | Every logical column the level holds, as the source lists them on the level, as Row identifiers of logical_columns. | **list** of [`logical_columns`](#logical_columns) |
+| `preferred_drill_level_ids` | The levels a user goes to when drilling down from this level, when the source sets a preferred drill path, as Row identifiers of logical_levels. | **list** of [`logical_levels`](#logical_levels) |
 
 Notes on the columns:
 
@@ -671,6 +675,8 @@ Notes on the columns:
 - `drill_key_column_id`: Only the first column of a key that has several; every key of the level, with all its columns and its flags, is in logical_level_keys. Usually empty for a grand-total level. No error row is written when it is empty.
 - `child_level_ids`: One Row identifier per line; split on the line feed only. Not in the first attempt's Knowledge Base (deliberate difference 35). An empty line is a child that was not found. Empty for a lowest level.
 - `parent_level_ids`: One Row identifier per line; split on the line feed only. Not in the first attempt's Knowledge Base (deliberate difference 35). Worked out from child_level_ids of the other levels, in source order; nothing else is inferred. Empty for a top level. A level with two entries sits on two drill paths.
+- `column_ids`: One Row identifier per line, in source order; split on the line feed only. An empty line is an entry that was not found (no error row is written for it). These are the attributes that belong at this level of the hierarchy, the key columns included; the keys themselves are in logical_level_keys. Empty for a level that lists none, usually the grand-total level. Not in the first attempt's Knowledge Base (deliberate difference 39, Story 10.3).
+- `preferred_drill_level_ids`: One Row identifier per line, in source order; split on the line feed only. An empty line is an entry that was not found (no error row is written for it). Can name a level of another dimension. Empty when the level sets none: a drill then goes to the level below, from child_level_ids. Not in the first attempt's Knowledge Base (deliberate difference 39, Story 10.3).
 
 ### logical_level_keys
 
@@ -778,7 +784,7 @@ Notes on the columns:
 - `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
 - `business_model`: A name, not an identifier. It equals logical_tables.business_model.
 - `implicit_fact_column_id`: Also empty when the link did not resolve; no error row is written for that.
-- `aliases`: Older reports may name the subject area by an alias.
+- `aliases`: Older reports may name the subject area by an alias. A report may still name the object by an alias; report_lineage and report_column_uses then link it with resolution 'alias'.
 
 ### presentation_tables
 
@@ -801,6 +807,7 @@ Notes on the columns:
 
 - `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
 - `display_name`: Not a caption: where present it is usually an expression used for translation.
+- `aliases`: A report may still name the object by an alias; report_lineage and report_column_uses then link it with resolution 'alias'.
 
 ### presentation_columns
 
@@ -819,6 +826,7 @@ The columns of the presentation tables, as a report author sees them, each tied 
 | `logical_column_id` | The logical column this presentation column shows. | [`logical_columns`](#logical_columns) |
 | `override_logical_name` | The source's flag saying the presentation name was set by hand and does not follow the logical column's name; as written: 'true', 'false' or empty. |  |
 | `display_name` | The source's display-name setting for the column; empty when it has none. |  |
+| `aliases` | Other names the column answers to (names it had before it was renamed), separated by ' \| ' (space, bar, space); empty when it has none. |  |
 
 Notes on the columns:
 
@@ -826,6 +834,7 @@ Notes on the columns:
 - `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
 - `logical_column_id`: Empty when the source has no link, or the link did not resolve; errors.csv then has an unresolved_reference row for the column.
 - `display_name`: Not a caption: where present it is usually an expression used for translation.
+- `aliases`: A report may still name the object by an alias; report_lineage and report_column_uses then link it with resolution 'alias'. Not in the first attempt's Knowledge Base (deliberate difference 41, Story 10.3).
 
 ### presentation_hierarchies
 
@@ -844,6 +853,7 @@ The hierarchies a report author sees on a presentation table, each tied to its l
 | `dimension_id` | The logical dimension the hierarchy shows; its flags say whether the hierarchy is ragged, skip-level or parent-child. | [`logical_dimensions`](#logical_dimensions) |
 | `level_count` | How many levels the source gives the hierarchy; a whole number. 0 for a parent-child hierarchy. |  |
 | `display_column_id` | For a parent-child hierarchy, the one presentation column it shows; empty for a hierarchy with levels. | [`presentation_columns`](#presentation_columns) |
+| `aliases` | Other names the hierarchy answers to, separated by ' \| ' (space, bar, space); empty when it has none. |  |
 
 Notes on the columns:
 
@@ -852,6 +862,7 @@ Notes on the columns:
 - `dimension_id`: Empty when the source has no link or the link did not resolve; no error row is written for that.
 - `level_count`: Counts a level that was left out for having no name.
 - `display_column_id`: Taken from the hierarchy's own column list: the first that resolves. The columns of a hierarchy with levels are in presentation_level_columns.
+- `aliases`: Older reports may name the hierarchy by an alias. Not in the first attempt's Knowledge Base (deliberate difference 41, Story 10.3).
 
 ### presentation_levels
 
@@ -928,10 +939,13 @@ Group `var`: values the repository sets once or per user session, which formulas
 
 ```mermaid
 flowchart LR
+    init_block_queries[init_block_queries]
     init_blocks[init_blocks]
     variable_uses[variable_uses]
     variables[variables]
     schema_tables([schema_tables])
+    init_block_queries -->|"init_block_id"| init_blocks
+    init_blocks -->|"predecessor_ids (list)"| init_blocks
     variable_uses -->|"owner_table"| schema_tables
     variable_uses -->|"variable_id"| variables
     variables -->|"init_block_id"| init_blocks
@@ -945,6 +959,7 @@ A box is a table of this group. A rounded box with a dashed edge is a table of a
 | --- | --- |
 | [`variables`](#variables) | The repository and session variables, with their default values. A formula or filter that uses a variable changes its result when the variable changes. |
 | [`init_blocks`](#init_blocks) | The initialization blocks: the queries that fill variables when the server starts or a user signs in. |
+| [`init_block_queries`](#init_block_queries) | The queries an initialization block keeps, one for each type of database it can run on. The block runs the one for the database type of its connection pool. Not in the first attempt's Knowledge Base (deliberate difference 38, Story 10.3). |
 | [`variable_uses`](#variable_uses) | Where a text names a variable inside VALUEOF(...). A formula can use a variable without referring to it: the name is only in the text and no _refs list holds the variable. This table makes those uses rows that can be joined. |
 
 ### variables
@@ -969,6 +984,7 @@ The repository and session variables, with their default values. A formula or fi
 | `expr_text` | The template text of the variable's default value (empty when redacted is 'true'), with %1, %2 ... where it names other objects; empty when there is none. |  |
 | `expr_text_desc` | The same text of the variable's default value (empty when redacted is 'true') with the names filled in, as OBIEE shows it; empty when there is none. |  |
 | `expr_refs` | The objects that %1, %2 ... stand for in the variable's default value (empty when redacted is 'true'), as Row identifiers. | **list**, rows of different tables |
+| `description` | The description the repository keeps for the variable; empty when it has none. |  |
 
 Notes on the columns:
 
@@ -979,6 +995,7 @@ Notes on the columns:
 - `expr_text`: Kept exactly as the source wrote it; nothing is trimmed. Leading and trailing spaces are real. May start with '-' or '=' and may span several lines. %1, %2 ... stand for the entries of the matching _refs column, in order.
 - `expr_text_desc`: Kept exactly as the source wrote it; nothing is trimmed. Written by OBIEE from the template; use it to read the formula, and the _refs column to follow it.
 - `expr_refs`: One Row identifier per line, in placeholder order: line 1 is %1. Split on the line feed only; identifiers contain spaces. An empty line is a reference that did not resolve (errors.csv has an unresolved_reference row); a cell that is wholly empty is either no references or a single one that did not resolve. The entries point at different tables, so look an identifier up by its layer part and its shape.
+- `description`: Kept exactly as the source wrote it; nothing is trimmed. May span several lines. Not withheld when the value is: it says what the variable is for. Not in the first attempt's Knowledge Base (deliberate difference 43, Story 10.3).
 
 ### init_blocks
 
@@ -986,7 +1003,7 @@ The initialization blocks: the queries that fill variables when the server start
 
 - **One row is:** One initialization block.
 - **Key:** `row_id`
-- **Pointed at by:** `variables.init_block_id`
+- **Pointed at by:** `init_block_queries.init_block_id`, `init_blocks.predecessor_ids`, `variables.init_block_id`
 
 | Column | What it holds | Points at |
 | --- | --- | --- |
@@ -997,13 +1014,41 @@ The initialization blocks: the queries that fill variables when the server start
 | `is_session` | 'true' when the block fills session variables (it runs when a user signs in); as written, empty when not recorded. |  |
 | `is_enabled` | The source's enabled flag, as written: 'false' for a block that is switched off. |  |
 | `init_string` | The block's query, usually SQL; empty when the source has none. |  |
+| `predecessor_ids` | The blocks that must run before this one, as Row identifiers of init_blocks. | **list** of [`init_blocks`](#init_blocks) |
+| `description` | The description the repository keeps for the block; empty when it has none. |  |
+| `is_row_wise` | 'true' when the block is row-wise: it sets variables from the rows its query returns, the first column naming the variable and the second giving its value; as written, empty when the source does not say so. |  |
 
 Notes on the columns:
 
 - `row_id`: 'init' is a fixed word. A variable named 'init.&lt;something&gt;' could have the same identifier text; it is a row of another table.
 - `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
 - `is_enabled`: Empty means the source says nothing, which is the usual case for a block that is in use; it does not mean 'false'.
-- `init_string`: Kept exactly as the source wrote it; nothing is trimmed. May span several lines. Never withheld: only variable values are (variables.redacted). The per-database variants of the query are not read. Which variables the block fills is on the variable: variables.init_block_id.
+- `init_string`: Kept exactly as the source wrote it; nothing is trimmed. May span several lines. Never withheld: only variable values are (variables.redacted). This is the block's default query; the query it keeps for each type of database is in init_block_queries, and often differs from this one. Which variables the block fills is on the variable: variables.init_block_id.
+- `predecessor_ids`: One Row identifier per line, in source order; split on the line feed only. An empty line is an entry that was not found (no error row is written for it). A block usually needs a variable a predecessor fills. Not in the first attempt's Knowledge Base (deliberate difference 38, Story 10.3).
+- `description`: Kept exactly as the source wrote it; nothing is trimmed. May span several lines. Not in the first attempt's Knowledge Base (deliberate difference 38, Story 10.3).
+- `is_row_wise`: The variables a row-wise block sets (often GROUP, which assigns a user's roles, or lists of allowed values for row-level security) have no row in variables and no init_block_id pointing here: they are found only by reading the block's query (init_string, init_block_queries). Not in the first attempt's Knowledge Base (deliberate difference 38, Story 10.3).
+
+### init_block_queries
+
+The queries an initialization block keeps, one for each type of database it can run on. The block runs the one for the database type of its connection pool. Not in the first attempt's Knowledge Base (deliberate difference 38, Story 10.3).
+
+- **One row is:** One query of one initialization block, for one type of database.
+- **Key:** `row_id`
+
+| Column | What it holds | Points at |
+| --- | --- | --- |
+| `row_id` | Row identifier: &lt;init block row_id&gt;#&lt;database type&gt;. |  |
+| `rpd_id` | The estate this row belongs to: the name of the estate folder that was extracted. |  |
+| `init_block_id` | The initialization block the query belongs to. | [`init_blocks`](#init_blocks) |
+| `database_type` | The type of database the query is written for, exactly as the repository names it, for example 'Oracle9i', 'SQLServer70' or 'DefaultMulDB'. |  |
+| `query_text` | The query, usually SQL; empty when the source has none. |  |
+
+Notes on the columns:
+
+- `row_id`: When the database type is blank or contains '::', the ending is #query&lt;n&gt; instead, n being the query's place in the block from 0.
+- `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
+- `database_type`: The repository's own word, not a database or connection name. 'DefaultMulDB' is the default used when no other type fits.
+- `query_text`: Kept exactly as the source wrote it; nothing is trimmed. May span several lines. Never withheld. Compare with init_blocks.init_string: the two often differ.
 
 ### variable_uses
 
@@ -1033,9 +1078,19 @@ Notes on the columns:
 
 Group `sec`: who may see what.
 
+```mermaid
+flowchart LR
+    roles[roles]
+    security_rls[security_rls]
+    roles -->|"child_role_ids (list)"| roles
+```
+
+A box is a table of this group. A rounded box with a dashed edge is a table of another group. The label on an arrow is the column that holds the link.
+
 | Table | What it holds |
 | --- | --- |
 | [`security_rls`](#security_rls) | The repository's security: which role holds which query privilege, which permission a privilege package has on which object, and the row filters on table sources. Three kinds of row share the table. |
+| [`roles`](#roles) | The application roles of the repository, with the roles nested inside each. What a role may do is in security_rls, which names the role by its name. Not in the first attempt's Knowledge Base (deliberate difference 42, Story 10.3). |
 
 ### security_rls
 
@@ -1070,6 +1125,30 @@ Notes on the columns:
 - `expr_refs`: One Row identifier per line, in placeholder order: line 1 is %1. Split on the line feed only; identifiers contain spaces. An empty line is a reference that did not resolve (errors.csv has an unresolved_reference row); a cell that is wholly empty is either no references or a single one that did not resolve. The entries point at different tables, so look an identifier up by its layer part and its shape.
 - `role_display_name`: Use it to name the role to a person: role can be an opaque text (the sample has a role whose name is two 64-character hexadecimal strings with a space between them; that is one name of one role). Empty when the source records none. Not in the first attempt's Knowledge Base (deliberate difference 27).
 - `role_guid`: The identifier the security provider knows the application role by. Empty when the source records none. Not in the first attempt's Knowledge Base (deliberate difference 27).
+
+### roles
+
+The application roles of the repository, with the roles nested inside each. What a role may do is in security_rls, which names the role by its name. Not in the first attempt's Knowledge Base (deliberate difference 42, Story 10.3).
+
+- **One row is:** One role (a Group object of the repository) that has a name.
+- **Key:** `row_id`
+- **Pointed at by:** `roles.child_role_ids`
+
+| Column | What it holds | Points at |
+| --- | --- | --- |
+| `row_id` | Row identifier: &lt;estate&gt;::sec::&lt;role name&gt;. |  |
+| `rpd_id` | The estate this row belongs to: the name of the estate folder that was extracted. |  |
+| `name` | The role's name, as security_rls.role writes it. |  |
+| `display_name` | The display name the repository keeps for the role, for example 'BI Author Role'; empty when it has none. |  |
+| `description` | The description the repository keeps for the role; empty when it has none. |  |
+| `child_role_ids` | The roles the source lists as nested in this one, as Row identifiers of roles. | **list** of [`roles`](#roles) |
+
+Notes on the columns:
+
+- `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
+- `name`: Can be an opaque text: the sample has a role whose name is two 64-character hexadecimal strings with a space between them. Use display_name to name a role to a person.
+- `description`: Kept exactly as the source wrote it; nothing is trimmed.
+- `child_role_ids`: One Row identifier per line, in source order; split on the line feed only. An empty line is an entry that was not found (no error row is written for it). A user who holds this role also holds the roles listed here, and what they may do.
 
 ## The Web Catalog
 
@@ -1445,8 +1524,8 @@ Each report column followed towards the repository: the presentation column its 
 | `subject_area` | The subject area the criteria block names, as the catalog wrote it, quotes included; empty when the block names none. |  |
 | `subject_area_id` | The subject area of this estate's repository with that name; empty when there is none. | [`presentation_subject_areas`](#presentation_subject_areas) |
 | `reference_text` | The report column's formula, as stored in analysis_columns.formula. |  |
-| `presentation_column_id` | The presentation column the formula names; empty unless resolution is 'exact' or 'case_normalised'. | [`presentation_columns`](#presentation_columns) |
-| `resolution` | How the formula was linked: 'exact', 'case_normalised', 'unresolved', 'not_a_column_reference' or 'outside_semantic_model'. |  |
+| `presentation_column_id` | The presentation column the formula names; empty unless resolution is 'exact', 'case_normalised' or 'alias'. | [`presentation_columns`](#presentation_columns) |
+| `resolution` | How the formula was linked: 'exact', 'case_normalised', 'alias', 'ambiguous', 'unresolved', 'not_a_column_reference' or 'outside_semantic_model'. |  |
 | `logical_column_id` | The logical column behind the presentation column, from repository lineage; empty unless source_state is 'sourced'. | [`logical_columns`](#logical_columns) |
 | `physical_column_id` | The physical column the logical column is mapped to, from repository lineage; empty when there is none. | [`physical_columns`](#physical_columns) |
 | `source_state` | Whether the presentation column reaches a database column: 'sourced', 'computed_not_sourced', or empty. |  |
@@ -1455,10 +1534,10 @@ Notes on the columns:
 
 - `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
 - `subject_area`: Kept exactly as the source wrote it; nothing is trimmed. The same value as analysis_criteria.subject_area. A value starting with XSA( names an uploaded dataset, not a subject area.
-- `subject_area_id`: Matched by name: the double quotes at both ends are taken off, then the name is looked up exactly and, failing that, ignoring letter case. Only presentation_subject_areas.name is used, not its aliases. Filled whether or not the column itself resolves, so a filled value here with resolution 'unresolved' means the subject area exists and the column was not found in it.
+- `subject_area_id`: Matched by name: the double quotes at both ends are taken off, then the name is looked up exactly and, failing that, ignoring letter case; failing both, the one subject area with that alias (Story 10.3), the same two ways. Filled whether or not the column itself resolves, so a filled value here with resolution 'unresolved' means the subject area exists and the column was not found in it.
 - `reference_text`: Kept exactly as the source wrote it; nothing is trimmed. For the lookup only, white space at both ends is ignored.
-- `presentation_column_id`: Matched by subject area name, presentation table name and column name within the estate. Only the name columns are used, never aliases or display names. If two presentation columns differ only in letter case and neither matches exactly, the one read last from the repository is taken.
-- `resolution`: Read this first. 'exact': the formula is nothing but "Table"."Column" and the names match as written. 'case_normalised': they match only when letter case is ignored. 'unresolved': the formula is such a reference and the estate has no presentation column with those names (or the criteria block names no subject area, or the estate has no repository; manifest.csv says which halves were present). 'not_a_column_reference': the formula is empty or is a calculation; the columns inside a calculation are NOT looked for here: report_column_uses has them. 'outside_semantic_model': the formula starts with XSA( , an uploaded dataset that was never in the repository. Only the first three say anything about a lookup; the last two are facts about the formula.
+- `presentation_column_id`: Matched by subject area name, presentation table name and column name within the estate; failing that, by the aliases the repository keeps for each of the three (Story 10.3). Display names are never used. If two presentation columns differ only in letter case and neither matches exactly, the one read last from the repository is taken.
+- `resolution`: Read this first. 'exact': the formula is nothing but "Table"."Column" and the names match as written. 'case_normalised': they match only when letter case is ignored. 'alias': no name matches, and exactly one presentation column fits when the aliases of the subject area, table and column count (as written, else ignoring case; of several, the one needing the fewest aliases); an old report still naming a renamed object. 'ambiguous': through aliases more than one fits; none is named. 'alias' and 'ambiguous' are not in the first attempt's Knowledge Base (deliberate difference 41). 'unresolved': the formula is such a reference and the estate has no presentation column with those names (or the criteria block names no subject area, or the estate has no repository; manifest.csv says which halves were present). 'not_a_column_reference': the formula is empty or is a calculation; the columns inside a calculation are NOT looked for here: report_column_uses has them. 'outside_semantic_model': the formula starts with XSA( , an uploaded dataset that was never in the repository. Only the first five say anything about a lookup; the last two are facts about the formula.
 - `logical_column_id`: For a column that is 'computed_not_sourced' this is empty; presentation_columns.logical_column_id still gives its logical column, and logical_columns.derived_expr_refs what that is computed from.
 - `physical_column_id`: ONE of possibly several. When lineage has more than one row for the presentation column (one per table source that maps it), this row uses the first of them in lineage.csv order, that is the one with the smallest row_id. It is a fixed choice, not the source the BI Server would pick. For every path, read lineage where presentation_column_id is this row's.
 - `source_state`: 'sourced': lineage has a row for the presentation column (its physical_column_id can still be empty, when the mapping reads no physical column). 'computed_not_sourced': the presentation column was found and lineage has no row for it, because it is calculated in the business model or has no logical column. Empty: no presentation column was found.
@@ -1488,8 +1567,8 @@ Every reference to a presentation column inside a text of the catalog: in a repo
 | `saved_filter_id` | The saved filter the text belongs to; empty for a text of a report. | [`saved_filters`](#saved_filters) |
 | `subject_area_from` | Where the subject area of the lookup came from: 'reference' (written in the reference: three parts, or XSA(...)), 'criteria_block' (the block in criteria_id) or 'none'. |  |
 | `subject_area_id` | The subject area of this estate's repository with that name; empty when there is none. | [`presentation_subject_areas`](#presentation_subject_areas) |
-| `presentation_column_id` | The presentation column the reference names; empty unless resolution is 'exact' or 'case_normalised'. | [`presentation_columns`](#presentation_columns) |
-| `resolution` | How the reference was linked: 'exact', 'case_normalised', 'ambiguous', 'unresolved' or 'outside_semantic_model'. |  |
+| `presentation_column_id` | The presentation column the reference names; empty unless resolution is 'exact', 'case_normalised' or 'alias'. | [`presentation_columns`](#presentation_columns) |
+| `resolution` | How the reference was linked: 'exact', 'case_normalised', 'alias', 'ambiguous', 'unresolved' or 'outside_semantic_model'. |  |
 
 Notes on the columns:
 
@@ -1500,9 +1579,9 @@ Notes on the columns:
 - `written_subject_area`: A doubled quote inside a name is kept as one quote here.
 - `saved_filter_id`: A report that uses a saved filter names it in analysis_filters.target_id; the saved filter's columns are the rows here with this saved_filter_id.
 - `subject_area_from`: 'none' with resolution 'unresolved': nothing names a subject area. A saved filter's own subject area is not read, so its two-part references are 'none'; a reference of four parts or more is 'none' too.
-- `subject_area_id`: Matched as report_lineage.subject_area_id: quotes at both ends taken off, then exactly, else ignoring letter case. Filled whether or not the column resolves.
-- `presentation_column_id`: Matched as report_lineage matches a plain reference: subject area, presentation table and column name within the estate, names only. Unlike report_lineage, when several presentation columns differ only in letter case and none matches exactly, none is taken: the row says 'ambiguous'.
-- `resolution`: Read this first. 'exact': the names match as written. 'case_normalised': they match only when letter case is ignored. 'ambiguous': more than one presentation column fits and nothing says which. 'unresolved': no presentation column has those names, or no subject area is known, or the reference has four parts or more, or the estate has no repository (manifest.csv says which halves were present). 'outside_semantic_model': the reference is to an uploaded dataset (XSA(...)), or its criteria block's subject area is one.
+- `subject_area_id`: Matched as report_lineage.subject_area_id: quotes at both ends taken off, then exactly, else ignoring letter case, else by alias. Filled whether or not the column resolves.
+- `presentation_column_id`: Matched as report_lineage matches a plain reference: subject area, presentation table and column name within the estate, by name and, failing that, by alias. Unlike report_lineage, when several presentation columns differ only in letter case and none matches exactly, none is taken: the row says 'ambiguous'.
+- `resolution`: Read this first. 'exact': the names match as written. 'case_normalised': they match only when letter case is ignored. 'alias': no name matches and one presentation column fits through the aliases the repository keeps, as in report_lineage. 'ambiguous': more than one presentation column fits and nothing says which. 'unresolved': no presentation column has those names, or no subject area is known, or the reference has four parts or more, or the estate has no repository (manifest.csv says which halves were present). 'outside_semantic_model': the reference is to an uploaded dataset (XSA(...)), or its criteria block's subject area is one.
 
 ## About the extraction
 
@@ -1552,15 +1631,15 @@ Known gaps: content that is in the source and is not carried by any Knowledge Ba
 | Column | What it holds | Points at |
 | --- | --- | --- |
 | `rpd_id` | The estate this row belongs to: the name of the estate folder that was extracted. |  |
-| `kind` | What sort of gap: unmodelled_type (a whole object type with no reader), unread_attribute, unread_element, unread_text (parts of an object that was read), undiscovered_file (a file the reader never opened), not_a_catalog_object (files in the catalog that are not XML: images, templates, documents), excluded_by_scope (styling attributes, left out on purpose), undecoded_name (a catalog file name with a malformed escape) or redacted_value. |  |
-| `object_type` | The type of source object the gap is in: for a repository, the object-type folder of the file (for example PhysicalTable); for a catalog, the full name of the object's root element; 'File' for an undiscovered file, a file that is not a catalog object, or a file name that could not be decoded. |  |
-| `detail` | What was not read: 'Tag@attribute' for an attribute, 'Tag' for an element, 'Tag#text' for text, a file name for unmodelled_type, a path for undiscovered_file, the variable's name and the reason for redacted_value. For a catalog: unmodelled_type gives the number of objects and the path of one of them, not_a_catalog_object gives what the files are, and tags are full names, {namespace}local-name. |  |
-| `occurrences` | How many times it occurs across all objects of that type; for a catalog's unmodelled_type and not_a_catalog_object rows, how many files; a whole number. |  |
+| `kind` | What sort of gap: unmodelled_type (a whole object type with no reader), unread_attribute, unread_element, unread_text (parts of an object that was read), undiscovered_file (a file the reader never opened), not_a_catalog_object (files in the catalog that are not XML: images, templates, documents), excluded_by_scope (styling attributes, left out on purpose), undecoded_name (a catalog file name with a malformed escape), redacted_value or out_of_scope (a BI Publisher report or data model of the catalog, counted and not read). |  |
+| `object_type` | The type of source object the gap is in: for a repository, the object-type folder of the file (for example PhysicalTable); for a catalog, the full name of the object's root element; 'File' for an undiscovered file, a file that is not a catalog object, or a file name that could not be decoded; 'BI Publisher report' or 'BI Publisher data model' for out_of_scope. |  |
+| `detail` | What was not read: 'Tag@attribute' for an attribute, 'Tag' for an element, 'Tag#text' for text, a file name for unmodelled_type, a path for undiscovered_file, the variable's name and the reason for redacted_value. For a catalog: unmodelled_type gives the number of objects and the path of one of them, not_a_catalog_object gives what the files are, out_of_scope gives the folder's catalog path (decoded, as far as it decodes), and tags are full names, {namespace}local-name. |  |
+| `occurrences` | How many times it occurs across all objects of that type; for a catalog's unmodelled_type and not_a_catalog_object rows, how many files; for out_of_scope, how many files the folder holds; a whole number. |  |
 
 Notes on the columns:
 
 - `rpd_id`: Named rpd_id for compatibility with the first Knowledge Base; it holds the estate name.
-- `kind`: Read kind first: it decides what object_type and detail mean.
+- `kind`: Read kind first: it decides what object_type and detail mean. out_of_scope rows are BI Publisher reports (.xdo) and data models (.xdm): they move to Power BI paginated reports as a separate piece of work, so nothing in them is read. The files inside such a folder make no other row here, though the census, coverage and catalog_versions still count them. A data model folder inside a report folder is a row of its own and its files are not also the report's. Not in the first attempt's Knowledge Base, where these files were unmodelled types and files that are not catalog objects (deliberate difference 44, Story 10.5).
 - `detail`: An element is named by its tag alone, not by its path, so the same tag under different parents is one row.
 
 ### errors

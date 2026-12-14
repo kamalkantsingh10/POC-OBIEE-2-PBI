@@ -139,7 +139,7 @@ knowledge/input/
   catalog/   ...
 ```
 
-The estate's name is given when it is extracted: `java -jar build/obi2pbi.jar extract knowledge/input --estate my-estate --out knowledge/full/csv`.
+Then: `java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv`. A project holds one estate, so no name is given: the jar names it `estate`.
 
 Putting them in one folder is how we state that they belong together. The jar never works that out by itself.
 

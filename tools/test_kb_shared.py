@@ -76,14 +76,44 @@ class SharedViewsTest(unittest.TestCase):
     def test_a_view_file_is_matched_to_the_table_it_replaces(self):
         self.shared_views()
         top = self.rows()[0]
-        view = os.path.join(self.artifacts, "shared-views", "vw_any.md")
-
+        view = os.path.join(self.artifacts, "shared-views", "vw_any", "vw_any.md")
+        os.makedirs(os.path.dirname(view))
         with open(view, "w", encoding="utf-8") as handle:
             handle.write("Status: draft, not reviewed\n\n# vw_any\n\nReplaces: the business table %s\n" % top["subject"])
         out = self.shared_views()
         again = [row for row in self.rows() if row["subject"] == top["subject"]][0]
         self.assertEqual(("vw_any", "Status: draft, not reviewed"), (again["view_file"], again["view_status"]))
         self.assertIn("view written: 1", out)
+
+    def test_views_of_the_flat_layout_are_moved_into_a_folder_each(self):
+        # Story 10.8: shared-views moves each file of vw_<name> to vw_<name>/, its questions to open-questions.md.
+        self.shared_views()
+        top = self.rows()[0]
+        folder = os.path.join(self.artifacts, "shared-views")
+        text = "Status: draft, not reviewed\n\n# vw_any\n\nReplaces: the business table %s\n" % top["subject"]
+        for name, body in (("vw_any.md", text), ("vw_any.sql", "sql\n"), ("vw_any.test.sql", "test\n"),
+                           ("vw_any.md.review.csv", "log\n"), ("vw_any.md.check.csv", "check\n"),
+                           (os.path.join("open-questions", "vw_any.md"), "questions\n")):
+            os.makedirs(os.path.dirname(os.path.join(folder, name)), exist_ok=True)
+            with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(body)
+        out = self.shared_views()
+        self.assertIn("moved: vw_any -> shared-views/vw_any/ (6 files)\n", out)
+        self.assertIn("view written: 1", out)
+        self.assertEqual(["open-questions.md", "vw_any.md", "vw_any.md.check.csv", "vw_any.md.review.csv", "vw_any.sql",
+                          "vw_any.test.sql"], sorted(os.listdir(os.path.join(folder, "vw_any"))))
+        with open(os.path.join(folder, "vw_any", "vw_any.md"), encoding="utf-8") as handle:
+            self.assertEqual(text, handle.read())
+        self.assertFalse(os.path.exists(os.path.join(folder, "open-questions")))
+        self.assertNotIn("moved:", self.shared_views())
+        # A file already in the new place is not overwritten: a problem, exit code 3.
+        with open(os.path.join(folder, "vw_any.sql"), "w", encoding="utf-8") as handle:
+            handle.write("older sql\n")
+        code, out, err = run("shared-views", "--knowledge", self.knowledge, "--artifacts", self.artifacts)
+        self.assertEqual(3, code, out)
+        self.assertIn("problem: vw_any.sql: not moved, vw_any/vw_any.sql is already there", out)
+        with open(os.path.join(folder, "vw_any", "vw_any.sql"), encoding="utf-8") as handle:
+            self.assertEqual("sql\n", handle.read())
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ package obi2pbi.core;
 public final class ReportColumnUse implements Row {
 
     /** Two presentation columns fit the names and nothing says which is meant. */
-    public static final String AMBIGUOUS = "ambiguous";
+    public static final String AMBIGUOUS = ReportLineageRow.AMBIGUOUS;
 
     /** The subject area was written in the reference itself, in front of the table. */
     public static final String FROM_REFERENCE = "reference";

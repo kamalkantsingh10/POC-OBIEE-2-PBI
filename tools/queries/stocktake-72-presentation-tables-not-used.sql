@@ -15,5 +15,5 @@ FROM presentation_tables t
 JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id
 WHERE EXISTS (SELECT 1 FROM report_lineage l WHERE l.subject_area_id = s.row_id)
   AND NOT EXISTS (SELECT 1 FROM report_lineage l JOIN presentation_columns c ON c.row_id = l.presentation_column_id
-                  WHERE c.table_id = t.row_id AND l.resolution IN ('exact', 'case_normalised'))
+                  WHERE c.table_id = t.row_id AND l.resolution IN ('exact', 'case_normalised', 'alias'))
 ORDER BY s.name, s.row_id, t.name, t.row_id

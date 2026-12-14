@@ -173,6 +173,77 @@ public final class ReportLineageTest {
         Check.equal(0, TestSupport.table(kb, "errors").rows.size(), "an unresolved report column is not an error");
     }
 
+    /**
+     * Story 10.3 (deliberate difference 41): the linked estate with aliases added by hand. The subject area
+     * answers to "Old SA", the table to "Old Facts", Amount to "Sum", Quantity to "Amount" (a name another
+     * column has), and Margin and Note both to "Total". A report names them by those aliases.
+     */
+    public void testAReportColumnNamedByAnAliasIsLinkedAndANameAlwaysWins() throws Exception {
+        Path work = TestSupport.work("lineage-alias");
+        Path estate = linkedEstate(work, true, true);
+        Path base = estate.resolve("rpd/oracle/bi/server/base");
+        Path area = base.resolve("PresentationCatalog/sa.xml");
+        Files.writeString(area, Files.readString(area).replace("<RefTables>", "<Alias name=\"Old SA\"/><RefTables>"));
+        Path table = base.resolve("PresentationTable/pt.xml");
+        Files.writeString(table, Files.readString(table)
+                .replace("#lsa\">", "#lsa\"><Alias name=\"Old Facts\"/>")
+                .replace("#llc1\"/>", "#llc1\"><Alias name=\"Sum\"/></PresentationColumn>")
+                .replace("#llc2\"/>", "#llc2\"><Alias name=\"Amount\"/></PresentationColumn>")
+                .replace("#llc3\"/>", "#llc3\"><Alias name=\"Total\"/></PresentationColumn>")
+                .replace("#llc4\"/>", "#llc4\"><Alias name=\"Total\"/></PresentationColumn>"));
+        String[][] columns = {{"Old SA", "\"Facts\".\"Amount\""}, {"Linked SA", "\"Old Facts\".\"Sum\""}, {"Linked SA", "\"Facts\".\"sum\""},
+                {"Linked SA", "\"Facts\".\"Total\""}, {"Linked SA", "\"Facts\".\"Amount\""}, {"old sa", "\"Facts\".\"Nothing\""}};
+        for (int i = 0; i < columns.length; i++) {
+            TestSupport.catalogFile(estate, "shared/linked/by+alias+" + i, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                    + "<saw:report xmlns:saw=\"com.siebel.analytics.web/report/v1.1\" xmlns:sawx=\"com.siebel.analytics.web/expression/v1.1\""
+                    + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlVersion=\"201201160\">"
+                    + "<saw:criteria xsi:type=\"saw:simpleCriteria\" subjectArea=\"&quot;" + columns[i][0] + "&quot;\"><saw:columns>"
+                    + "<saw:column xsi:type=\"saw:regularColumn\" columnID=\"c0\"><saw:columnFormula><sawx:expr xsi:type=\"sawx:sqlExpression\">"
+                    + columns[i][1].replace("\"", "&quot;") + "</sawx:expr></saw:columnFormula></saw:column></saw:columns></saw:criteria></saw:report>");
+        }
+        Path kb = work.resolve("kb");
+        TestSupport.Run run = TestSupport.extract(estate, kb);
+        Check.equal(0, run.exit, run.out + run.err);
+        CsvTable t = TestSupport.table(kb, "report_lineage");
+
+        expect(t, "by alias 0#c0.0", "\"Facts\".\"Amount\"", AREA, "Amount", "alias", "Amount", "F_DETAIL.AMOUNT", "sourced");
+        expect(t, "by alias 1#c0.0", "\"Old Facts\".\"Sum\"", AREA, "Amount", "alias", "Amount", "F_DETAIL.AMOUNT", "sourced");
+        expect(t, "by alias 2#c0.0", "\"Facts\".\"sum\"", AREA, "Amount", "alias", "Amount", "F_DETAIL.AMOUNT", "sourced");
+        expect(t, "by alias 3#c0.0", "\"Facts\".\"Total\"", AREA, "", "ambiguous", "", "", "");
+        expect(t, "by alias 4#c0.0", "\"Facts\".\"Amount\"", AREA, "Amount", "exact", "Amount", "F_DETAIL.AMOUNT", "sourced");
+        expect(t, "by alias 5#c0.0", "\"Facts\".\"Nothing\"", AREA, "", "unresolved", "", "", "");
+        expect(t, "every outcome#c0.0", "\"Facts\".\"Amount\"", AREA, "Amount", "exact", "Amount", "F_DETAIL.AMOUNT", "sourced");
+
+        CsvTable uses = TestSupport.table(kb, "report_column_uses");
+        String[] use = TestSupport.row(uses, "owner_id", E + "by alias 1#c0.0");
+        Check.equal("alias|" + PRES + "Amount", uses.value(use, "resolution") + "|" + uses.value(use, "presentation_column_id"),
+                "report_column_uses links the same way");
+        Check.equal("ambiguous", uses.value(TestSupport.row(uses, "owner_id", E + "by alias 3#c0.0"), "resolution"), "and names none of two");
+        Check.equal(List.of(), SchemaTest.valueProblems(kb), "every declared link holds");
+
+        // The comparison: a reference that linked none of them; every changed cell is difference 41.
+        Path ref = work.resolve("ref");
+        List<String> lines = new ArrayList<>(Files.readAllLines(kb.resolve("report_lineage.csv")));
+        StringBuilder old = new StringBuilder(lines.get(0)).append('\n');
+        for (String line : lines.subList(1, lines.size())) {
+            if (line.contains("\"alias\"") || line.contains("\"ambiguous\"")) {
+                line = line.replace("\"" + AREA + "\",", "\"\",").replaceAll("\"linked::(pres|bmm|phys)::[^\"]*\"", "\"\"")
+                        .replace("\"alias\"", "\"unresolved\"").replace("\"ambiguous\"", "\"unresolved\"").replace("\"sourced\"", "\"\"");
+            }
+            if (line.contains("by alias 5")) {
+                line = line.replace("\"" + AREA + "\",", "\"\",");
+            }
+            old.append(line).append('\n');
+        }
+        TestSupport.write(ref.resolve("report_lineage.csv"), old.toString());
+        KbCompare.Result result = KbCompare.compare(kb, ref, estate, "linked", "report_lineage", java.util.Map.of());
+        Check.that(result.nothingUnexplained(), "every link made through an alias is explained: " + result.summary());
+        Check.that(result.explained.containsKey(41), "under difference 41: " + result.summary());
+        TestSupport.write(ref.resolve("report_lineage.csv"), old.toString().replace("\"unresolved\"", "\"exact\""));
+        Check.that(!KbCompare.compare(kb, ref, estate, "linked", "report_lineage", java.util.Map.of()).nothingUnexplained(),
+                "a reference row that was already linked is not explained by an alias");
+    }
+
     /** Deliberate difference 22. */
     public void testOfSeveralLineageRowsTheFirstInLineageCsvOrderIsUsed() throws Exception {
         Path work = TestSupport.work("lineage-several");

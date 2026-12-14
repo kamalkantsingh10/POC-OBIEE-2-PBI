@@ -1,6 +1,6 @@
 # Rules for building the semantic layer
 
-Read by `python tools/kb.py build-model` when it writes the view scripts, the Power BI semantic model and the deployment checklist (Epic 8), by "Design a subject area" for the modelling conventions, and by the review of a design. The design rules (scope, naming of views, what goes to Data Engineering) are in `to-be-design.md`. A rule that says `Not set yet` is not applied: the general practice of `skills/obiee-to-be/references/power-bi-practices.md` holds, and the tool leaves a marked placeholder where it needs a value.
+Read by `python tools/kb.py build-model` when it writes the view scripts, the Power BI semantic model and the deployment checklist (Epic 8), by "Design a subject area" for the modelling conventions, and by the review of a design. The design rules (scope, what goes to Data Engineering) are in `to-be-design.md`; the rules of the views, their names included, in `create-logical-layer.md`. A rule that says `Not set yet` is not applied: the general practice of `skills/obiee-to-be/references/power-bi-practices.md` holds, and the tool leaves a marked placeholder where it needs a value.
 
 This is the semantic layer only. Look and feel (theme, colours, layout, visuals) belongs to the dashboards, which come after the model is compared with OBIEE and signed off.
 
@@ -19,6 +19,13 @@ Read by `build-model`, one setting per line, `- <setting>: <value>`.
 - Server: Not set yet (the SQL endpoint Power BI connects to; a parameter of the model, changed at deployment)
 - Database: Not set yet
 - Entra ID group of each role: Not set yet (one line per role below, `- Role <role name>: <group>`)
+
+## Names in the semantic model
+
+- **Model tables, columns and measures:** as report authors see them, OBIEE's presentation names, so that users who build their own reports find what they know. (Proposed; to be confirmed by the Power BI lead.)
+- **Key columns:** hidden from report authors; their names: Not set yet. Default: the view's.
+- **Display folders:** the presentation tables of OBIEE. Not set yet otherwise.
+- **Roles:** Not set yet. Default: OBIEE's application role names.
 
 ## Modelling conventions
 

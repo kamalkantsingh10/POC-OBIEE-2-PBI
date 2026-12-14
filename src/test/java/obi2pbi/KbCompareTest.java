@@ -308,6 +308,74 @@ public final class KbCompareTest {
                 "a name still listed as not read, where the files leave none outside what the jar reads, is not explained");
     }
 
+    /**
+     * Story 10.3, differences 38 and 41 to 43: the two new tables and the added columns are explained only
+     * when every value is what the estate's own files say, read a second time; and the unparsed rows the jar
+     * no longer writes are explained under the difference that reads them.
+     */
+    public void testWhatStoryTenThreeReadsIsExplainedOnlyWhenTheSourceAgrees() throws Exception {
+        Path work = TestSupport.work("compare-story-10-3");
+        Path estate = work.resolve("story");
+        String ns = " xmlns=\"" + TestSupport.XMLNS + "\"";
+        TestSupport.object(estate, "InitBlock", "a.xml", "<InitBlock mdsid=\"mia\" name=\"A\" isRowWiseInit=\"true\"" + ns + ">"
+                + "<DBMapItem name=\"Oracle9i\"><Value>select 1</Value></DBMapItem><DBMapItem name=\"\"><Value> </Value></DBMapItem>"
+                + "<RefPredecessors><RefInitBlock predecessorRef=\"" + BASE + "InitBlock/b.xml#mib\"/></RefPredecessors>"
+                + "<Description>Runs second.</Description></InitBlock>");
+        TestSupport.object(estate, "InitBlock", "b.xml", "<InitBlock mdsid=\"mib\" name=\"B\"" + ns + "/>");
+        TestSupport.object(estate, "Group", "g.xml", "<Group mdsid=\"mg\" name=\"R\" displayName=\"Role\"" + ns + "><Description>Reads.</Description>"
+                + "<RefChildGroups><RefGroup groupRef=\"" + BASE + "Group/h.xml#mh\"/></RefChildGroups></Group>");
+        TestSupport.object(estate, "Group", "h.xml", "<Group mdsid=\"mh\" name=\"H\"" + ns + "/>");
+        // Two roles of one name, as in the sample (two named BISystem): one identifier, two rows, one error row.
+        TestSupport.object(estate, "Group", "h2.xml", "<Group mdsid=\"mh2\" name=\"H\" displayName=\"Twin\"" + ns + "/>");
+        TestSupport.object(estate, "Variable", "v.xml", "<Variable mdsid=\"mv\" name=\"V\"" + ns + "><Description>Says hello.</Description></Variable>");
+        TestSupport.object(estate, "PresentationCatalog", "sa.xml", "<PresentationCatalog mdsid=\"msa\" name=\"SA\"" + ns + "/>");
+        TestSupport.object(estate, "PresentationTable", "t.xml", "<PresentationTable mdsid=\"mt\" name=\"T\"" + ns
+                + " containerRef=\"" + BASE + "PresentationCatalog/sa.xml#msa\"><PresentationColumn mdsid=\"mc\" name=\"C\">"
+                + "<Alias name=\"Old C\"/><Alias name=\"Older C\"/></PresentationColumn></PresentationTable>");
+        TestSupport.object(estate, "PresentationHierarchy", "h.xml", "<PresentationHierarchy mdsid=\"mph\" name=\"H\"" + ns
+                + " containerRef=\"" + BASE + "PresentationTable/t.xml#mt\"><Alias name=\"Old H\"/></PresentationHierarchy>");
+        Path kb = work.resolve("kb");
+        Check.equal(3, TestSupport.extract(estate, kb).exit, "extracted, with the duplicate role reported");
+        KbCompare.Sides sides = new KbCompare.Sides(kb, work.resolve("ref"), estate, "story");
+
+        Check.equal(38, KbCompare.explainsNewTable(sides, "init_block_queries"), "every query of the files, cell for cell");
+        Check.equal(42, KbCompare.explainsNewTable(sides, "roles"), "every named role of the files, cell for cell, the two of one name included");
+        obi2pbi.in.kb.CsvTable errors = TestSupport.table(kb, "errors");
+        Check.equal(42, KbCompare.explainsDuplicateInNewTable(sides, errors.header, errors.rows.get(0)),
+                "the error row about the two roles of one name: " + java.util.Arrays.toString(errors.rows.get(0)));
+        for (String table : new String[] {"init_blocks", "variables", "presentation_columns", "presentation_hierarchies"}) {
+            obi2pbi.in.kb.CsvTable generated = TestSupport.table(kb, table);
+            Check.that(KbCompare.explainsAddedColumns(sides, table, generated, generated.rows), table + ": every added cell is what the files say");
+        }
+        Check.equal("Old C | Older C", TestSupport.table(kb, "presentation_columns").rows.get(0)[7], "the aliases the check agreed with");
+        TestSupport.write(kb.resolve("roles.csv"), "\"row_id\",\"rpd_id\",\"name\",\"display_name\",\"description\",\"child_role_ids\"\n"
+                + "\"story::sec::H\",\"story\",\"H\",\"\",\"\",\"\"\n\"story::sec::H\",\"story\",\"H\",\"Twin\",\"\",\"\"\n"
+                + "\"story::sec::R\",\"story\",\"R\",\"Role\",\"Reads.\",\"\"\n");
+        Check.equal(0, KbCompare.explainsNewTable(sides, "roles"), "a nested role left out is not explained");
+        TestSupport.write(kb.resolve("roles.csv"), "\"row_id\",\"rpd_id\",\"name\",\"display_name\",\"description\",\"child_role_ids\"\n"
+                + "\"story::sec::H\",\"story\",\"H\",\"Twin\",\"\",\"\"\n\"story::sec::H\",\"story\",\"H\",\"Twin\",\"\",\"\"\n"
+                + "\"story::sec::R\",\"story\",\"R\",\"Role\",\"Reads.\",\"story::sec::H\"\n");
+        Check.equal(0, KbCompare.explainsNewTable(sides, "roles"), "one of two roles of one name written twice is not explained");
+
+        // The reference listed all of it as not read; the jar lists none of it.
+        String gaps = "\"rpd_id\",\"kind\",\"object_type\",\"detail\",\"occurrences\"\n";
+        TestSupport.write(work.resolve("ref/unparsed.csv"), gaps
+                + "\"story\",\"unread_element\",\"InitBlock\",\"DBMapItem\",\"2\"\n"
+                + "\"story\",\"unread_attribute\",\"InitBlock\",\"RefInitBlock@predecessorRef\",\"1\"\n"
+                + "\"story\",\"unread_attribute\",\"InitBlock\",\"InitBlock@isRowWiseInit\",\"1\"\n"
+                + "\"story\",\"unread_attribute\",\"Group\",\"Group@displayName\",\"2\"\n"
+                + "\"story\",\"unread_element\",\"Group\",\"RefGroup\",\"1\"\n"
+                + "\"story\",\"unread_text\",\"Variable\",\"Description#text\",\"1\"\n"
+                + "\"story\",\"unread_attribute\",\"PresentationTable\",\"Alias@name\",\"2\"\n"
+                + "\"story\",\"unread_element\",\"PresentationHierarchy\",\"Alias\",\"1\"\n");
+        KbCompare.Result result = KbCompare.compare(kb, work.resolve("ref"), estate, "story", "unparsed", Map.of());
+        Check.that(result.nothingUnexplained(), "what is read now: " + result.summary());
+        Check.equal(3, result.explainedMissing.get(38).size(), "the queries, the predecessors and the row-wise flag, under 38");
+        Check.equal(2, result.explainedMissing.get(41).size(), "the aliases, under 41");
+        Check.equal(2, result.explainedMissing.get(42).size(), "the role's display name and nested role, under 42");
+        Check.equal(1, result.explainedMissing.get(43).size(), "the variable's description, under 43");
+    }
+
     public void testRoleNamesAreExplainedByDifferenceTwentySevenOnlyWhenTheSourceAgrees() throws Exception {
         Path[] f = folders("compare-roles", "x", "x");
         Path estate = farEstate(f);
@@ -599,6 +667,38 @@ public final class KbCompareTest {
         Check.equal(2, result.explainedExtra.getOrDefault(21, java.util.List.of()).size(), "the two malformed names: " + result.explainedExtra);
         Check.equal(3, result.extra.size(), "a well-formed name, a file that is not there, and another kind stay unexplained: " + result.extra);
         Check.equal(5, KbCompare.compare(f[0], f[1], "e", "unparsed", Map.of()).extra.size(), "with no estate folder, nothing is explained");
+    }
+
+    public void testBiPublisherFoldersAreExplainedByDifferenceFortyFourOnlyWhenTheCatalogAgrees() throws Exception {
+        Path[] f = folders("compare-bi-publisher", "x", "x");
+        Path estate = f[0].getParent().resolve("estate");
+        TestSupport.catalogFile(estate, "r%2exdo/_report%2exdo", "<report xmlns=\"http://xmlns.oracle.com/oxp/xmlp\"/>");
+        TestSupport.catalogFile(estate, "r%2exdo/chart%2epng", "not XML");
+        TestSupport.catalogFile(estate, "m%2exdm/_datamodel%2exdm", "<dataModel xmlns=\"http://xmlns.oracle.com/oxp/xmlp\"/>");
+        TestSupport.catalogFile(estate, "other/logo%2epng", "not XML");
+        String png = "\"e\",\"not_a_catalog_object\",\"File\",\"PNG image \u2014 present in the tree, never a catalog object\",";
+        String report = "\"e\",\"unmodelled_type\",\"{http://xmlns.oracle.com/oxp/xmlp}report\",\"1 object(s), e.g. r.xdo/_report.xdo\",\"1\"\n";
+        String model = "\"e\",\"unmodelled_type\",\"{http://xmlns.oracle.com/oxp/xmlp}dataModel\",\"1 object(s), e.g. m.xdm/_datamodel.xdm\",\"1\"\n";
+        TestSupport.write(f[1].resolve("unparsed.csv"), UNPARSED_HEADER + png + "\"2\"\n" + report + model);
+        TestSupport.write(f[0].resolve("unparsed.csv"), UNPARSED_HEADER + png + "\"1\"\n"
+                + "\"e\",\"out_of_scope\",\"BI Publisher report\",\"r.xdo\",\"2\"\n"
+                + "\"e\",\"out_of_scope\",\"BI Publisher data model\",\"m.xdm\",\"1\"\n");
+        KbCompare.Result result = KbCompare.compare(f[0], f[1], estate, "e", "unparsed", Map.of());
+        Check.equal(true, result.nothingUnexplained(), "every change is explained: " + result.extra + result.missing + result.differing);
+        Check.equal(2, result.explainedExtra.get(44).size(), "the two folders");
+        Check.equal(2, result.explainedMissing.get(44).size(), "the two types whose only objects were inside them");
+        Check.equal(1, result.explained.get(44).size(), "the image count that fell by the one image inside");
+
+        // A wrong file count, a wrong type, and a count that fell by more than the folders account for.
+        TestSupport.write(f[0].resolve("unparsed.csv"), UNPARSED_HEADER + png + "\"0\"\n"
+                + "\"e\",\"out_of_scope\",\"BI Publisher report\",\"r.xdo\",\"3\"\n"
+                + "\"e\",\"out_of_scope\",\"BI Publisher report\",\"m.xdm\",\"1\"\n");
+        result = KbCompare.compare(f[0], f[1], estate, "e", "unparsed", Map.of());
+        Check.equal(2, result.extra.size(), "neither folder row is explained: " + result.extra);
+        Check.equal(1, result.differing.size(), "nor the image count: " + result.differing);
+        Check.equal(2, result.explainedMissing.get(44).size(), "the types still are");
+        Check.equal(false, KbCompare.compare(f[0], f[1], "e", "unparsed", Map.of()).explainedExtra.containsKey(44),
+                "with no estate folder, nothing is explained");
     }
 
     // ------------------------------------------------------------------ differences 8, 9 and 10

@@ -14,6 +14,10 @@ import java.util.regex.Pattern;
  * (Architecture AD-7). Every report column gets exactly one row; a column that cannot be linked says why
  * in {@code resolution}. Nothing here is an error, so no error row is written.
  *
+ * <p>A name may also be an alias the repository keeps for the subject area, the presentation table or the
+ * column (Story 10.3): such a row says {@code alias}, and a match by name always wins. When aliases make
+ * more than one column fit, the row says {@code ambiguous} and names none.
+ *
  * <p>Only a formula that is nothing but {@code "Table"."Column"} is looked up. A calculation is marked
  * {@code not_a_column_reference}; the columns inside it are not looked for here. {@link ReportColumnUses}
  * writes them, one row for each reference in each text.
@@ -74,6 +78,16 @@ public final class ReportLineage {
                     presentationId = index.folded(column.rpdId, areaName, bare.group(1), bare.group(2));
                     if (!presentationId.isEmpty()) {
                         resolution = ReportLineageRow.CASE_NORMALISED;
+                    } else {
+                        // Story 10.3: by alias, only when no name fits. Two columns that fit: neither.
+                        java.util.Set<String> byAlias =
+                                index.byAlias(column.rpdId, areaName, bare.group(1), bare.group(2));
+                        if (byAlias.size() == 1) {
+                            presentationId = byAlias.iterator().next();
+                            resolution = ReportLineageRow.ALIAS;
+                        } else if (byAlias.size() > 1) {
+                            resolution = ReportLineageRow.AMBIGUOUS;
+                        }
                     }
                 }
             }

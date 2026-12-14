@@ -9,8 +9,10 @@ import obi2pbi.in.xml.XmlNode;
 /**
  * Reads {@code PresentationTable} files: the table and its columns, each tied to its logical column.
  *
- * <p>Not read, and therefore reported in {@code unparsed.csv}: the references to the table's hierarchies,
- * and aliases below the table's own (those of its columns).
+ * <p>A column's aliases are kept as the table's are (Story 10.3).
+ *
+ * <p>Not read, and therefore reported in {@code unparsed.csv}: the references to the table's hierarchies
+ * (each hierarchy names its table).
  */
 public final class PresentationTableReader implements ObjectReader {
 
@@ -79,7 +81,7 @@ public final class PresentationTableReader implements ObjectReader {
             }
             context.estate.presentationColumns.add(new PresentationColumn(
                     columnId, rpdId, tableId, columnName, logicalColumnId, column.attr("overrideLogicalName"),
-                    column.attr("dispName")));
+                    column.attr("dispName"), Expressions.aliases(column)));
             context.parsed(COLUMN);
         }
     }

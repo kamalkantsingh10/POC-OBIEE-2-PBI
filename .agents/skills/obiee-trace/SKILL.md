@@ -34,7 +34,7 @@ One project holds one estate. Its Knowledge Base is the folder `knowledge`; what
 |---|---|
 | Python 3.8 or later, and `tools/kb.py` | Yes. Only what comes with Python is used |
 | `fsd.md` and `fsd.manifest.csv` in the tab's folder | Yes. If missing and `fsd.docx` is there, run `java -jar build/obi2pbi.jar fsd-text artifacts/dashboards/<dashboard>/<tab>/fsd.docx` (if the jar is missing: `./build.sh` or `build.cmd`; stop). If neither is there, say that the FSD must be put in the tab's folder as `fsd.docx`, and stop |
-| `knowledge/full/csv/manifest.csv` | Yes. If a tool says there is no Knowledge Base, the export has not been read: it belongs in `knowledge/input/` (`rpd/` and `catalog/`); give `java -jar build/obi2pbi.jar extract knowledge/input --estate <estate name> --out knowledge/full/csv`, and stop |
+| `knowledge/full/csv/manifest.csv` | Yes. If a tool says there is no Knowledge Base, the export has not been read: it belongs in `knowledge/input/` (`rpd/` and `catalog/`); give `java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv`, and stop |
 | `references/scoring.md` (beside this file) | Yes. What each confidence band means and how to word a basis |
 | `trace-questions.md`, `progress.csv` in the tab's folder | If they exist: earlier questions, with the answers recorded under `## Answered questions`, and where an earlier run stopped |
 | `artifacts/subject-areas/<area>/as-is.md` with its `as-is.parts/` folder | If they exist: the description of the subject area, used in step 4c. `<area>` is the subject area's `folder name`, as `python tools/kb.py areas` prints it (`sample-sales`) |

@@ -9,14 +9,14 @@ SELECT c.row_id AS ident,
        COALESCE(k.subject_area, '') AS area_as_written,
        c.heading AS heading,
        c.formula AS formula,
-       CASE WHEN l.resolution IN ('exact', 'case_normalised') AND l.presentation_column_id <> '' THEN 1 ELSE 0 END AS linked,
+       CASE WHEN l.resolution IN ('exact', 'case_normalised', 'alias') AND l.presentation_column_id <> '' THEN 1 ELSE 0 END AS linked,
        COALESCE(l.resolution, 'no row') AS outcome,
        'report_lineage resolution' AS outcome_read_from,
        CASE WHEN l.resolution = 'exact' THEN 'the names match as written'
             WHEN l.resolution = 'case_normalised' THEN 'the names match only when letter case is ignored'
             ELSE '' END AS how,
        CASE WHEN l.row_id IS NULL THEN 'the Knowledge Base has no row that links this report column to the repository'
-            WHEN l.resolution IN ('exact', 'case_normalised') AND l.presentation_column_id <> '' THEN ''
+            WHEN l.resolution IN ('exact', 'case_normalised', 'alias') AND l.presentation_column_id <> '' THEN ''
             WHEN l.resolution = 'unresolved' AND l.subject_area_id = '' AND trim(l.subject_area, char(9, 10, 13, 32)) = ''
               THEN 'the formula is one column reference, and the report names no subject area to look for it in'
             WHEN l.resolution = 'unresolved' AND l.subject_area_id = ''
@@ -35,8 +35,8 @@ SELECT c.row_id AS ident,
             ELSE '' END AS caution,
        COALESCE(l.presentation_column_id, '') AS column_ident,
        COALESCE(p.name, '') AS column_label,
-       CASE WHEN l.resolution IN ('exact', 'case_normalised') AND l.presentation_column_id <> '' AND lc.is_measure = 'true' THEN 'measure'
-            WHEN l.resolution IN ('exact', 'case_normalised') AND l.presentation_column_id <> '' AND lc.row_id IS NOT NULL THEN 'attribute'
+       CASE WHEN l.resolution IN ('exact', 'case_normalised', 'alias') AND l.presentation_column_id <> '' AND lc.is_measure = 'true' THEN 'measure'
+            WHEN l.resolution IN ('exact', 'case_normalised', 'alias') AND l.presentation_column_id <> '' AND lc.row_id IS NOT NULL THEN 'attribute'
             WHEN c.is_computation = 'true' THEN 'calculation'
             WHEN l.resolution = 'not_a_column_reference' AND trim(c.formula, char(9, 10, 13, 32)) <> '' THEN 'calculation'
             ELSE 'not_known' END AS kind

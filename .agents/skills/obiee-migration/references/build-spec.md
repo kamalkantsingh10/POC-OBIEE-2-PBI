@@ -7,7 +7,7 @@ You copy; you never decide. Every value comes from the design's text, word for w
 ## Steps
 
 1. Check the design's status line (line 1). If it does not start `Status: reviewed`, stop: the design must be reviewed first (step 6).
-2. Read the whole design, then read it again by sections: the opening table, the views (T items; a T item that says `View: [view:vw_<name>]` is read in its file `artifacts/shared-views/vw_<name>.md`, whose column rows `C01`, `C02` … are that item's `T<nn>.C01`, `T<nn>.C02` …), the model tables, relationships (R), measures (M), hierarchies (H), security (S). The section headings and the line forms may differ from the skill's layout when people edited them: go by the item identifiers (`T01`, `T01.C02`, `R01`, `M01`, `H01`, `S01`), which never change.
+2. Read the whole design, then read it again by sections: the opening table, the views (T items; a T item that says `View: [view:vw_<name>]` is read in its file `artifacts/shared-views/vw_<name>/vw_<name>.md`, whose column rows `C01`, `C02` … are that item's `T<nn>.C01`, `T<nn>.C02` …), the model tables, relationships (R), measures (M), hierarchies (H), security (S). The section headings and the line forms may differ from the skill's layout when people edited them: go by the item identifiers (`T01`, `T01.C02`, `R01`, `M01`, `H01`, `S01`), which never change.
 3. Write the spec in the form below, one entry for every item, in the design's order.
 4. Run `python tools/kb.py check-spec --area "<area>"`. For every finding in `to-be-model.spec.check.csv`, read the item in the design again and correct the spec, never the design. Run it again until it exits 0. If a finding says the design itself is unclear (a value you can only guess), leave the value `null` and tell the user which item needs a correction in the design.
 5. Then run `build-model` (step 14 continues).
@@ -36,7 +36,7 @@ The spec records the design's checksum (`design_sha256`, the SHA-256 of the file
        {"item": "T02.C05", "name": "cal_year", "type": "whole number", "obiee_table": "W_DATE_D", "obiee_column": "CAL_YEAR"}
      ]}
   ],
-  "view_sha256": {"vw_w_sales_f": "<checksum of artifacts/shared-views/vw_w_sales_f.md>"},
+  "view_sha256": {"vw_w_sales_f": "<checksum of artifacts/shared-views/vw_w_sales_f/vw_w_sales_f.md>"},
   "model_tables": [
     {"name": "Fact Sales", "reads": "T02", "open": null, "date_table": false,
      "fields": [{"column": "T02.C04", "display_name": "Region", "shown": true}]}

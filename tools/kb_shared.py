@@ -11,13 +11,19 @@ artifacts/shared-views/shared-views.csv, most shared first:
     view                    the view's name: vw_ and the business table's name in snake case
     replaces, subject       the OBIEE business table it replaces, and that table's row (a citation)
     areas, area_names       how many subject areas have it, and which (separated by "; ")
-    view_file, view_status  the file of artifacts/shared-views/ whose 'Replaces:' line cites the subject, and
-                            its status line; empty when the view is not written yet
+    view_file, view_status  the view of artifacts/shared-views/ (its folder vw_<name>/) whose description's
+                            'Replaces:' line cites the subject, and its status line; empty when the view is not
+                            written yet
 
 It prints the counts, the most shared, and the subject areas ordered by how many shared views they read: migrating
 those first, one subject area at a time, writes the most-read views early, so that later subject areas mostly
 point to views already written.
-Exit codes: 0 written; 2 no Knowledge Base or wrong usage.
+
+Views written before Story 10.8 lay at the top of artifacts/shared-views/. The command first moves each into its
+folder (kb_views.move_flat: vw_<name>.* to vw_<name>/, open-questions/vw_<name>.md to vw_<name>/open-questions.md),
+prints one line per view moved, changes no content and overwrites nothing.
+Exit codes: 0 written; 3 a view could not be moved (a file is already in its new place); 2 no Knowledge Base or
+wrong usage.
 """
 import csv
 import os
@@ -27,6 +33,7 @@ import kb_areas
 import kb_assemble
 import kb_store
 import kb_units
+import kb_views
 from kb_store import Stop
 
 VIEWS = "shared-views"
@@ -42,7 +49,9 @@ Lists every reporting view of the estate (vw_<name>, one per OBIEE business tabl
 read it, most shared first, and whether its file in artifacts/shared-views/ is written. Writes
 artifacts/shared-views/shared-views.csv and prints the subject areas ordered by how many shared views they
 read: the suggested order, one subject area at a time. Cuts the database of each subject area that is not
-current (this takes a while the first time). Exit codes: 0 written; 2 no Knowledge Base or wrong usage."""
+current (this takes a while the first time). Views still in the old, flat layout (Story 10.8) are first moved into
+a folder each, artifacts/shared-views/vw_<name>/, without changing their content or overwriting any file.
+Exit codes: 0 written; 3 a view could not be moved; 2 no Knowledge Base or wrong usage."""
 
 
 def view_name(title):
@@ -54,14 +63,9 @@ def view_name(title):
 
 def views_by_subject(artifacts):
     """Row identifier cited on a view file's 'Replaces:' line -> (view name, status line)."""
-    folder = os.path.join(artifacts, VIEWS)
     found = {}
-    if not os.path.isdir(folder):
-        return found
-    for name in sorted(os.listdir(folder)):
-        path = os.path.join(folder, name)
-        if not name.endswith(".md") or not os.path.isfile(path):
-            continue
+    for path in kb_views.view_files(os.path.join(artifacts, VIEWS)):
+        name = os.path.basename(path)
         with open(path, "rb") as handle:
             lines = kb_assemble.decode(handle.read()).split("\n")
         status = lines[0].strip() if lines else ""
@@ -81,6 +85,11 @@ def command_shared_views(argv):
     if argv:
         raise Stop("shared-views takes no other argument: %s. Run: python tools/kb.py shared-views --help"
                    % " ".join(argv))
+    moved, problems = kb_views.move_flat(os.path.join(paths.artifacts, VIEWS))
+    for name, count in moved:
+        print("moved: %s -> %s/%s/ (%d files)" % (name, VIEWS, name, count))
+    for problem in problems:
+        print("problem: %s" % problem)
     db = kb_store.open_database(paths)
     try:
         areas = [name for _, name, _, _ in kb_areas.subject_areas(db)]
@@ -136,4 +145,8 @@ def command_shared_views(argv):
     for area in order:
         mine = held[area]
         print("  %-40s %d of %d views shared" % (area, sum(1 for subject in mine if count[subject] > 1), len(mine)))
+    if problems:
+        print("not moved: %d file(s) already in their new place; nothing was overwritten. Compare the two copies, "
+              "keep one, and run shared-views again." % len(problems))
+        return 3
     return 0

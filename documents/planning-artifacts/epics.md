@@ -61,6 +61,7 @@ The requirements are in the PRD, FR-1 to FR-34 and NFR-1 to NFR-8, and are not r
 | 5 Ask the estate a question | To build | Any question about the estate answered with a research report; the Knowledge Base as one database |
 | 6 Everything after extraction runs on the one database | To build | The same results as before, from SQL and Python, in the fixed folders |
 | 8 Build the semantic layer | To build | View scripts and a Power BI model project generated from the reviewed design, a kit to compare the deployed model with OBIEE, and the deployment checklist, from the developer's menu |
+| 10 The dry run, to iron out issues | In progress | The workflow run from a clean project as a user would, each issue fixed as it is found, and a guide to executing the workflow |
 | 7 Migrate the estate | To build | The stocktake, a design and a test plan per subject area and per tab without FSDs, each wave as a MEPIC with stories, the skills on the BMad agents' menus, and a status table |
 
 ## Epics 1 to 4: built
@@ -1363,3 +1364,212 @@ Decided by the owner on 2026-12-12 (PRD FR-32, amended).
 11. **The pilot**, designed again end to end with Haiku as the agent: Pilot Sales (whole area, views, DAX, gold names missing), both tabs with their report half, the test plans; reviews in a new chat; the trials recorded.
 
 **Waits on the answers** to the list of questions to ask (kept out of git): the platform that holds gold (the views' SQL), the storage mode, where views live, the gold names, the Entra ID groups. Until then the generated files carry marked placeholders.
+
+## Epic 10: The dry run, to iron out issues
+
+The owner runs the whole workflow from a clean project, as a user would, following `docs/how-to-execute-the-workflow.md`, and every issue found is fixed as it is found. The stories are added as the run goes; none is planned ahead. The findings, with what was done about each, are in `documents/implementation-artifacts/dry-run-2026-12-13.md`.
+
+The estate is the `bi-analytics-2013` repository with the sample Web Catalog (`sampleapp-v607`), on Linux. The two parts come from different OBIEE systems, so no report column links to the repository: they are put together to show that a Knowledge Base is built from both, not to try the dashboards.
+
+### Story 10.1: The guide to executing the workflow
+
+As the reporting team,
+I want one page that takes a person through the workflow step by step, with the commands to type,
+So that someone who did not build the tools can run a migration.
+
+**Acceptance Criteria:**
+
+**Given** `docs/how-to-execute-the-workflow.md`
+**When** a step of the dry run is done
+**Then** the guide has that step for Windows (the Command Prompt, `python`, the jars already built): what to do, the commands, what they print and what it means, with the real output of the dry run
+
+### Story 10.2: Small fixes found in the dry run
+
+As the reporting team,
+I want each small issue the dry run finds fixed straight away, without a story of its own,
+So that the run keeps moving and every fix is still recorded.
+
+A fix is small when it changes a few lines and no table, document layout or step. Each is listed here, with its finding in `documents/implementation-artifacts/dry-run-2026-12-13.md`; a bigger one gets a story of its own.
+
+**Acceptance Criteria:**
+
+**Given** a small fix
+**When** it is made
+**Then** it is listed below, the build passes, and the guide and the README say the same as the tools
+
+**The fixes:**
+
+1. **The skill tests follow AD-39** (finding 1, done 2026-12-13). `SkillCopiesTest` expects our four agents, `obiee-migration` and `obiee-mepic` and no `obiee-migration-agent`, and a Copilot agent file for each of our agents. The copies of BMad skills may keep BMad's activation (`uv run` of BMad's resolver, which has its fallback); no other skill may.
+2. **The estate name is never asked for** (finding 3, done 2026-12-13). With no `--estate`, `extract knowledge/input` and `extract --rpd ... --catalog ...` name the estate `estate` (not `input`, and not refused); an estate folder still takes its own name. `--estate` is gone from the README, the skills and the guide.
+3. **One file of rules for the views, open to the team's own sections** (finding 11, done 2026-12-13). `custom_instructions/naming-conventions.md` is replaced by `create-logical-layer.md`: what a view is (moved from `to-be-design.md`, "Reporting views", which now points to it), where the views are created, the naming conventions of views and their columns, and "More rules" for sections the team adds (a schema to create in, say). The view helpers read it in full. The names of the semantic model moved to `semantic-layer.md`, "Names in the semantic model". The skills, the README, the PRD (FR-45) and AD-38 follow; the pilot estate's copy too.
+4. **Sivagami's menu says what each item is for** (owner, 2026-12-13). Two steps are renamed so that their scope shows: "Write the views" is "Write the views of a subject area", "Write a test plan" is "Write a test plan for a subject area or a tab"; the skills, `status`, the README, `custom_instructions/` and the guides follow.
+5. **No design while the as-is document has an open question** (owner, 2026-12-13). "Design a subject area" stops, as it does for a draft, while `as-is.md` holds a question under "Open questions", and lists them; they are answered and taken in first (steps 6b of the guide).
+
+### Story 10.3: Read what the dry run found missing from the repository
+
+As the reporting team,
+I want the parts of the repository a migration needs, and that `unparsed.csv` showed the jar leaving out, in the Knowledge Base,
+So that the variables, hierarchies, sort orders, roles and report links are complete before a subject area is described or designed.
+
+Finding 6 of the dry run. Asked for by the owner on 2026-12-13.
+
+**Acceptance Criteria:**
+
+**Given** an init block with queries for several database types (`DBMapItem`)
+**When** the estate is extracted
+**Then** a new table `init_block_queries` has one row per database type: the init block, the database type as written, and the query exactly as written; `init_blocks` gains `predecessor_ids` (the blocks that must run first, a list) and `description`
+
+**Given** a dimension
+**When** it is extracted
+**Then** `logical_levels` gains `column_ids` (every logical column the level holds, a list, in source order) and `preferred_drill_level_ids` (the levels of other dimensions a drill goes to, a list)
+
+**Given** a logical column with a custom sort order
+**When** it is extracted
+**Then** `logical_columns` gains `sort_column_id`, the logical column it is sorted by
+
+**Given** a presentation column or hierarchy renamed in OBIEE, with its old name kept as an alias
+**When** it is extracted
+**Then** `presentation_columns` and `presentation_hierarchies` gain `aliases`, as subject areas and presentation tables have; and a report column that names a subject area, table or column by an alias links in `report_lineage` as it does by the name
+
+**Given** a role (`Group`)
+**When** it is extracted
+**Then** a new table `roles` has one row per role: name, display name, description and `child_role_ids` (the roles nested inside it, a list)
+
+**Given** a variable
+**When** it is extracted
+**Then** `variables` gains `description`
+
+**Given** the change
+**When** it is done
+**Then** each new table and column has its meaning in the schema; `unparsed.csv` no longer lists what is now read; the comparison with the first attempt lists the additions as deliberate differences; every test passes, with a test for each addition
+
+### Story 10.4: A clean slate for a new export
+
+As the Operator,
+I want one command that empties the project of the last export and what was made from it,
+So that a new export is never mixed with files of the old one, and I need not know which folders to clear.
+
+Asked for by the owner on 2026-12-13 (finding 7 of the dry run).
+
+**Acceptance Criteria:**
+
+**Given** `python tools/kb.py reset`
+**When** it runs without `--yes`
+**Then** it lists what it would delete, folder by folder with the number of files, deletes nothing, and says how to go on
+
+**Given** `python tools/kb.py reset --yes`
+**When** it runs
+**Then** it deletes everything in `knowledge/input/rpd/` and `knowledge/input/catalog/` except the notes `PUT-THE-EXPORT-HERE.md`, and the folders `knowledge/full/` and `knowledge/areas/`; it keeps `knowledge/schema.md` (the same for every estate), `custom_instructions/` and `artifacts/`
+
+**Given** `--artifacts` as well
+**When** it runs
+**Then** `artifacts/` is listed too, and deleted only with `--yes`: it holds people's work (answers, reviews, gold names from Data Engineering)
+
+**Given** a project that is already clean
+**When** `reset` runs
+**Then** it says there is nothing to delete and exits 0
+
+### Story 10.5: BI Publisher reports counted, out of scope
+
+As the reporting team,
+I want every BI Publisher report and data model in the catalog listed and counted, and nothing else done with them,
+So that the customer sees how many there are and plans their move to paginated reports separately (PRD section 6, decided 2026-12-13).
+
+Finding 9 of the dry run: the sample catalog holds 79 reports (`.xdo`) and 118 data models (`.xdm`), whose files today show up in `unparsed.csv` as about 150 rows of unmodelled types, templates and images.
+
+**Acceptance Criteria:**
+
+**Given** a catalog folder whose decoded name ends in `.xdo` (a BI Publisher report) or `.xdm` (a data model)
+**When** the estate is extracted
+**Then** it is one row of `unparsed.csv` with the kind `out_of_scope`, the type `BI Publisher report` or `BI Publisher data model`, its catalog path as the detail and the number of its files as the occurrences; the files inside it are not reported again as unmodelled types or as files that are not catalog objects
+
+**Given** the stocktake
+**When** it is written
+**Then** it has a section "Out of scope: BI Publisher" with the number of reports and data models, by top-level catalog folder, saying they move to Power BI paginated reports as a separate piece of work; an estate with none says so
+
+**Given** the change
+**When** it is done
+**Then** the schema's meaning of `unparsed.kind` names `out_of_scope`; the comparison with the first attempt explains the changed rows; every test passes
+
+### Story 10.6: The table-lineage sheet, for the estate and for each subject area
+
+As the people planning the migration,
+I want the table-lineage sheet (subject area, presentation table, logical table, its source, physical alias and original, intermediate view, final table) for the whole estate and for each subject area, as part of preparing the subject areas,
+So that each subject area's chain to the database is one file.
+
+Asked for by the owner on 2026-12-13, after the POC-RPD handout `estate/analysis/table-lineage.csv`. The sheet is derived from the Knowledge Base, so it is a file, written again each time, never a table of the database. It is one predefined query, `tools/queries/table-lineage.sql`, run by the Python tool; the jar `table-lineage.jar` stays for handing over, and the two give the same bytes.
+
+**Acceptance Criteria:**
+
+**Given** `python tools/kb.py table-lineage --all`
+**When** it runs
+**Then** it writes the whole sheet to `knowledge/full/derived/table-lineage.csv` and one sheet per subject area to `knowledge/areas/derived/<area folder>.table-lineage.csv`, each with that subject area's rows only, in a folder of their own beside the Knowledge Base's CSV files and databases (the owner: not mixed with them); `--area "<name>"` writes that subject area's sheet only
+
+**Given** the same Knowledge Base
+**When** the sheet is written by the tool and by `table-lineage.jar`
+**Then** the two files are the same bytes (a test, on the hand-made estates and on the public samples when present)
+
+**Given** the guide and Kattappa's "Prepare the subject areas"
+**When** the subject areas are prepared
+**Then** the guide has it as step 3a, and the agent's step runs it after `slice --all`
+
+### Story 10.7: What becomes of the physical layer, and the decisions deferred to Data Engineering
+
+As the reporting team and Data Engineering,
+I want the migration to say what becomes of each kind of OBIEE physical table (database table, database view, opaque view, alias), and the "Write the views" step to hand Data Engineering one list of what it must decide or build,
+So that nothing in the physical layer is missed or named twice, and Data Engineering gets one list instead of notes buried in each view.
+
+Found in the dry run (finding 10), 2026-12-13. **A to-do while the owner decides (not built yet).**
+
+**What each kind becomes (proposed, for AD-40):**
+
+| OBIEE physical layer | After the migration |
+|---|---|
+| Database table | A gold table, like-for-like |
+| Database view (a view in the source database; to OBIEE an ordinary table) | A gold table (its result landed) or a gold view: Data Engineering's choice |
+| Opaque view (SQL in the repository, `table_type` `select`) | Its SQL rewritten over gold in the reporting view; when heavy (`to-be-design.md` rules), a candidate for Data Engineering to build as a gold table |
+| Alias | Nothing of its own: the view reads the original's gold table; a table playing two roles is settled in the design |
+
+**To do:**
+
+1. **Architecture:** AD-40, "What becomes of the physical layer", with the table above; AD-31 corrected to AD-36 (a view per logical table, reading its detail source's gold tables, joined; not "one gold table", not "per database table").
+2. **Team rules** (`custom_instructions/to-be-design.md`, "What goes to Data Engineering"): opaque views, database views and aliases as above; candidates are collected by "Write the views" and handed over once, when every view is written.
+3. **"Write the views"** (`skills/obiee-migration/references/write-the-views.md`, `skills/obiee-to-be/references/write-a-view.md`): the helper applies the heavy-logic rules to an opaque view's SQL; a candidate makes the view provisional (it reads the detail tables meanwhile, with the logic in the view, or is blocked when that cannot be done) and is written to one list, `artifacts/shared-views/deferred-decisions-data-engineering.md`: per entry the view, the OBIEE source with its marker, what OBIEE does (quoted exactly), the rule, what the view reads meanwhile, and the decision (empty until settled). Entries also for aggregate sources, for missing gold names (the blocked views) and the question on database views. The step's report gives the list and its counts.
+4. **The to-be design** points to that list, as it points to the views, and shows the entries that touch its subject area; it does not make the list.
+5. **Gold names:** a column `kind` (`table`, `alias of <table>`, `view: SQL in the repository`, with the view's SQL); an alias takes its original's gold name by itself; the tables an opaque view reads are listed as far as the Knowledge Base names them; the guide asks Data Engineering which tables are views in their database.
+6. **The guide and the README** follow.
+
+### Story 10.8: One folder per view
+
+As the reporting team,
+I want each reporting view's files in a folder of its own,
+So that `artifacts/shared-views/` stays readable with hundreds of views, and everything about one view is together.
+
+Found in the dry run (finding 12), 2026-12-13: seven views of `SH - SALES` left 38 entries in `artifacts/shared-views/` (five files a view at the top, a sixth in `open-questions/`). Asked for by the owner.
+
+**The layout:**
+
+```
+artifacts/shared-views/
+  shared-views.csv, views.progress.csv
+  vw_<name>/
+    vw_<name>.md, vw_<name>.sql, vw_<name>.test.sql
+    open-questions.md
+    vw_<name>.md.review.csv, vw_<name>.md.check.csv
+```
+
+**Acceptance Criteria:**
+
+**Given** "Write the views of a subject area" writes or reviews a view
+**When** it is done
+**Then** the view's files are in `artifacts/shared-views/vw_<name>/`, its questions in `open-questions.md` there, and nothing of it at the top of `artifacts/shared-views/`
+
+**Given** the tools that read views (`check-doc`, `shared-views`, the design's check, `check-spec`, `build-model`, `status`)
+**When** they look for a view
+**Then** they read it from its folder; a design's `[view:vw_<name>]` still names the view
+
+**Given** views written in the old layout
+**When** `python tools/kb.py shared-views` runs
+**Then** it moves them into the new one (each file to its folder, `open-questions/vw_<name>.md` to `vw_<name>/open-questions.md`), says what it moved, and changes no content
+
+The skills, the README, the guide, the architecture (AD-36, AD-38) and the tests follow.

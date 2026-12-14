@@ -13,6 +13,16 @@ public final class ReportLineageRow implements Row {
     public static final String EXACT = "exact";
     /** The formula is a bare column reference and the names match only once letter case is ignored. */
     public static final String CASE_NORMALISED = "case_normalised";
+    /**
+     * The formula is a bare column reference and its names fit one presentation column only when the aliases
+     * the repository keeps for subject areas, tables and columns count (Story 10.3, difference 41).
+     */
+    public static final String ALIAS = "alias";
+    /**
+     * The formula is a bare column reference, no presentation column has those names, and through aliases
+     * more than one fits; none is linked (Story 10.3).
+     */
+    public static final String AMBIGUOUS = "ambiguous";
     /** The formula is a bare column reference and no presentation column of the estate has those names. */
     public static final String UNRESOLVED = "unresolved";
     /** The formula is empty or is a calculation; the columns inside a calculation are not looked for. */

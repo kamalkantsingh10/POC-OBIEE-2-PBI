@@ -22,10 +22,26 @@ public final class LogicalLevel implements Row {
      */
     public final java.util.List<String> childLevelIds;
     public final java.util.List<String> parentLevelIds;
+    /**
+     * Every logical column the level lists (outside its keys), and the levels its preferred drill path goes
+     * to, in source order (Story 10.3). Row identifiers; an entry that did not resolve is empty.
+     */
+    public final java.util.List<String> columnIds;
+    public final java.util.List<String> preferredDrillLevelIds;
 
     public LogicalLevel(String rowId, String rpdId, String dimensionId, int position, String name, String
             memberCount, boolean isGrandTotal, String drillKeyColumnId, java.util.List<String> childLevelIds,
             java.util.List<String> parentLevelIds) {
+        this(rowId, rpdId, dimensionId, position, name, memberCount, isGrandTotal, drillKeyColumnId, childLevelIds,
+                parentLevelIds, java.util.List.of(), java.util.List.of());
+    }
+
+    public LogicalLevel(String rowId, String rpdId, String dimensionId, int position, String name, String
+            memberCount, boolean isGrandTotal, String drillKeyColumnId, java.util.List<String> childLevelIds,
+            java.util.List<String> parentLevelIds, java.util.List<String> columnIds,
+            java.util.List<String> preferredDrillLevelIds) {
+        this.columnIds = java.util.List.copyOf(columnIds);
+        this.preferredDrillLevelIds = java.util.List.copyOf(preferredDrillLevelIds);
         this.childLevelIds = java.util.List.copyOf(childLevelIds);
         this.parentLevelIds = java.util.List.copyOf(parentLevelIds);
         this.rowId = rowId;

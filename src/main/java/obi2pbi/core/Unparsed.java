@@ -18,6 +18,11 @@ public final class Unparsed {
     /** A catalog file name with a malformed escape; the name is kept as far as it could be decoded. */
     public static final String UNDECODED_NAME = "undecoded_name";
     public static final String REDACTED_VALUE = "redacted_value";
+    /**
+     * A BI Publisher report or data model folder of the catalog: counted and left out on purpose, since it
+     * moves to Power BI paginated reports as a separate piece of work (deliberate difference 44).
+     */
+    public static final String OUT_OF_SCOPE = "out_of_scope";
 
     public final String rpdId;
     public final String kind;

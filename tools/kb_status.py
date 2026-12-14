@@ -81,7 +81,7 @@ TEAM = "the team"           # building is not a step of the assistant: the MEPIC
 # The one table of next steps: key -> (the step in words, our agent, the item of its menu, stories 7.8 and 8.13).
 # The steps are named as the obiee-migration skill (and our agents' menus) name them: "Take stock of the estate", "Describe a subject area",
 # "Review a document", "Trace a tab", "Record decisions on a tab's matches", "Design a subject area", "Design a
-# tab", "Write a test plan", "Create dummy data for a subject area", "Write a MEPIC with its stories", "Show where
+# tab", "Write a test plan for a subject area or a tab", "Create dummy data for a subject area", "Write a MEPIC with its stories", "Show where
 # everything stands", "Take in answers to open questions, and closings of findings". The obiee-migration's
 # numbers change, so no number is named here.
 STEPS = {
@@ -90,7 +90,7 @@ STEPS = {
     "design area": ("design the subject area", ARCHITECT, "Design a subject area"),
     "review design": ("review the shared design", ARCHITECT, "Review a document"),
     "review changed design": ("review the shared design again: it changed since its review", ARCHITECT, "Review a document"),
-    "area test plan": ("write the subject area's test plan", ARCHITECT, "Write a test plan"),
+    "area test plan": ("write the subject area's test plan", ARCHITECT, "Write a test plan for a subject area or a tab"),
     "review area test plan": ("review the subject area's test plan", ARCHITECT, "Review a document"),
     "area mepic": ("put the subject area in a MEPIC", PRODUCT_MANAGER, "Write a MEPIC with its stories"),
     "area build": ("build the semantic layer from the reviewed design, story by story", DEVELOPER, "Do a MEPIC story"),
@@ -110,7 +110,7 @@ STEPS = {
     "design tab": ("design the tab", PRODUCT_MANAGER, "Design a tab"),
     "review tab design": ("review the tab's design", PRODUCT_MANAGER, "Review a document"),
     "resolve": ("resolve the tab's unresolved fields, then design the tab again", PRODUCT_MANAGER, "Design a tab"),
-    "tab test plan": ("write the tab's test plan", ARCHITECT, "Write a test plan"),
+    "tab test plan": ("write the tab's test plan", ARCHITECT, "Write a test plan for a subject area or a tab"),
     "review tab test plan": ("review the tab's test plan", ARCHITECT, "Review a document"),
     "tab mepic": ("put the tab in a MEPIC", PRODUCT_MANAGER, "Write a MEPIC with its stories"),
     "tab done": ("build the report, run its test plan and sign it off (the documents are all reviewed)", TEAM, ""),

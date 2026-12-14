@@ -13,18 +13,35 @@ public final class ExtractCommandTest {
      * Story 1.6 added the ten tables for joins, hierarchies, variables and security. Story 1.7 added five
      * for the Web Catalog; like the reference implementation, every table is written for every estate, with
      * a header and no rows when the estate has no catalog. Stories 1.8 and 1.9 added seven for reports,
-     * filters, prompts and saved filters.
+     * filters, prompts and saved filters. Story 10.3 added init_block_queries and roles.
      */
     private static final List<String> FILES = List.of(
             "aggregation_rules.csv", "analyses.csv", "analysis_columns.csv", "analysis_criteria.csv",
             "analysis_filters.csv", "analysis_prompts.csv", "analysis_views.csv", "bmm_joins.csv", "catalog_versions.csv", "coverage.csv", "coverage_summary.csv",
-            "dashboard_contents.csv", "dashboard_pages.csv", "dashboards.csv", "errors.csv", "init_blocks.csv", "lineage.csv",
+            "dashboard_contents.csv", "dashboard_pages.csv", "dashboards.csv", "errors.csv", "init_block_queries.csv", "init_blocks.csv", "lineage.csv",
             "logical_columns.csv", "logical_dimensions.csv", "logical_keys.csv", "logical_level_keys.csv", "logical_levels.csv", "logical_table_sources.csv",
             "logical_tables.csv", "lts_column_map.csv", "lts_joins.csv", "lts_tables.csv", "manifest.csv", "physical_columns.csv", "physical_joins.csv", "physical_keys.csv",
             "physical_table_definitions.csv", "physical_tables.csv", "presentation_columns.csv",
             "presentation_hierarchies.csv", "presentation_level_columns.csv", "presentation_levels.csv",
-            "presentation_subject_areas.csv", "presentation_tables.csv", "report_column_uses.csv", "report_lineage.csv", "saved_filters.csv", "schema.csv", "schema_tables.csv", "schema_watch_outs.csv",
+            "presentation_subject_areas.csv", "presentation_tables.csv", "report_column_uses.csv", "report_lineage.csv", "roles.csv", "saved_filters.csv", "schema.csv", "schema_tables.csv", "schema_watch_outs.csv",
             "security_rls.csv", "unparsed.csv", "variable_uses.csv", "variables.csv");
+
+    public void testWithoutANameTheProjectsEstateIsCalledEstate() throws Exception {
+        // A project holds one estate, so its name is never asked for (create-the-knowledge-base, step 2).
+        Path work = TestSupport.work("cmd-estate-default");
+        Path input = TestSupport.estateFrom(work.resolve("knowledge"), "input", TestSupport.testRpd());
+        Path kb = work.resolve("knowledge/full/csv");
+        TestSupport.Run run = TestSupport.run("extract", input.toString(), "--out", kb.toString());
+        Check.equal(0, run.exit, "exit code: " + run.err);
+        Check.contains(run.out, "estate:   estate (rpd)", "knowledge/input is not taken as the estate's name");
+        for (String id : TestSupport.column(TestSupport.table(kb, "physical_tables"), "row_id")) {
+            Check.that(id.startsWith("estate::"), "every row identifier begins with the default name: " + id);
+        }
+        Path halves = work.resolve("halves");
+        TestSupport.Run byHalves = TestSupport.run("extract", "--rpd", input.resolve("rpd").toString(), "--out", halves.toString());
+        Check.equal(0, byHalves.exit, "--rpd without --estate: " + byHalves.err);
+        Check.contains(byHalves.out, "estate:   estate (rpd)", "the halves given one by one take the default name too");
+    }
 
     public void testTheEstateNameCanBeGivenWhenTheFolderIsNotNamedForIt() throws Exception {
         // knowledge/input holds the export; the folder's name says nothing about the estate.
@@ -101,7 +118,6 @@ public final class ExtractCommandTest {
         Path out = work.resolve("out");
         Path binary = TestSupport.write(work.resolve("Sales.rpd"), "not xml");
         Object[][] cases = {
-            {new String[] {"--rpd", estate.resolve("rpd").toString(), "--out", out.toString()}, "--estate <name> is needed"},
             {new String[] {"--rpd", binary.toString(), "--estate", "le", "--out", out.toString()}, "MDS XML"},
             {new String[] {"--rpd", work.resolve("nowhere").toString(), "--estate", "le", "--out", out.toString()}, "is not a folder"},
             {new String[] {"--rpd", estate.resolve("catalog").toString(), "--estate", "le", "--out", out.toString()}, "no oracle/bi/server/base/"},

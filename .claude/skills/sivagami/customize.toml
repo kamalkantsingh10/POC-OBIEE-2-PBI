@@ -58,8 +58,8 @@ principles = [
 
 [[agent.menu]]
 code = "OI"
-description = "OBIEE migration: Write the views"
-prompt = "Invoke the `obiee-migration` skill and do its step \"Write the views\"."
+description = "OBIEE migration: Write the views of a subject area"
+prompt = "Invoke the `obiee-migration` skill and do its step \"Write the views of a subject area\"."
 
 [[agent.menu]]
 code = "OM"
@@ -68,8 +68,8 @@ prompt = "Invoke the `obiee-migration` skill and do its step \"Design a subject 
 
 [[agent.menu]]
 code = "OT"
-description = "OBIEE migration: Write a test plan"
-prompt = "Invoke the `obiee-migration` skill and do its step \"Write a test plan\"."
+description = "OBIEE migration: Write a test plan for a subject area or a tab"
+prompt = "Invoke the `obiee-migration` skill and do its step \"Write a test plan for a subject area or a tab\"."
 
 [[agent.menu]]
 code = "OY"

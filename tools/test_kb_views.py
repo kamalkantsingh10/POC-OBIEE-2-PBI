@@ -55,11 +55,11 @@ class ViewFilesTest(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.mkdtemp(prefix="kb-views-")
         self.folder = os.path.join(self.work, "artifacts", "shared-views")
-        self.view = os.path.join(self.folder, "vw_customer.md")
+        self.view = os.path.join(self.folder, "vw_customer", "vw_customer.md")
         write(self.view, VIEW)
-        write(os.path.join(self.folder, "vw_customer.sql"), SQL)
-        write(os.path.join(self.folder, "vw_customer.test.sql"), TEST)
-        write(os.path.join(self.folder, "open-questions", "vw_customer.md"),
+        write(os.path.join(self.folder, "vw_customer", "vw_customer.sql"), SQL)
+        write(os.path.join(self.folder, "vw_customer", "vw_customer.test.sql"), TEST)
+        write(os.path.join(self.folder, "vw_customer", "open-questions.md"),
               "# Open questions of vw_customer\n\n## Open questions\n\n## Answered questions\n")
 
     def tearDown(self):
@@ -83,24 +83,74 @@ class ViewFilesTest(unittest.TestCase):
                 ("vw_customer.sql", "gold.dim_geo", "<<gold table missing: DIM_GEO>>", "holds a placeholder"),
                 ("vw_customer.test.sql", "SELECT DISTINCT", "SELECT", "SELECT DISTINCT"),
                 ("vw_customer.test.sql", "-- View query", "-- Query", "'-- View query'")):
-            path = os.path.join(self.folder, name)
+            path = os.path.join(self.folder, "vw_customer", name)
             with open(path, encoding="utf-8") as handle:
                 before = handle.read()
             write(path, before.replace(old, new))
             self.assertIn(expected, self.problems(), (name, old))
             write(path, before)
         self.assertEqual("", self.problems())
-        os.remove(os.path.join(self.folder, "vw_customer.sql"))
-        os.remove(os.path.join(self.folder, "open-questions", "vw_customer.md"))
+        os.remove(os.path.join(self.folder, "vw_customer", "vw_customer.sql"))
+        os.remove(os.path.join(self.folder, "vw_customer", "open-questions.md"))
         self.assertIn("no script vw_customer.sql", self.problems())
-        self.assertIn("open-questions/vw_customer.md", self.problems())
+        self.assertIn("shared-views/vw_customer/open-questions.md", self.problems())
 
     def test_a_comment_or_a_join_in_the_script_is_not_read_as_anything_else(self):
         # The script is never read for its meaning: only that it creates the view and names each column.
-        write(os.path.join(self.folder, "vw_customer.sql"),
+        write(os.path.join(self.folder, "vw_customer", "vw_customer.sql"),
               SQL.replace("FROM gold.dim_customer c", "-- a = b, missing nothing\nFROM gold.dim_customer c\n"
                           "WHERE c.status = 'A' AND c.part_id = 150"))
         self.assertEqual("", self.problems())
+
+
+class MoveTest(unittest.TestCase):
+    """Story 10.8: the views of the old, flat layout move into a folder each, with no content changed."""
+    FILES = ("vw_customer.md", "vw_customer.sql", "vw_customer.test.sql", "vw_customer.md.review.csv",
+             "vw_customer.md.check.csv")
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix="kb-views-move-")
+        self.folder = os.path.join(self.work, "shared-views")
+        for name in self.FILES:
+            write(os.path.join(self.folder, name), "text of %s\n" % name)
+        write(os.path.join(self.folder, "vw_customer_type.md"), "another view\n")
+        write(os.path.join(self.folder, "open-questions", "vw_customer.md"), "questions\n")
+        write(os.path.join(self.folder, "shared-views.csv"), "view\n")
+        write(os.path.join(self.folder, "views.progress.csv"), "view\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.work, True)
+
+    def read(self, *path):
+        with open(os.path.join(self.folder, *path), encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_each_file_moves_to_its_view_folder_unchanged(self):
+        moved, problems = kb_views.move_flat(self.folder)
+        self.assertEqual(([("vw_customer", 6), ("vw_customer_type", 1)], []), (moved, problems))
+        for name in self.FILES:
+            self.assertEqual("text of %s\n" % name, self.read("vw_customer", name))
+        self.assertEqual("questions\n", self.read("vw_customer", "open-questions.md"))
+        self.assertEqual("another view\n", self.read("vw_customer_type", "vw_customer_type.md"))
+        self.assertEqual(["shared-views.csv", "views.progress.csv", "vw_customer", "vw_customer_type"],
+                         sorted(os.listdir(self.folder)))
+        self.assertEqual([os.path.join(self.folder, "vw_customer", "vw_customer.md"),
+                          os.path.join(self.folder, "vw_customer_type", "vw_customer_type.md")],
+                         kb_views.view_files(self.folder))
+        # Run again: nothing left to move.
+        self.assertEqual(([], []), kb_views.move_flat(self.folder))
+
+    def test_a_file_already_in_the_new_place_is_never_overwritten(self):
+        write(os.path.join(self.folder, "vw_customer", "open-questions.md"), "newer questions\n")
+        moved, problems = kb_views.move_flat(self.folder)
+        self.assertEqual([("vw_customer_type", 1)], moved)
+        self.assertEqual(1, len(problems))
+        self.assertIn("open-questions/vw_customer.md: not moved", problems[0])
+        # The view is not split: none of its files moved, and the file there is kept as it was.
+        self.assertEqual("newer questions\n", self.read("vw_customer", "open-questions.md"))
+        self.assertEqual("questions\n", self.read("open-questions", "vw_customer.md"))
+        for name in self.FILES:
+            self.assertEqual("text of %s\n" % name, self.read(name))
 
 
 if __name__ == "__main__":

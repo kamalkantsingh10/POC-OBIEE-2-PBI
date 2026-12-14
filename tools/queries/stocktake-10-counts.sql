@@ -16,14 +16,15 @@ SELECT what, n AS "count" FROM (
                    (SELECT count(*) FROM dashboard_contents c JOIN dashboard_pages p ON p.row_id = c.container_id
                     WHERE c.element LIKE '%}reportRef' AND NOT EXISTS (SELECT 1 FROM analyses a WHERE a.row_id = c.target_id))
   UNION ALL SELECT 50, '', 'report columns', (SELECT count(*) FROM analysis_columns)
-  UNION ALL SELECT 60, '', 'report columns linked to the repository', (SELECT count(*) FROM report_lineage WHERE resolution IN ('exact', 'case_normalised'))
+  UNION ALL SELECT 60, '', 'report columns linked to the repository', (SELECT count(*) FROM report_lineage WHERE resolution IN ('exact', 'case_normalised', 'alias'))
   UNION ALL SELECT 61, resolution,
                    'linked: ' || CASE resolution WHEN 'exact' THEN 'the names match as written (exact)'
                                                  WHEN 'case_normalised' THEN 'the names match only when letter case is ignored (case_normalised)'
+                                                 WHEN 'alias' THEN 'a name matches only through an alias the repository keeps (alias)'
                                                  ELSE resolution END, count(*)
-            FROM report_lineage WHERE resolution IN ('exact', 'case_normalised') GROUP BY resolution
+            FROM report_lineage WHERE resolution IN ('exact', 'case_normalised', 'alias') GROUP BY resolution
   UNION ALL SELECT 70, '', 'report columns not linked to the repository',
-                   (SELECT count(*) FROM analysis_columns) - (SELECT count(*) FROM report_lineage WHERE resolution IN ('exact', 'case_normalised'))
+                   (SELECT count(*) FROM analysis_columns) - (SELECT count(*) FROM report_lineage WHERE resolution IN ('exact', 'case_normalised', 'alias'))
   UNION ALL SELECT 71, resolution,
                    'not linked: ' || CASE resolution
                        WHEN 'not_a_column_reference' THEN 'the formula is a calculation, so the columns named inside it were not looked for (not_a_column_reference)'
@@ -31,7 +32,7 @@ SELECT what, n AS "count" FROM (
                        WHEN 'outside_semantic_model' THEN 'the report queries something that is not a subject area, such as an uploaded dataset (outside_semantic_model)'
                        WHEN '' THEN 'no reason recorded'
                        ELSE resolution END, count(*)
-            FROM report_lineage WHERE resolution NOT IN ('exact', 'case_normalised') GROUP BY resolution
+            FROM report_lineage WHERE resolution NOT IN ('exact', 'case_normalised', 'alias') GROUP BY resolution
   UNION ALL SELECT 72, '', 'not linked: the report column has no row in the table of links', missing.n
             FROM (SELECT count(*) AS n FROM analysis_columns c WHERE NOT EXISTS (SELECT 1 FROM report_lineage l WHERE l.analysis_column_id = c.row_id)) missing
             WHERE missing.n > 0)

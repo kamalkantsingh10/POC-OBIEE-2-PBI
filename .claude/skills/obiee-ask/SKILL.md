@@ -33,7 +33,7 @@ Someone will decide something on the strength of the report, for example whether
 | Input | Needed |
 |---|---|
 | Python 3.8 or later | Yes. Run the tool as `python tools/kb.py`; where that name is not found, `python3` or `py`. It uses only what comes with Python: install nothing |
-| `knowledge/full/csv/manifest.csv` | Yes. If the tool says there is no Knowledge Base, the export has not been read: the export belongs in `knowledge/input/` (`rpd/` and `catalog/`); give `java -jar build/obi2pbi.jar extract knowledge/input --estate <estate name> --out knowledge/full/csv`, and stop |
+| `knowledge/full/csv/manifest.csv` | Yes. If the tool says there is no Knowledge Base, the export has not been read: the export belongs in `knowledge/input/` (`rpd/` and `catalog/`); give `java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv`, and stop |
 
 The folders are `knowledge` and `artifacts` unless the user names others. With another knowledge folder, add `--knowledge <folder>` to every call, `check-citations` included. The database is made from the CSV files by the tool itself when it is missing or out of date. Only then does it print a line that begins `note: the database`; carry on.
 

@@ -23,7 +23,7 @@ SELECT s.name AS "subject area",
        (SELECT count(*) FROM tab_area t WHERE t.area = s.row_id) AS "tabs",
        (SELECT count(*) FROM uses u WHERE u.area = s.row_id) AS "reports",
        (SELECT count(*) FROM uses u WHERE u.area = s.row_id AND NOT EXISTS (SELECT 1 FROM placed p WHERE p.report = u.report)) AS "reports on no tab",
-       (SELECT count(*) FROM report_lineage l WHERE l.subject_area_id = s.row_id AND l.resolution IN ('exact', 'case_normalised')) AS "linked report columns",
+       (SELECT count(*) FROM report_lineage l WHERE l.subject_area_id = s.row_id AND l.resolution IN ('exact', 'case_normalised', 'alias')) AS "linked report columns",
        s.row_id AS cite
 FROM presentation_subject_areas s
 ORDER BY s.name, s.row_id

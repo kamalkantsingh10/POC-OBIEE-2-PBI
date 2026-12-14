@@ -18,6 +18,14 @@ import obi2pbi.core.Identifiers;
  */
 public final class EstateLayout {
 
+    /**
+     * The estate name when none is given and no folder names it: a project holds one estate, so the name is never
+     * asked for. It begins every row identifier, so it stays the same from one build to the next.
+     */
+    public static final String DEFAULT_NAME = "estate";
+    /** The project's own input folder, {@code knowledge/input}; its name is not an estate name. */
+    static final String INPUT_FOLDER = "input";
+
     public static final String RPD = "rpd";
     public static final String CATALOG = "catalog";
     /** The note that keeps an empty half folder in the project. A half that holds nothing else is absent. */
@@ -68,7 +76,8 @@ public final class EstateLayout {
 
     /**
      * The halves given one by one ({@code --rpd}, {@code --catalog}), each read where it is (Story 7.12). Either may be
-     * null, not both. The estate name must be given: there is no folder to take it from. The repository may be named
+     * null, not both. Without {@code --estate} the name is {@link #DEFAULT_NAME}: there is no folder to take it from,
+     * and a project holds one estate, so nobody is asked for one. The repository may be named
      * by the folder holding {@code oracle/bi/server/base/} or by that {@code base} folder itself.
      */
     public static EstateLayout fromHalves(Path rpd, Path catalog, String estateName) throws UsageException {
@@ -76,7 +85,7 @@ public final class EstateLayout {
             throw new UsageException("give --rpd, --catalog or both", true);
         }
         if (estateName == null) {
-            throw new UsageException("--estate <name> is needed with --rpd or --catalog: there is no estate folder to name it", true);
+            estateName = DEFAULT_NAME;
         }
         Path repository = null;
         if (rpd != null) {
@@ -143,7 +152,11 @@ public final class EstateLayout {
                             + EXPECTED, false);
         }
         Path named = folder.toAbsolutePath().normalize().getFileName();
-        String name = estateName != null ? estateName : named == null ? "" : named.toString();
+        String name = estateName != null ? estateName
+                : named == null ? ""
+                // The project's knowledge/input: its name says nothing about the estate, so the default holds.
+                : named.toString().equals(INPUT_FOLDER) ? DEFAULT_NAME
+                : named.toString();
         try {
             Identifiers.validateEstateName(name);
         } catch (IdentifierException e) {

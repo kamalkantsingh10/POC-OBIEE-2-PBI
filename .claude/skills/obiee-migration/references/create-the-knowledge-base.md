@@ -9,7 +9,7 @@ Menu step 1. The jar reads the OBIEE export and writes the Knowledge Base to `kn
 
 ## Step 2. The estate's name: never asked
 
-The name begins every identifier the documents cite, so it must stay the same from one build to the next; a project holds one estate, so it need not say which. If a Knowledge Base is there already, use the name in its `rpd_ids` row. Otherwise use `estate`. Use another only if the user gives one.
+The name begins every identifier the documents cite, so it must stay the same from one build to the next; a project holds one estate, so it need not say which. The jar names it `estate` when no name is given, so the commands below leave `--estate` out. Add `--estate <name>` only when a Knowledge Base is there already and its `rpd_ids` row names it otherwise (keep that name), or when the user gives one.
 
 ## Step 3. Ask, in one message
 
@@ -28,10 +28,10 @@ Before running anything:
 Put each path in double quotes (they may hold spaces). Leave out the option of a half the user does not have.
 
 ```
-java -jar build/obi2pbi.jar extract --rpd "<repository folder>" --catalog "<catalog folder>" --estate <name> --out knowledge/full/csv
+java -jar build/obi2pbi.jar extract --rpd "<repository folder>" --catalog "<catalog folder>" --out knowledge/full/csv
 ```
 
-`<name>` is the one from step 2. When the export is in `knowledge/input/`: `java -jar build/obi2pbi.jar extract knowledge/input --estate <name> --out knowledge/full/csv`.
+When the export is in `knowledge/input/`: `java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv`. Either way, add `--estate <name>` only in the cases of step 2.
 
 - **Exit 0**: go on.
 - **Exit 3**: written, and problems were recorded in `knowledge/full/csv/errors.csv`. Say how many (the `errors:` line); the documents will state the ones that matter. Go on.

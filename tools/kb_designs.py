@@ -518,7 +518,8 @@ def view_columns(text):
 
 
 def view_check(document):
-    """A view file of artifacts/shared-views/ (AD-36, AD-38): the form kb_views.read_view reads (malformed_view)."""
+    """A view of artifacts/shared-views/vw_<name>/ (AD-36, AD-38, Story 10.8): the form kb_views.read_view reads
+    (malformed_view)."""
     import kb_views
     view = kb_views.read_view(document)
 
@@ -529,20 +530,22 @@ def view_check(document):
 
 
 def view_reference_check(text, document, result):
-    """unknown_view: a [view:<name>] names no file of artifacts/shared-views; unknown_view_column: T<nn>.C<nn> of a
-    view item names a column the view does not have; view_not_shared: a vw_ item that points to no view file."""
+    """unknown_view: a [view:<name>] names no view of artifacts/shared-views (its file vw_<name>/vw_<name>.md);
+    unknown_view_column: T<nn>.C<nn> of a view item names a column the view does not have; view_not_shared: a vw_
+    item that points to no view."""
+    import kb_views
     folder = kb_doccheck.views_folder(document)
     lines = lines_of(text)
     columns, of_item = {}, {}
     for number, line in enumerate(lines):
         for name in kb_doccheck.VIEW_NAME.findall(line):
-            path = os.path.join(folder, name + ".md")
+            path = kb_views.view_path(folder, name)
             if name not in columns:
                 columns[name] = view_columns(_read(path)) if os.path.isfile(path) else None
             if columns[name] is None:
-                result.add("unknown_view", "", "", number + 1, "[view:%s] names no file %s/%s.md: the view is written "
+                result.add("unknown_view", "", "", number + 1, "[view:%s] names no file %s: the view is written "
                            "there once, for every subject area (document-structure.md, the view)."
-                           % (name, kb_doccheck.SHARED_VIEWS, name))
+                           % (name, kb_views.shown(name)))
     for number, line in enumerate(lines):
         found = VIEW_HEADING.match(line)
         if not found:
@@ -555,8 +558,8 @@ def view_reference_check(text, document, result):
         named = kb_doccheck.VIEW_NAME.findall("\n".join(below))
         if not named:
             result.add("view_not_shared", "", "", number + 1, "%s. %s does not point to its view: a view is written "
-                       "once in %s/%s.md, and the item says 'View: [view:%s]'."
-                       % (found.group(1), found.group(2), kb_doccheck.SHARED_VIEWS, found.group(2), found.group(2)))
+                       "once in %s, and the item says 'View: [view:%s]'."
+                       % (found.group(1), found.group(2), kb_views.shown(found.group(2)), found.group(2)))
         else:
             of_item[found.group(1)] = named[0]
     for number, line in enumerate(lines):
@@ -828,8 +831,8 @@ def check_design(paths, document, kind, area, required_file, only_unit):
             head.append("questions:  %s (checked with the view; its lines are numbered after the view's)" % questions)
         result = kb_doccheck.check(text, required, known, review_log, unit_of_line, None, where="the Knowledge Base",
                                    more=view_check(document))
-        head.insert(0, "kind:       reporting view (%s/), shared by the subject areas that read it"
-                    % kb_doccheck.SHARED_VIEWS)
+        head.insert(0, "kind:       reporting view (%s/%s/), shared by the subject areas that read it"
+                    % (kb_doccheck.SHARED_VIEWS, os.path.basename(document)[:-3]))
         head.append("columns:    %d" % len(view_columns(text)))
     elif kind == TAB:
         items, confirmed, decided, notes = _tab_inputs(folder, known)

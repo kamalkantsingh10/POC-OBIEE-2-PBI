@@ -62,8 +62,10 @@ public final class KbSchema {
             lineage(),
             variables(),
             initBlocks(),
+            initBlockQueries(),
             variableUses(),
             securityRules(),
+            roles(),
             dashboards(),
             dashboardPages(),
             dashboardContents(),
@@ -327,6 +329,17 @@ public final class KbSchema {
                                         + "not found.";
     private static final String AS_WRITTEN_FLAG_NOTE = "'true', 'false', or empty when the source does not carry "
             + "the flag. Empty means the source says nothing; whether that amounts to 'false' is not recorded.";
+
+    private static final String STORY_10_3 = "Not in the first attempt's Knowledge Base (deliberate difference %d, "
+            + "Story 10.3).";
+    private static final String ID_LIST_NOTE = "One Row identifier per line, in source order; split on the line "
+            + "feed only. An empty line is an entry that was not found (no error row is written for it).";
+    private static final String ALIASES_NOTE = "A report may still name the object by an alias; report_lineage "
+            + "and report_column_uses then link it with resolution 'alias'.";
+
+    private static String since(int difference) {
+        return String.format(STORY_10_3, difference);
+    }
 
     private static final String LEVEL_LIST_NOTE = "One Row identifier per line; split on the line feed only. Not in "
             + "the first attempt's Knowledge Base (deliberate difference 35).";
@@ -646,14 +659,21 @@ public final class KbSchema {
                                 .note("OBIEE's 'descriptor ID': this column is shown to users and the "
                                         + "column named here is what filters and joins use in its place. "
                                         + "Also empty when the link did not resolve (no error row). Not in "
-                                        + "the first attempt's Knowledge Base (deliberate difference 37).")),
+                                        + "the first attempt's Knowledge Base (deliberate difference 37)."),
+                        KbColumn.of("sort_column_id", "The logical column whose values give this column's sort "
+                                + "order (OBIEE's custom sort order), when the source names one; empty "
+                                + "otherwise.")
+                                .references("logical_columns", "row_id")
+                                .note("Typically a month name sorted by a month number. Sort by the column "
+                                        + "named here wherever this column is shown. Also empty when the link "
+                                        + "did not resolve (no error row). " + since(40))),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (LogicalColumn c : estate.logicalColumns) {
                         rows.add(row(c.rowId, c.rpdId, c.tableId, c.name, c.isWriteable,
                                 c.isMeasure ? "true" : "false", Integer.toString(c.sourceCount),
                                 Integer.toString(c.mappedSourceCount), String.join(" ", c.timeSeries),
-                                cells(c.derived), cells(c.mapping), c.descriptorIdColumnId));
+                                cells(c.derived), cells(c.mapping), c.descriptorIdColumnId, c.sortColumnId));
                     }
                     return rows;
                 });
@@ -904,13 +924,28 @@ public final class KbSchema {
                                 .list().references("logical_levels", "row_id")
                                 .note(LEVEL_LIST_NOTE + " Worked out from child_level_ids of the other levels, "
                                         + "in source order; nothing else is inferred. Empty for a top level. "
-                                        + "A level with two entries sits on two drill paths.")),
+                                        + "A level with two entries sits on two drill paths."),
+                        KbColumn.of("column_ids", "Every logical column the level holds, as the source lists "
+                                + "them on the level, as Row identifiers of logical_columns.")
+                                .list().references("logical_columns", "row_id")
+                                .note(ID_LIST_NOTE + " These are the attributes that belong at this level of "
+                                        + "the hierarchy, the key columns included; the keys themselves are "
+                                        + "in logical_level_keys. Empty for a level that lists none, usually "
+                                        + "the grand-total level. " + since(39)),
+                        KbColumn.of("preferred_drill_level_ids", "The levels a user goes to when drilling down "
+                                + "from this level, when the source sets a preferred drill path, as Row "
+                                + "identifiers of logical_levels.")
+                                .list().references("logical_levels", "row_id")
+                                .note(ID_LIST_NOTE + " Can name a level of another dimension. Empty when the "
+                                        + "level sets none: a drill then goes to the level below, from "
+                                        + "child_level_ids. " + since(39))),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (LogicalLevel l : estate.logicalLevels) {
                         rows.add(new String[] {l.rowId, l.rpdId, l.dimensionId, Integer.toString(l.position),
                                 l.name, l.memberCount, flag(l.isGrandTotal), l.drillKeyColumnId,
-                                String.join("\n", l.childLevelIds), String.join("\n", l.parentLevelIds)});
+                                String.join("\n", l.childLevelIds), String.join("\n", l.parentLevelIds),
+                                String.join("\n", l.columnIds), String.join("\n", l.preferredDrillLevelIds)});
                     }
                     return rows;
                 });
@@ -941,7 +976,7 @@ public final class KbSchema {
                                 + "written."),
                         KbColumn.of("aliases", "Other names the subject area answers to, separated by ' | ' "
                                 + "(space, bar, space); empty when it has none.")
-                                .note("Older reports may name the subject area by an alias.")),
+                                .note("Older reports may name the subject area by an alias. " + ALIASES_NOTE)),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (SubjectArea s : estate.subjectAreas) {
@@ -968,7 +1003,8 @@ public final class KbSchema {
                                 .note("Not a caption: where present it is usually an expression used for "
                                         + "translation."),
                         KbColumn.of("aliases", "Other names the table answers to, separated by ' | ' (space, "
-                                + "bar, space); empty when it has none.")),
+                                + "bar, space); empty when it has none.")
+                                .note(ALIASES_NOTE)),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (PresentationTable t : estate.presentationTables) {
@@ -1003,12 +1039,16 @@ public final class KbSchema {
                         KbColumn.of("display_name", "The source's display-name setting for the column; empty "
                                 + "when it has none.")
                                 .note("Not a caption: where present it is usually an expression used for "
-                                        + "translation.")),
+                                        + "translation."),
+                        KbColumn.of("aliases", "Other names the column answers to (names it had before it "
+                                + "was renamed), separated by ' | ' (space, bar, space); empty when it has "
+                                + "none.")
+                                .note(ALIASES_NOTE + " " + since(41))),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (PresentationColumn c : estate.presentationColumns) {
                         rows.add(new String[] {c.rowId, c.rpdId, c.tableId, c.name, c.logicalColumnId,
-                                c.overrideLogicalName, c.displayName});
+                                c.overrideLogicalName, c.displayName, String.join(" | ", c.aliases)});
                     }
                     return rows;
                 });
@@ -1042,12 +1082,15 @@ public final class KbSchema {
                                 .references("presentation_columns", "row_id")
                                 .note("Taken from the hierarchy's own column list: the first that resolves. "
                                         + "The columns of a hierarchy with levels are in "
-                                        + "presentation_level_columns.")),
+                                        + "presentation_level_columns."),
+                        KbColumn.of("aliases", "Other names the hierarchy answers to, separated by ' | ' "
+                                + "(space, bar, space); empty when it has none.")
+                                .note("Older reports may name the hierarchy by an alias. " + since(41))),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (PresentationHierarchy h : estate.presentationHierarchies) {
                         rows.add(new String[] {h.rowId, h.rpdId, h.tableId, h.name, h.dimensionId,
-                                Integer.toString(h.levelCount), h.displayColumnId});
+                                Integer.toString(h.levelCount), h.displayColumnId, String.join(" | ", h.aliases)});
                     }
                     return rows;
                 });
@@ -1214,12 +1257,16 @@ public final class KbSchema {
                                         + "a redacted_value row for each, saying which. A credential under "
                                         + "an innocent name, with a value found nowhere else, is not "
                                         + "recognised: 'false' is not a promise that the value is harmless."),
-                        expression("expr_", "the variable's default value (empty when redacted is 'true')")),
+                        expression("expr_", "the variable's default value (empty when redacted is 'true')"),
+                        KbColumn.of("description", "The description the repository keeps for the variable; "
+                                + "empty when it has none.")
+                                .note(VERBATIM + " May span several lines. Not withheld when the value is: it "
+                                        + "says what the variable is for. " + since(43))),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (Variable v : estate.variables) {
                         rows.add(row(v.rowId, v.rpdId, v.name, v.isSession, v.initBlockId, v.securityMask,
-                                flag(v.redacted), cells(v.expression)));
+                                flag(v.redacted), cells(v.expression), v.description));
                     }
                     return rows;
                 });
@@ -1248,14 +1295,64 @@ public final class KbSchema {
                         KbColumn.of("init_string", "The block's query, usually SQL; empty when the source "
                                 + "has none.")
                                 .note(VERBATIM + " May span several lines. Never withheld: only variable "
-                                        + "values are (variables.redacted). The per-database variants of "
-                                        + "the query are not read. Which variables the block fills is on "
-                                        + "the variable: variables.init_block_id.")),
+                                        + "values are (variables.redacted). This is the block's default "
+                                        + "query; the query it keeps for each type of database is in "
+                                        + "init_block_queries, and often differs from this one. Which "
+                                        + "variables the block fills is on the variable: "
+                                        + "variables.init_block_id."),
+                        KbColumn.of("predecessor_ids", "The blocks that must run before this one, as Row "
+                                + "identifiers of init_blocks.")
+                                .list().references("init_blocks", "row_id")
+                                .note(ID_LIST_NOTE + " A block usually needs a variable a predecessor "
+                                        + "fills. " + since(38)),
+                        KbColumn.of("description", "The description the repository keeps for the block; empty "
+                                + "when it has none.")
+                                .note(VERBATIM + " May span several lines. " + since(38)),
+                        KbColumn.of("is_row_wise", "'true' when the block is row-wise: it sets variables from "
+                                + "the rows its query returns, the first column naming the variable and the "
+                                + "second giving its value; as written, empty when the source does not say so.")
+                                .note("The variables a row-wise block sets (often GROUP, which assigns a user's "
+                                        + "roles, or lists of allowed values for row-level security) have no "
+                                        + "row in variables and no init_block_id pointing here: they are found "
+                                        + "only by reading the block's query (init_string, init_block_queries). "
+                                        + since(38))),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (InitBlock b : estate.initBlocks) {
                         rows.add(new String[] {b.rowId, b.rpdId, b.name, b.refreshPeriod, b.isSession,
-                                b.isEnabled, b.initString});
+                                b.isEnabled, b.initString, String.join("\n", b.predecessorIds), b.description,
+                                b.isRowWise});
+                    }
+                    return rows;
+                });
+    }
+
+    private static KbTable initBlockQueries() {
+        return new KbTable("init_block_queries", KbTable.VAR,
+                "The queries an initialization block keeps, one for each type of database it can run on. "
+                        + "The block runs the one for the database type of its connection pool. "
+                        + since(38),
+                "One query of one initialization block, for one type of database.",
+                true,
+                List.of(
+                        KbColumn.key("row_id", "Row identifier: <init block row_id>#<database type>.")
+                                .note("When the database type is blank or contains '::', the ending is "
+                                        + "#query<n> instead, n being the query's place in the block from 0."),
+                        estate(),
+                        KbColumn.of("init_block_id", "The initialization block the query belongs to.")
+                                .references("init_blocks", "row_id"),
+                        KbColumn.of("database_type", "The type of database the query is written for, exactly "
+                                + "as the repository names it, for example 'Oracle9i', 'SQLServer70' or "
+                                + "'DefaultMulDB'.")
+                                .note("The repository's own word, not a database or connection name. "
+                                        + "'DefaultMulDB' is the default used when no other type fits."),
+                        KbColumn.of("query_text", "The query, usually SQL; empty when the source has none.")
+                                .note(VERBATIM + " May span several lines. Never withheld. Compare with "
+                                        + "init_blocks.init_string: the two often differ.")),
+                estate -> {
+                    List<String[]> rows = new ArrayList<>();
+                    for (InitBlockQuery q : estate.initBlockQueries) {
+                        rows.add(new String[] {q.rowId, q.rpdId, q.initBlockId, q.databaseType, q.queryText});
                     }
                     return rows;
                 });
@@ -1322,6 +1419,39 @@ public final class KbSchema {
                     for (SecurityRule r : estate.securityRules) {
                         rows.add(row(r.rowId, r.rpdId, r.kind, r.role, r.subjectId, r.detail,
                                 cells(r.expression), r.roleDisplayName, r.roleGuid));
+                    }
+                    return rows;
+                });
+    }
+
+    private static KbTable roles() {
+        return new KbTable("roles", KbTable.SEC,
+                "The application roles of the repository, with the roles nested inside each. What a role "
+                        + "may do is in security_rls, which names the role by its name. " + since(42),
+                "One role (a Group object of the repository) that has a name.",
+                true,
+                List.of(
+                        KbColumn.key("row_id", "Row identifier: <estate>::sec::<role name>."),
+                        estate(),
+                        KbColumn.of("name", "The role's name, as security_rls.role writes it.")
+                                .note("Can be an opaque text: the sample has a role whose name is two "
+                                        + "64-character hexadecimal strings with a space between them. Use "
+                                        + "display_name to name a role to a person."),
+                        KbColumn.of("display_name", "The display name the repository keeps for the role, for "
+                                + "example 'BI Author Role'; empty when it has none."),
+                        KbColumn.of("description", "The description the repository keeps for the role; empty "
+                                + "when it has none.")
+                                .note(VERBATIM),
+                        KbColumn.of("child_role_ids", "The roles the source lists as nested in this one, as Row "
+                                + "identifiers of roles.")
+                                .list().references("roles", "row_id")
+                                .note(ID_LIST_NOTE + " A user who holds this role also holds the roles "
+                                        + "listed here, and what they may do.")),
+                estate -> {
+                    List<String[]> rows = new ArrayList<>();
+                    for (Role r : estate.roles) {
+                        rows.add(new String[] {r.rowId, r.rpdId, r.name, r.displayName, r.description,
+                                String.join("\n", r.childRoleIds)});
                     }
                     return rows;
                 });
@@ -1844,8 +1974,8 @@ public final class KbSchema {
                                 .references("presentation_subject_areas", "row_id")
                                 .note("Matched by name: the double quotes at both ends are taken off, then "
                                         + "the name is looked up exactly and, failing that, ignoring letter "
-                                        + "case. Only presentation_subject_areas.name is used, not its "
-                                        + "aliases. Filled whether or not the column itself resolves, so a "
+                                        + "case; failing both, the one subject area with that alias (Story "
+                                        + "10.3), the same two ways. Filled whether or not the column itself resolves, so a "
                                         + "filled value here with resolution 'unresolved' means the "
                                         + "subject area exists and the column was not found in it."),
                         KbColumn.of("reference_text", "The report column's formula, as stored in "
@@ -1853,18 +1983,27 @@ public final class KbSchema {
                                 .note(VERBATIM + " For the lookup only, white space at both ends is "
                                         + "ignored."),
                         KbColumn.of("presentation_column_id", "The presentation column the formula names; "
-                                + "empty unless resolution is 'exact' or 'case_normalised'.")
+                                + "empty unless resolution is 'exact', 'case_normalised' or 'alias'.")
                                 .references("presentation_columns", "row_id")
                                 .note("Matched by subject area name, presentation table name and column "
-                                        + "name within the estate. Only the name columns are used, never "
-                                        + "aliases or display names. If two presentation columns differ "
-                                        + "only in letter case and neither matches exactly, the one read "
-                                        + "last from the repository is taken."),
+                                        + "name within the estate; failing that, by the aliases the repository "
+                                        + "keeps for each of the three (Story 10.3). Display names are never "
+                                        + "used. If two presentation columns differ only in letter case and "
+                                        + "neither matches exactly, the one read last from the repository is "
+                                        + "taken."),
                         KbColumn.of("resolution", "How the formula was linked: 'exact', 'case_normalised', "
-                                + "'unresolved', 'not_a_column_reference' or 'outside_semantic_model'.")
+                                + "'alias', 'ambiguous', 'unresolved', 'not_a_column_reference' or "
+                                + "'outside_semantic_model'.")
                                 .note("Read this first. 'exact': the formula is nothing but "
                                         + "\"Table\".\"Column\" and the names match as written. "
                                         + "'case_normalised': they match only when letter case is ignored. "
+                                        + "'alias': no name matches, and exactly one presentation column fits "
+                                        + "when the aliases of the subject area, table and column count (as "
+                                        + "written, else ignoring case; of several, the one needing the fewest "
+                                        + "aliases); an old report still naming a renamed object. "
+                                        + "'ambiguous': through aliases more than one fits; none is named. "
+                                        + "'alias' and 'ambiguous' are not in the first attempt's Knowledge Base "
+                                        + "(deliberate difference 41). "
                                         + "'unresolved': the formula is such a reference and the estate has "
                                         + "no presentation column with those names (or the criteria block "
                                         + "names no subject area, or the estate has no repository; "
@@ -1873,7 +2012,7 @@ public final class KbSchema {
                                         + "calculation; the columns inside a calculation are NOT looked "
                                         + "for here: report_column_uses has them. 'outside_semantic_model': the "
                                         + "formula starts with XSA( , an uploaded dataset that was never in "
-                                        + "the repository. Only the first three say anything about a "
+                                        + "the repository. Only the first five say anything about a "
                                         + "lookup; the last two are facts about the formula."),
                         KbColumn.of("logical_column_id", "The logical column behind the presentation "
                                 + "column, from repository lineage; empty unless source_state is 'sourced'.")
@@ -1972,20 +2111,23 @@ public final class KbSchema {
                                 + "name; empty when there is none.")
                                 .references("presentation_subject_areas", "row_id")
                                 .note("Matched as report_lineage.subject_area_id: quotes at both ends taken off, "
-                                        + "then exactly, else ignoring letter case. Filled whether or not the "
-                                        + "column resolves."),
+                                        + "then exactly, else ignoring letter case, else by alias. Filled whether "
+                                        + "or not the column resolves."),
                         KbColumn.of("presentation_column_id", "The presentation column the reference names; empty "
-                                + "unless resolution is 'exact' or 'case_normalised'.")
+                                + "unless resolution is 'exact', 'case_normalised' or 'alias'.")
                                 .references("presentation_columns", "row_id")
                                 .note("Matched as report_lineage matches a plain reference: subject area, "
-                                        + "presentation table and column name within the estate, names only. "
+                                        + "presentation table and column name within the estate, by name and, "
+                                        + "failing that, by alias. "
                                         + "Unlike report_lineage, when several presentation columns differ only "
                                         + "in letter case and none matches exactly, none is taken: the row says "
                                         + "'ambiguous'."),
                         KbColumn.of("resolution", "How the reference was linked: 'exact', 'case_normalised', "
-                                + "'ambiguous', 'unresolved' or 'outside_semantic_model'.")
+                                + "'alias', 'ambiguous', 'unresolved' or 'outside_semantic_model'.")
                                 .note("Read this first. 'exact': the names match as written. 'case_normalised': "
-                                        + "they match only when letter case is ignored. 'ambiguous': more than one "
+                                        + "they match only when letter case is ignored. 'alias': no name matches "
+                                        + "and one presentation column fits through the aliases the repository "
+                                        + "keeps, as in report_lineage. 'ambiguous': more than one "
                                         + "presentation column fits and nothing says which. 'unresolved': no "
                                         + "presentation column has those names, or no subject area is known, or "
                                         + "the reference has four parts or more, or the estate has no repository "
@@ -2061,28 +2203,41 @@ public final class KbSchema {
                                         + "opened), not_a_catalog_object (files in the catalog that are not "
                                         + "XML: images, templates, documents), excluded_by_scope (styling "
                                         + "attributes, left out on purpose), undecoded_name (a catalog file "
-                                        + "name with a malformed escape) or redacted_value.")
-                                .note("Read kind first: it decides what object_type and detail mean."),
+                                        + "name with a malformed escape), redacted_value or out_of_scope (a "
+                                        + "BI Publisher report or data model of the catalog, counted and not "
+                                        + "read).")
+                                .note("Read kind first: it decides what object_type and detail mean. "
+                                        + "out_of_scope rows are BI Publisher reports (.xdo) and data models "
+                                        + "(.xdm): they move to Power BI paginated reports as a separate "
+                                        + "piece of work, so nothing in them is read. The files inside such "
+                                        + "a folder make no other row here, though the census, coverage and "
+                                        + "catalog_versions still count them. A data model folder inside a "
+                                        + "report folder is a row of its own and its files are not also the "
+                                        + "report's. Not in the first attempt's Knowledge Base, where these "
+                                        + "files were unmodelled types and files that are not catalog objects "
+                                        + "(deliberate difference 44, Story 10.5)."),
                         KbColumn.of("object_type",
                                 "The type of source object the gap is in: for a repository, the object-type "
                                         + "folder of the file (for example PhysicalTable); for a catalog, the "
                                         + "full name of the object's root element; 'File' for an undiscovered "
                                         + "file, a file that is not a catalog object, or a file name that "
-                                        + "could not be decoded."),
+                                        + "could not be decoded; 'BI Publisher report' or 'BI Publisher data "
+                                        + "model' for out_of_scope."),
                         KbColumn.of("detail",
                                 "What was not read: 'Tag@attribute' for an attribute, 'Tag' for an element, "
                                         + "'Tag#text' for text, a file name for unmodelled_type, a path for "
                                         + "undiscovered_file, the variable's name and the reason for "
                                         + "redacted_value. For a catalog: unmodelled_type gives the number "
                                         + "of objects and the path of one of them, not_a_catalog_object "
-                                        + "gives what the files are, and tags are full names, "
+                                        + "gives what the files are, out_of_scope gives the folder's catalog "
+                                        + "path (decoded, as far as it decodes), and tags are full names, "
                                         + "{namespace}local-name.")
                                 .note("An element is named by its tag alone, not by its path, so the same tag "
                                         + "under different parents is one row."),
                         KbColumn.of("occurrences",
                                 "How many times it occurs across all objects of that type; for a catalog's "
-                                        + "unmodelled_type and not_a_catalog_object rows, how many files; a "
-                                        + "whole number.")),
+                                        + "unmodelled_type and not_a_catalog_object rows, how many files; for "
+                                        + "out_of_scope, how many files the folder holds; a whole number.")),
                 estate -> {
                     List<String[]> rows = new ArrayList<>();
                     for (Unparsed u : estate.unparsed) {
@@ -2265,7 +2420,7 @@ public final class KbSchema {
         {"W04", "*", "The Web Catalog (dashboards, pages, reports) and the repository are linked in two places "
                 + "only: report_lineage (a report column) and report_column_uses (a column named inside a "
                 + "formula, filter or prompt). Count their rows by resolution before answering any question about "
-                + "which report or dashboard uses which column. When no row is 'exact' or 'case_normalised', "
+                + "which report or dashboard uses which column. When no row is 'exact', 'case_normalised' or 'alias', "
                 + "the Knowledge Base cannot answer such a question; the manifest says which halves of the "
                 + "estate were extracted."},
         {"W05", "physical_tables", "A table can be an alias of another table: source_table_id then names the "

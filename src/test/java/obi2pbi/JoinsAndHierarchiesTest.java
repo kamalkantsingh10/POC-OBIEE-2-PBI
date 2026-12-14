@@ -136,8 +136,8 @@ public final class JoinsAndHierarchiesTest {
 
         CsvTable levels = TestSupport.table(kb, "logical_levels");
         Check.equal(List.of("row_id", "rpd_id", "dimension_id", "position", "name", "member_count", "is_grand_total",
-                "drill_key_column_id", "child_level_ids", "parent_level_ids"), levels.header,
-                "columns as in the reference, and the two level lists of difference 35 at the end");
+                "drill_key_column_id", "child_level_ids", "parent_level_ids", "column_ids", "preferred_drill_level_ids"), levels.header,
+                "columns as in the reference, the two level lists of difference 35, then the two of difference 39 (Story 10.3) at the end");
         Check.equal(3, levels.rows.size(), "three levels");
         String[] total = TestSupport.row(levels, "row_id", "testrpd::bmm::Sample Sales.Time Dim.Total");
         Check.equal("0", levels.value(total, "position"), "first in the source");
@@ -151,8 +151,8 @@ public final class JoinsAndHierarchiesTest {
         Check.equal("testrpd::bmm::Sample Sales.Fact Revenue.Revenue", levels.value(year, "drill_key_column_id"), "the column of the drill-down key");
 
         CsvTable hierarchies = TestSupport.table(kb, "presentation_hierarchies");
-        Check.equal(List.of("row_id", "rpd_id", "table_id", "name", "dimension_id", "level_count", "display_column_id"),
-                hierarchies.header, "columns");
+        Check.equal(List.of("row_id", "rpd_id", "table_id", "name", "dimension_id", "level_count", "display_column_id", "aliases"),
+                hierarchies.header, "columns, with aliases at the end (difference 41)");
         String[] timeHierarchy = TestSupport.row(hierarchies, "row_id", "testrpd::pres::Sample Sales SA.Facts.Time");
         Check.equal("testrpd::pres::Sample Sales SA.Facts", hierarchies.value(timeHierarchy, "table_id"), "owning table");
         Check.equal("testrpd::bmm::Sample Sales.Time Dim", hierarchies.value(timeHierarchy, "dimension_id"), "its dimension");
@@ -372,7 +372,9 @@ public final class JoinsAndHierarchiesTest {
         TestSupport.object(estate, "BusinessModel", "bm.xml", "<BusinessModel mdsid=\"mbm\" name=\"BM\"" + NS + "/>");
         TestSupport.object(estate, "LogicalTable", "rep.xml", "<LogicalTable mdsid=\"ml\" name=\"Rep\" isLookupTable=\"true\"" + NS + model + ">"
                 + "<LogicalColumn mdsid=\"ml1\" name=\"Rep Id\"/>"
-                + "<LogicalColumn mdsid=\"ml2\" name=\"Rep Name\" descriptorIDRef=\"" + BASE + "LogicalTable/rep.xml#ml1\"/></LogicalTable>");
+                + "<LogicalColumn mdsid=\"ml2\" name=\"Rep Name\" descriptorIDRef=\"" + BASE + "LogicalTable/rep.xml#ml1\""
+                + " customSortOrderRef=\"" + BASE + "LogicalTable/rep.xml#ml1\"/>"
+                + "<LogicalColumn mdsid=\"ml3\" name=\"Rep Code\" customSortOrderRef=\"" + BASE + "LogicalTable/gone.xml#nothing\"/></LogicalTable>");
         TestSupport.object(estate, "LogicalTableSource", "s.xml", "<LogicalTableSource mdsid=\"mls\" name=\"Src\"" + NS
                 + " logicalTableRef=\"" + BASE + "LogicalTable/rep.xml#ml\" closureTableRef=\"" + rel + "mr\">"
                 + "<Link startNodeTableRef=\"" + emp + "me\">"
@@ -386,7 +388,9 @@ public final class JoinsAndHierarchiesTest {
                 + "<Link startNodeTableRef=\"" + BASE + "PhysicalTable/gone.xml#nothing\"/></LogicalTableSource>");
         String dim = BASE + "Dimension/d.xml#";
         TestSupport.object(estate, "Dimension", "d.xml", "<Dimension mdsid=\"md\" name=\"Geo\"" + NS + model + ">"
-                + "<LogicalLevel mdsid=\"md3\" name=\"City\"/>"
+                + "<LogicalLevel mdsid=\"md3\" name=\"City\"><RefLogicalColumns><RefLogicalColumn logicalColumnRef=\"" + BASE + "LogicalTable/rep.xml#ml2\"/>"
+                + "<RefLogicalColumn logicalColumnRef=\"" + BASE + "LogicalTable/gone.xml#nothing\"/>"
+                + "<RefLogicalColumn logicalColumnRef=\"" + BASE + "LogicalTable/rep.xml#ml1\"/></RefLogicalColumns></LogicalLevel>"
                 + "<LogicalLevel mdsid=\"md1\" name=\"Total\" isGTA=\"true\"><RefChildLevels><RefLogicalLevel logicalLevelRef=\"" + dim + "md2\"/>"
                 + "<RefLogicalLevel logicalLevelRef=\"" + BASE + "Dimension/gone.xml#nothing\"/></RefChildLevels></LogicalLevel>"
                 + "<LogicalLevel mdsid=\"md2\" name=\"Country\"><RefChildLevels><RefLogicalLevel logicalLevelRef=\"" + dim + "md3\"/></RefChildLevels>"
@@ -429,6 +433,21 @@ public final class JoinsAndHierarchiesTest {
         Check.equal("paths::bmm::BM.Geo.Country", levels.value(city, "parent_level_ids"), "the parent is the level that lists it, though the file lists the child first");
         Check.equal("0", levels.value(city, "position"), "position alone would have put it at the top");
 
+        // Difference 39.
+        Check.equal("paths::bmm::BM.Rep.Rep Name\n\npaths::bmm::BM.Rep.Rep Id", levels.value(city, "column_ids"),
+                "every column the level lists, in source order; one that is not found leaves an empty line");
+        Check.equal("", levels.value(total, "column_ids"), "a level that lists none");
+        Check.equal("paths::bmm::BM.Geo.City", levels.value(TestSupport.row(levels, "name", "Country"), "preferred_drill_level_ids"),
+                "the preferred drill path");
+        Check.equal("", levels.value(city, "preferred_drill_level_ids"), "a level that sets none");
+
+        // Difference 40.
+        CsvTable sorted = TestSupport.table(kb, "logical_columns");
+        Check.equal("paths::bmm::BM.Rep.Rep Id", sorted.value(TestSupport.row(sorted, "name", "Rep Name"), "sort_column_id"),
+                "the column a column is sorted by");
+        Check.equal("", sorted.value(TestSupport.row(sorted, "name", "Rep Code"), "sort_column_id"), "a link that is not found leaves the cell empty");
+        Check.equal("", sorted.value(TestSupport.row(sorted, "name", "Rep Id"), "sort_column_id"), "no custom sort order");
+
         // Difference 36.
         CsvTable physical = TestSupport.table(kb, "physical_tables");
         String[] relation = TestSupport.row(physical, "name", "REL");
@@ -454,8 +473,10 @@ public final class JoinsAndHierarchiesTest {
                 "PhysicalColumn@sourceColumnRef"}) {
             Check.equal(0, TestSupport.rows(unparsed, "detail", detail).size(), "no longer a gap: " + detail);
         }
-        Check.equal("1", unparsed.value(TestSupport.row(unparsed, "detail", "RefLogicalLevel"), "occurrences"),
-                "the preferred drill path is still not read, and still listed");
+        for (String detail : new String[] {"RefLogicalLevel", "RefPreferredDrillDown", "RefLogicalColumns", "RefLogicalColumn",
+                "RefLogicalColumn@logicalColumnRef", "LogicalColumn@customSortOrderRef"}) {
+            Check.equal(0, TestSupport.rows(unparsed, "detail", detail).size(), "read now (Story 10.3): " + detail);
+        }
         Check.equal(List.of(), SchemaTest.valueProblems(kb), "every declared link of the new tables and columns resolves");
 
         // The comparison's own reader takes the same rows and cells from the same files.

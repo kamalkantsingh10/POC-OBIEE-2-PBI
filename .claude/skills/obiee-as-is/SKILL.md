@@ -32,7 +32,7 @@ The document describes the existing system only. It proposes nothing for Power B
 | Input | Needed |
 |---|---|
 | Python 3.8 or later | Yes. Run the tool as `python tools/kb.py`; where that name is not found, use the name Python has on this system. It uses only what comes with Python: install nothing |
-| `knowledge/full/csv/manifest.csv` | Yes. If the tool says there is no Knowledge Base, the export has not been read: it belongs in `knowledge/input/`; give the user `java -jar build/obi2pbi.jar extract knowledge/input --estate <estate name> --out knowledge/full/csv`, and stop |
+| `knowledge/full/csv/manifest.csv` | Yes. If the tool says there is no Knowledge Base, the export has not been read: it belongs in `knowledge/input/`; give the user `java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv`, and stop |
 | `references/document-structure.md` (beside this file) | Yes. The wording rules, what each kind of section holds, a worked example |
 | `references/questions.md` (beside this file) | Yes. What a good question is, its form; what a finding is, its form; observations across sections |
 | `references/assemble.md` (beside this file) | Yes. The files of a document, the commands that join and check it, what to do about a finding |

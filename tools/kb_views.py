@@ -1,15 +1,18 @@
 """The reporting views, written first, one at a time (Story 8.12, FR-45, Architecture AD-38): the check of their files.
 
-One reporting view per OBIEE business table, in artifacts/shared-views/, each written by a helper of the agent and
-reviewed by another, four files with one purpose each:
+One reporting view per OBIEE business table, in a folder of its own, artifacts/shared-views/vw_<name>/ (Story
+10.8), each written by a helper of the agent and reviewed by another, four files with one purpose each:
 
-    vw_<name>.md                   the description: what it replaces, the mapping of view columns to logical
-                                   columns, joins and filter in words; no SQL
-    vw_<name>.sql                  the CREATE VIEW over gold, with its comments, written by the AI with the gold
-                                   names Data Engineering filled in (a view whose gold names are missing is not
-                                   written: it is blocked)
-    vw_<name>.test.sql             the data test: OBIEE's logical SQL and SELECT DISTINCT on the view
-    open-questions/vw_<name>.md    its open questions and their answers
+    vw_<name>.md          the description: what it replaces, the mapping of view columns to logical columns, joins
+                          and filter in words; no SQL
+    vw_<name>.sql         the CREATE VIEW over gold, with its comments, written by the AI with the gold names Data
+                          Engineering filled in (a view whose gold names are missing is not written: it is blocked)
+    vw_<name>.test.sql    the data test: OBIEE's logical SQL and SELECT DISTINCT on the view
+    open-questions.md     its open questions and their answers
+
+The review log and the check file (vw_<name>.md.review.csv, vw_<name>.md.check.csv) are in the same folder. Views
+written before Story 10.8 lay at the top of artifacts/shared-views/, their questions in open-questions/vw_<name>.md:
+move_flat moves them, and shared-views runs it.
 
 check-doc reads only what is robust to read: lines that start with a fixed label, the rows of the mapping table,
 whether the script creates the view and names each of its columns, and two comment lines of the test file. It
@@ -21,7 +24,8 @@ import os
 import re
 
 FOLDER = "shared-views"
-QUESTIONS = "open-questions"
+QUESTIONS = "open-questions.md"
+OLD_QUESTIONS = "open-questions"   # the folder of the questions files before Story 10.8
 CONFIRMED = "Data confirmed:"
 NAME = re.compile(r"^vw_[a-z0-9_]+$")
 ITEM = re.compile(r"^C\d{2}$")
@@ -55,8 +59,87 @@ class View:
         return questions_path(self.path)
 
 
+def view_folder(shared_views, name):
+    """artifacts/shared-views/vw_<name>: everything about one view."""
+    return os.path.join(shared_views, name)
+
+
+def view_path(shared_views, name):
+    """The description of the view name: artifacts/shared-views/vw_<name>/vw_<name>.md."""
+    return os.path.join(view_folder(shared_views, name), name + ".md")
+
+
+def shown(name, file_name=None):
+    """The path of a view's file as messages show it: shared-views/vw_<name>/<file>."""
+    return "%s/%s/%s" % (FOLDER, name, file_name or name + ".md")
+
+
 def questions_path(view_path):
-    return os.path.join(os.path.dirname(view_path), QUESTIONS, os.path.basename(view_path))
+    return os.path.join(os.path.dirname(view_path), QUESTIONS)
+
+
+def is_view(path):
+    """Whether path is a view's description: artifacts/shared-views/vw_<name>/vw_<name>.md."""
+    folder = os.path.dirname(os.path.abspath(path))
+    return (os.path.basename(os.path.dirname(folder)) == FOLDER
+            and os.path.basename(path) == os.path.basename(folder) + ".md")
+
+
+def is_questions(path):
+    """Whether path is a view's questions file: artifacts/shared-views/vw_<name>/open-questions.md."""
+    folder = os.path.dirname(os.path.abspath(path))
+    return os.path.basename(os.path.dirname(folder)) == FOLDER and os.path.basename(path) == QUESTIONS
+
+
+def view_files(shared_views):
+    """The descriptions of the views written in shared_views, sorted by name."""
+    if not os.path.isdir(shared_views):
+        return []
+    return [view_path(shared_views, name) for name in sorted(os.listdir(shared_views))
+            if NAME.match(name) and os.path.isfile(view_path(shared_views, name))]
+
+
+def _flat_view(file_name):
+    """The view a file at the top of artifacts/shared-views belongs to in the old layout, or None."""
+    name = file_name.split(".", 1)[0]
+    return name if NAME.match(name) and "." in file_name else None
+
+
+def move_flat(shared_views):
+    """Moves the views of the old, flat layout into one folder each: vw_<name>.* to vw_<name>/, and
+    open-questions/vw_<name>.md to vw_<name>/open-questions.md. Changes no content and overwrites nothing: a view
+    one of whose files is already in its new place is not moved, and each such file is a problem. Removes
+    open-questions/ when it is left empty. Returns (moved, problems): moved lists (view, number of files)."""
+    moves = {}
+    if not os.path.isdir(shared_views):
+        return [], []
+    for file_name in sorted(os.listdir(shared_views)):
+        source = os.path.join(shared_views, file_name)
+        name = _flat_view(file_name)
+        if name and os.path.isfile(source):
+            moves.setdefault(name, []).append((source, os.path.join(view_folder(shared_views, name), file_name)))
+    old = os.path.join(shared_views, OLD_QUESTIONS)
+    if os.path.isdir(old):
+        for file_name in sorted(os.listdir(old)):
+            source = os.path.join(old, file_name)
+            if file_name.endswith(".md") and NAME.match(file_name[:-3]) and os.path.isfile(source):
+                name = file_name[:-3]
+                moves.setdefault(name, []).append((source, os.path.join(view_folder(shared_views, name), QUESTIONS)))
+    moved, problems = [], []
+    for name in sorted(moves):
+        taken = [target for _, target in moves[name] if os.path.lexists(target)]
+        if taken:
+            problems += ["%s: not moved, %s is already there" % (os.path.relpath(source, shared_views),
+                                                                   os.path.relpath(target, shared_views))
+                         for source, target in moves[name] if target in taken]
+            continue
+        os.makedirs(view_folder(shared_views, name), exist_ok=True)
+        for source, target in moves[name]:
+            os.rename(source, target)
+        moved.append((name, len(moves[name])))
+    if os.path.isdir(old) and not os.listdir(old):
+        os.rmdir(old)
+    return moved, problems
 
 
 def plain(text):
@@ -145,6 +228,6 @@ def read_view(path):
             if not re.search(r"select\s+distinct", query, re.I) or view.name not in query:
                 problem("%s.test.sql: the view query is SELECT DISTINCT ... FROM <schema>.%s." % (view.name, view.name))
     if not os.path.isfile(view.questions_path):
-        problem("The view has no questions file %s/%s/%s.md (it has '## Open questions' even when there is none)."
-                % (FOLDER, QUESTIONS, view.name))
+        problem("The view has no questions file %s (it has '## Open questions' even when there is none)."
+                % shown(view.name, QUESTIONS))
     return view

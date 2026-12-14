@@ -2,7 +2,7 @@
 
 Read by "Design a subject area" and "Design a tab" before they write, and by the review of a design. A rule that says `Not set yet` is not applied: the design keeps OBIEE's names and the platform-neutral types for it.
 
-Last changed: 2026-12-12 (views written first; names in naming-conventions.md)
+Last changed: 2026-12-13 (the rules of the views moved to create-logical-layer.md; the names of the semantic model to semantic-layer.md)
 
 ## Scope
 
@@ -10,19 +10,9 @@ Last changed: 2026-12-12 (views written first; names in naming-conventions.md)
 - The **gold layer is always there.** It holds like-for-like tables and columns of the database tables OBIEE reads today, under gold names. Gold is filled by PySpark jobs, on Azure, in a medallion architecture (bronze, silver, gold); not Databricks.
 - The design covers the **whole subject area**, because users will build their own reports on the model. Each item says whether a migrated tab uses it.
 
-## Reporting views: one per OBIEE logical table, shared
+## Reporting views
 
-Gold reaches the reporting team through **lakehouse shortcuts**; Power BI reads in **Direct Lake**. On top, the reporting team creates **one reporting view per OBIEE logical table** (a table of the business model: a fact or a dimension), not one per database table. The views are owned by the reporting team; the semantic model reads only them, one model table per view, never gold directly, and a dashboard reads only the semantic model.
-
-- **Names** of views, their columns and everything of the semantic model: `naming-conventions.md`, beside this file.
-- **What a view combines:** the database tables of the logical table's **detail source** (its finest level of detail), joined as OBIEE prints that source's joins, each read through its gold name. A dimension spread over several tables (a snowflake, a lookup) becomes one view. A fact and its dimensions are never combined; two facts never.
-- **View columns:** every column the logical table maps (a measure's base column too) is a column of the view, with the OBIEE database table and column it comes from.
-- **Other sources:** aggregate sources (a coarser level of detail) go to Data Engineering as candidates; several sources at the same level of detail (fragmentation) are a question.
-- **What a view may do:** select, rename and join as above; a simple filter on constant values. Anything more is a candidate for Data Engineering (below).
-- **Written first, shared:** every view is written before any subject area is designed ("Write the views"), once, in `artifacts/shared-views/`: its description `vw_<name>.md`, its script `vw_<name>.sql`, its test `vw_<name>.test.sql` and its questions `open-questions/vw_<name>.md`, with a review of its own. A view is written only when Data Engineering has filled in the gold names it needs (otherwise it is blocked). Nobody signs a view's design: its data is compared with OBIEE, and the description then says `Data confirmed:`. A subject area's design points to it and never copies it; a change is made in that one file, and `python tools/kb.py shared-views` lists the subject areas it affects.
-- **Questions that recur** across views (an outer join's unmatched rows, a key that may be empty) are best answered once, here, as a rule: the next views then apply it instead of asking.
-- **The presentation layer** is not a view: it gives the model's field names (what report authors know) and display folders.
-- **Direct Lake and views:** a Direct Lake model that reads a SQL view falls back to DirectQuery. Whether the views stay views or are materialised as Delta tables by Data Engineering: Not set yet (asked of the architects). The design is the same either way.
+Written first, by "Write the views of a subject area", one per OBIEE logical table, shared across subject areas. Every rule for them (what a view is, where it is created, its names) is in `create-logical-layer.md`, beside this file.
 
 ## Old and new names in the to-be
 
@@ -50,7 +40,7 @@ Anything else stays with reporting: a rename, a simple filter, a lookup to a sma
 
 ## Semantic model names
 
-- Tables, columns and measures as report authors see them: OBIEE's presentation names, so that users who build their own reports find what they know. (Proposed; to be confirmed by the Power BI lead.)
+- In `semantic-layer.md`, "Names in the semantic model".
 
 ## Types
 

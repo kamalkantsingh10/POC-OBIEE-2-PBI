@@ -18,7 +18,15 @@ import java.util.stream.Stream;
 public final class SkillCopiesTest {
 
     private static final String[] CLIENT_FOLDERS = {".agents/skills", ".claude/skills"};
-    private static final String AGENT = "obiee-migration-agent";
+    /** The skill that holds the migration's steps (AD-39); it replaced obiee-migration-agent. */
+    private static final String AGENT = "obiee-migration";
+    /** Our four agents, copies of BMad's analyst, architect, product manager and developer (AD-39). */
+    private static final List<String> OUR_AGENTS = List.of("baahubali", "bhallaladeva", "kattappa", "sivagami");
+    /**
+     * Copies of BMad skills (AD-39, Story 8.14). They keep BMad's own activation, which runs BMad's resolver with
+     * uv and says what to do when that fails, so the words of that activation are allowed in them and nowhere else.
+     */
+    private static final List<String> BMAD_COPIES = List.of("baahubali", "bhallaladeva", "kattappa", "obiee-mepic", "sivagami");
     private static final int AGENT_LINES = 150;
     private static final int SKILL_LINES = 300;
 
@@ -57,7 +65,13 @@ public final class SkillCopiesTest {
             Check.that(text.startsWith("---\nname: " + folder.getFileName() + "\ndescription: "),
                     folder + "/SKILL.md starts with its name and a description");
         }
-        Check.equal(List.of("obiee-as-is", "obiee-ask", "obiee-dummy-data", AGENT, "obiee-review", "obiee-test-plan", "obiee-to-be", "obiee-trace"), names, "the skills under skills/");
+        Check.equal(List.of("baahubali", "bhallaladeva", "kattappa", "obiee-as-is", "obiee-ask", "obiee-dummy-data",
+                "obiee-mepic", AGENT, "obiee-review", "obiee-test-plan", "obiee-to-be", "obiee-trace", "sivagami"),
+                names, "the skills under skills/");
+        Check.that(!Files.exists(skills().resolve("obiee-migration-agent")), "there is no obiee-migration-agent (AD-39)");
+        for (String agent : OUR_AGENTS) {
+            Check.that(Files.isRegularFile(skills().resolve(agent + "/customize.toml")), agent + " has its customize.toml");
+        }
         Check.that(Files.isRegularFile(skills().resolve("obiee-as-is/references/document-structure.md")),
                 "the as-is skill has its document structure");
         Check.that(Files.isRegularFile(skills().resolve("obiee-trace/references/scoring.md")),
@@ -101,12 +115,16 @@ public final class SkillCopiesTest {
         }
     }
 
-    public void testTheCopilotEntryLoadsTheAgentFromTheAgentsFolder() throws IOException {
-        Path entry = TestSupport.root().resolve(".github/agents/" + AGENT + ".agent.md");
-        Check.that(Files.isRegularFile(entry), entry + " exists");
-        String text = Files.readString(entry, StandardCharsets.UTF_8);
-        Check.that(text.startsWith("---\ndescription: "), "the entry starts with a description");
-        Check.contains(text, "{project-root}/.agents/skills/" + AGENT + "/SKILL.md", "the entry loads the agent's skill");
+    public void testTheCopilotEntriesLoadOurAgentsFromTheAgentsFolder() throws IOException {
+        for (String agent : OUR_AGENTS) {
+            Path entry = TestSupport.root().resolve(".github/agents/" + agent + ".agent.md");
+            Check.that(Files.isRegularFile(entry), entry + " exists");
+            String text = Files.readString(entry, StandardCharsets.UTF_8);
+            Check.that(text.startsWith("---\ndescription: "), entry + " starts with a description");
+            Check.contains(text, "{project-root}/.agents/skills/" + agent + "/SKILL.md", entry + " loads the agent's skill");
+        }
+        Check.that(!Files.exists(TestSupport.root().resolve(".github/agents/obiee-migration-agent.agent.md")),
+                "there is no Copilot entry for obiee-migration-agent (AD-39)");
     }
 
     /**
@@ -120,10 +138,14 @@ public final class SkillCopiesTest {
             String skill = folder.getFileName().toString();
             // Since Epic 7 every skill calls the tool, tools/kb.py, and nothing else of Python: no module run with -m.
             boolean mayUsePython = true;
+            // A copy of a BMad skill keeps BMad's activation (uv run of BMad's resolver, with its fallback).
+            String[] bannedHere = BMAD_COPIES.contains(skill)
+                    ? new String[] {"pip install", "pip3 install", "conda ", "python -m", "python3 -m", "import pandas", "import numpy"}
+                    : new String[] {"uv run", "_bmad", "{skill-root}", "pip install", "pip3 install", "conda ", "python -m", "python3 -m",
+                            "import pandas", "import numpy"};
             for (String file : files(folder)) {
                 String text = Files.readString(folder.resolve(file), StandardCharsets.UTF_8);
-                for (String banned : new String[] {"uv run", "_bmad", "{skill-root}", "pip install", "pip3 install", "conda ", "python -m", "python3 -m",
-                        "import pandas", "import numpy"}) {
+                for (String banned : bannedHere) {
                     Check.that(!text.contains(banned), "skills/" + folder.getFileName() + "/" + file
                             + " must not mention '" + banned + "'");
                 }

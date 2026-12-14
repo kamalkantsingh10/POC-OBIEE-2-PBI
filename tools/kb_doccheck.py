@@ -21,6 +21,7 @@ import kb_assemble
 import kb_matches
 import kb_store
 import kb_units
+import kb_views
 from kb_assemble import ANSWER, ANSWERED, ANSWERED_QUESTIONS, OPEN_QUESTIONS, WHITE, is_blank, same_ignoring_case
 from kb_store import Stop
 
@@ -40,7 +41,8 @@ SLICE = "the subject area's Slice"
 AREA_DOCUMENTS = ("as-is", "to-be-model", "test-plan")
 # The documents of section 14, checked by tools/kb_designs.py.
 DESIGN_DOCUMENTS = ("to-be-model", "to-be-tab", "test-plan")
-# The folder of the reporting views, one file each, beside the subject areas (AD-36), and how a design names one.
+# The folder of the reporting views, a folder each, beside the subject areas (AD-36, Story 10.8), and how a design
+# names one.
 SHARED_VIEWS = "shared-views"
 VIEW_OPEN = "[view:"
 VIEW_NAME = re.compile(r"\[view:(vw_[a-z0-9_]+)\]")
@@ -704,7 +706,10 @@ def _braces(counts):
 
 
 def views_folder(document):
-    """artifacts/shared-views for a document in artifacts/subject-areas/<area>/."""
+    """artifacts/shared-views for a document in artifacts/subject-areas/<area>/, or for a view's own description,
+    artifacts/shared-views/vw_<name>/vw_<name>.md."""
+    if kb_views.is_view(document):
+        return os.path.dirname(os.path.dirname(os.path.abspath(document)))
     up = os.path.dirname(os.path.dirname(os.path.abspath(document)))
     return os.path.join(os.path.dirname(up), SHARED_VIEWS)
 
@@ -715,7 +720,7 @@ def view_citations(document, text):
     found = set()
     folder = views_folder(document)
     for name in sorted(set(VIEW_NAME.findall(text))):
-        path = os.path.join(folder, name + ".md")
+        path = kb_views.view_path(folder, name)
         if os.path.isfile(path):
             with open(path, "rb") as handle:
                 for line in kb_assemble.decode(handle.read()).split("\n"):
@@ -937,10 +942,14 @@ def command_check_doc(argv):
         import kb_designs   # here, because it builds on this module
         return kb_designs.check_design(paths, document, base, area, required_file, only_unit)
     here = os.path.dirname(os.path.abspath(document))
-    if os.path.basename(here) == "open-questions" and os.path.basename(os.path.dirname(here)) == SHARED_VIEWS:
+    if os.path.basename(here) == SHARED_VIEWS or (os.path.basename(here) == kb_views.OLD_QUESTIONS
+                                                  and os.path.basename(os.path.dirname(here)) == SHARED_VIEWS):
+        raise Stop("%s is in the layout before Story 10.8: a view's files are in a folder of their own, "
+                   "artifacts/shared-views/vw_<name>/. Run: python tools/kb.py shared-views (it moves them)" % document)
+    if kb_views.is_questions(document):
         # A view's questions file is checked with its view (AD-38).
-        document = os.path.join(os.path.dirname(here), os.path.basename(document))
-    if os.path.basename(os.path.dirname(os.path.abspath(document))) == SHARED_VIEWS:
+        document = os.path.join(here, os.path.basename(here) + ".md")
+    if kb_views.is_view(document):
         import kb_designs
         return kb_designs.check_design(paths, document, kb_designs.VIEW, area, required_file, only_unit)
     if only_unit is not None:

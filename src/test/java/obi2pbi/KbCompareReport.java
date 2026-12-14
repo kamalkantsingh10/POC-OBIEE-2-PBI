@@ -131,6 +131,25 @@ public final class KbCompareReport {
         SENTENCE.put(37, "Four smaller attributes the reference listed as unread are now columns: "
                 + "`physical_tables.description`, `physical_columns.source_column_id` (the column an alias column "
                 + "stands for), `logical_tables.is_lookup_table` and `logical_columns.descriptor_id_column_id`.");
+        // Story 10.3, asked for by Kamal on 13 December 2026 after the dry run.
+        SENTENCE.put(38, "The reference did not read an init block's query for each type of database, the blocks that "
+                + "must run first, or its description; the jar writes a new table, `init_block_queries`, adds "
+                + "`init_blocks.predecessor_ids` and `description`, counts the queries in `coverage`, and no longer "
+                + "lists them as unread.");
+        SENTENCE.put(39, "The reference did not read the columns a level lists or its preferred drill path; the jar adds "
+                + "`logical_levels.column_ids` and `preferred_drill_level_ids` and no longer lists them as unread.");
+        SENTENCE.put(40, "The reference did not read a logical column's custom sort order; the jar adds "
+                + "`logical_columns.sort_column_id`.");
+        SENTENCE.put(41, "The reference did not read the aliases of presentation columns and hierarchies, and linked a "
+                + "report column by names only; the jar adds `aliases` to `presentation_columns` and "
+                + "`presentation_hierarchies`, and links a report column named by an alias (`report_lineage.resolution` "
+                + "`alias`, or `ambiguous` when several fit).");
+        SENTENCE.put(42, "The reference wrote no row for a role; the jar writes a new table, `roles`, with each role's "
+                + "display name, description and nested roles, and no longer lists them as unread.");
+        SENTENCE.put(43, "The reference did not read a variable's description; the jar adds `variables.description`.");
+        SENTENCE.put(44, "The reference reported the files of BI Publisher reports and data models one by one, as "
+                + "unmodelled types and files that are not catalog objects; the jar writes one `out_of_scope` row per "
+                + "`.xdo` or `.xdm` folder, with its file count, and nothing for the files inside.");
     }
 
     /** One comparison: a generated Knowledge Base against a reference one, for one estate. */
@@ -1026,6 +1045,13 @@ public final class KbCompareReport {
             case 21:
                 return "the file must be in the estate's catalog, and the JDK's own URL decoder must also find its "
                         + "name malformed.";
+            case 44:
+                return "the comparison walks the estate's catalog itself and parses each file under a folder whose "
+                        + "decoded name ends in `.xdo` or `.xdm` with the JDK's DOM parser. An `out_of_scope` row must "
+                        + "name such a folder, its type and exactly its number of files; the `not_a_catalog_object` "
+                        + "counts must fall, over the estate, by exactly the number of those files that are not XML; "
+                        + "and the `unmodelled_type` count of a type must fall by exactly the number of those files "
+                        + "with that root element.";
             case 22:
                 return "both sides must name the same presentation column; the generated `lineage` must have at least "
                         + "two rows for it; the generated value must be that of the row with the smallest Row "
@@ -1056,6 +1082,9 @@ public final class KbCompareReport {
             case 35:
             case 36:
             case 37:
+            case 39:
+            case 40:
+            case 43:
                 return "the comparison reads the estate's repository files itself (`KeySource`). On every row of the "
                         + "table the added cells must be what the files say: an attribute exactly as written, a text "
                         + "exactly as written, or the Row identifier built from the names of the element a link "
@@ -1063,6 +1092,22 @@ public final class KbCompareReport {
                                 + "dimension that list it as a child, in the files' order" : "") + ". One wrong value "
                         + "and all the added columns of that table are listed as unexplained. An `unparsed` count is "
                         + "explained only when it is exactly what the files leave outside what the jar now reads.";
+            case 41:
+                return "the comparison reads the estate's repository files itself (`KeySource`): every alias of a "
+                        + "presentation column and hierarchy must be what the files list, in their order. A "
+                        + "`report_lineage` row is explained only when the reference row says `unresolved` and the "
+                        + "generated link is worked out again from the generated presentation tables, names and "
+                        + "aliases: a name match wins, and exactly one column must fit through aliases for `alias` "
+                        + "(more than one for `ambiguous`), with the logical and physical column of its first "
+                        + "`lineage` row.";
+            case 38:
+            case 42:
+                return "the comparison reads the estate's repository files itself (`KeySource`). The new table must "
+                        + "hold exactly one row for each query of an init block (38) or each named role (42) in the "
+                        + "files, cell for cell, rows of one identifier checked as a group; the added columns must be "
+                        + "what the files say on every row; an added `duplicate_identifier` error must be about an "
+                        + "identifier the files give twice; and each `unparsed` row must be gone or hold exactly what "
+                        + "the files leave outside what the jar reads.";
             case 28:
             case 29:
             case 30:
@@ -1460,15 +1505,16 @@ public final class KbCompareReport {
                 .append("equality.\n");
         md.append("- **The checks for explained differences are only as good as their rules.** A difference is ")
                 .append("explained when it passes the check described in section 3. For differences 7, 8, 9, 10, 19, ")
-                .append("21 and 26 to 37 the comparison reads the source files itself, with different code from the jar's. ")
+                .append("21 and 26 to 44 the comparison reads the source files itself, with different code from the jar's. ")
                 .append("Differences 5, 6, 11 and 22 are checked from the two Knowledge Bases alone.\n");
         md.append("- **Identical means identical in the columns both sides have.** The reference's guard columns are ")
                 .append("left out (difference 1), and the columns the jar adds (two in `analysis_filters`, difference 10; ")
                 .append("one in `physical_joins`, difference 26; two in `security_rls`, difference 27; and the ")
-                .append("columns of differences 31, 32 and 35 to 37 in seven repository tables) have ")
+                .append("columns of differences 31, 32, 35 to 41 and 43 in eleven repository tables) have ")
                 .append("no reference value to compare with; they are checked against the source files instead.\n");
-        md.append("- **Five tables have no reference counterpart.** `physical_keys`, `logical_keys`, ")
-                .append("`logical_level_keys` (differences 28 to 30), `lts_tables` and `lts_joins` (difference 34) are ")
+        md.append("- **Seven tables have no reference counterpart.** `physical_keys`, `logical_keys`, ")
+                .append("`logical_level_keys` (differences 28 to 30), `lts_tables` and `lts_joins` (difference 34), ")
+                .append("`init_block_queries` (38) and `roles` (42) are ")
                 .append("new. They are not compared with the reference, ")
                 .append("which has nothing to compare with; every row is checked against the estate's own files, read ")
                 .append("a second time. That shows the jar wrote what the files hold. It does not show what a key ")

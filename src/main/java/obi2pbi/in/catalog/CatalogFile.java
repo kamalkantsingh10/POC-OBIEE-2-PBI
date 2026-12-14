@@ -12,8 +12,11 @@ final class CatalogFile {
     final String decoded;
     /** False when a segment holds an escape that could not be decoded. */
     final boolean nameClean;
+    /** True when the file is under a BI Publisher report or data model folder (deliberate difference 44). */
+    final boolean outOfScope;
 
-    CatalogFile(Path path, String onDisk, String decoded, boolean nameClean) {
+    CatalogFile(Path path, String onDisk, String decoded, boolean nameClean, boolean outOfScope) {
+        this.outOfScope = outOfScope;
         this.path = path;
         this.onDisk = onDisk;
         this.decoded = decoded;

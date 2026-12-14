@@ -12,5 +12,5 @@ SELECT 'presentation_columns' AS "table", c.row_id AS row_id,
   JOIN presentation_tables t ON t.row_id = c.table_id AND t.subject_area_id = :area
   JOIN dashboard_contents x ON x.target_id = l.analysis_id
   JOIN dashboard_pages p ON p.row_id = x.container_id
- WHERE l.resolution IN ('exact', 'case_normalised')
+ WHERE l.resolution IN ('exact', 'case_normalised', 'alias')
  GROUP BY c.row_id

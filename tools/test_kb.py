@@ -485,6 +485,8 @@ class SourceTest(unittest.TestCase):
                 text = handle.read()
             # A folder of the artifacts is not a table: artifacts/dashboards/<dashboard>/<tab> (AD-24).
             text = re.sub(r'[/"]dashboards[/"]', "", text)
+            # The command and file table-lineage (story 10.6) is a name, not the table lineage.
+            text = text.replace("table-lineage", "")
             # The help text of sql may tell the reader about errors and unparsed, as the watch-outs do.
             for word in KNOWLEDGE_BASE_TABLES + COLUMNS_NOT_TO_NAME:
                 if word in ("errors", "unparsed"):

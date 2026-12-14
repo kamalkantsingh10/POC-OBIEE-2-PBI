@@ -23,7 +23,9 @@ import kb_doccheck  # noqa: E402
 import kb_dummy  # noqa: E402
 import kb_find  # noqa: E402
 import kb_gold  # noqa: E402
+import kb_lineage  # noqa: E402
 import kb_matches  # noqa: E402
+import kb_reset  # noqa: E402
 import kb_sql  # noqa: E402
 import kb_status  # noqa: E402
 import kb_stocktake  # noqa: E402
@@ -73,6 +75,8 @@ COMMANDS = [
      kb_find.command_find),
     ("gold-names", "write each subject area's list of database tables and columns for Data Engineering to fill in with gold names",
      kb_gold.command_gold_names),
+    ("table-lineage", "write the table-lineage sheet (presentation table to database table, one row per chain) for the estate and each subject area",
+     kb_lineage.command_table_lineage),
     ("check-spec", "check the build spec the agent wrote from a reviewed design against that design (every item, every value word for word)",
      kb_spec.command_check_spec),
     ("build-model", "generate a subject area's semantic layer from the checked build spec of its reviewed design: view scripts, the Power BI model (PBIP), the deployment checklist",
@@ -81,6 +85,8 @@ COMMANDS = [
      kb_compare.command_build_compare),
     ("compare", "compare two exported results of one test exactly, and list every difference",
      kb_compare.command_compare),
+    ("reset", "empty the project of the last export and what was made from it, for a new export (lists first; deletes with --yes)",
+     kb_reset.command_reset),
     ("dummy-data", "make invented rows for a subject area's new tables from its specification (code/dummy-data/spec.csv)",
      kb_dummy.command_dummy_data),
 ]

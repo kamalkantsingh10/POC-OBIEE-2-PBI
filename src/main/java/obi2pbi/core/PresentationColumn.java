@@ -14,9 +14,17 @@ public final class PresentationColumn implements Row {
     public final String logicalColumnId;
     public final String overrideLogicalName;
     public final String displayName;
+    /** Other names the column answers to, in source order: names it had before it was renamed (Story 10.3). */
+    public final java.util.List<String> aliases;
 
     public PresentationColumn(String rowId, String rpdId, String tableId, String name, String logicalColumnId,
             String overrideLogicalName, String displayName) {
+        this(rowId, rpdId, tableId, name, logicalColumnId, overrideLogicalName, displayName, java.util.List.of());
+    }
+
+    public PresentationColumn(String rowId, String rpdId, String tableId, String name, String logicalColumnId,
+            String overrideLogicalName, String displayName, java.util.List<String> aliases) {
+        this.aliases = java.util.List.copyOf(aliases);
         this.rowId = rowId;
         this.rpdId = rpdId;
         this.tableId = tableId;

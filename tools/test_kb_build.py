@@ -308,7 +308,7 @@ class BuildModelTest(unittest.TestCase):
         self.assertNotIn("still to do", out)
 
     def test_a_shared_view_is_read_from_its_file_and_built_only_when_its_data_is_confirmed(self):
-        # AD-36, AD-38: T02 becomes a pointer to a file of artifacts/shared-views/; the view's own script is its SQL,
+        # AD-36, AD-38: T02 becomes a pointer to artifacts/shared-views/vw_w_sales_f/; the view's own script is its SQL,
         # build-model does not, and the model is built only on a view whose data is confirmed.
         text = read(self.design)
         start, end = text.index("### T02. vw_w_sales_f"), text.index("| T02.C04 |")
@@ -316,7 +316,7 @@ class BuildModelTest(unittest.TestCase):
         rows = [line.replace("| T02.C", "| C") for line in text[start:end].split("\n") if line.startswith("| T02.C")]
         rows.append("| C05 | cal_year | whole number | missing | W_DATE_D.CAL_YEAR [kb:shop::phys::DW.SHOP.W_DATE_D.CAL_YEAR] "
                     "| dim_date.year_no |")
-        view = os.path.join(self.artifacts, "shared-views", "vw_w_sales_f.md")
+        view = os.path.join(self.artifacts, "shared-views", "vw_w_sales_f", "vw_w_sales_f.md")
         body = ("# vw_w_sales_f\n\nReplaces: the business table \"Fact Sales\" [kb:shop::bmm::SHOP.Fact Sales]\n\n"
                 "View joins (as OBIEE prints them):\n\n    W_SALES_F.DATE_KEY = W_DATE_D.DATE_KEY (left outer)\n\n"
                 "View filter (proposal, to be signed):\n\n    status_code <> 'X'\n\n"
@@ -366,7 +366,7 @@ class BuildModelTest(unittest.TestCase):
         self.assertEqual("", err)
         self.assertFalse(os.path.exists(os.path.join(self.out, "views", "vw_w_sales_f.sql")))
         self.assertFalse(os.path.exists(os.path.join(self.artifacts, "shared-views", "build")))
-        self.assertIn("their data confirmed (each by its own script, `artifacts/shared-views/<view>.sql`; 1): "
+        self.assertIn("their data confirmed (each by its own script, `artifacts/shared-views/<view>/<view>.sql`; 1): "
                       "vw_w_sales_f.", read(os.path.join(self.out, "DEPLOY.md")))
         self.assertIn("views 2 of 2", out)
 

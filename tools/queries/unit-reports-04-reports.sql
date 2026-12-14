@@ -92,12 +92,12 @@ FROM (
   SELECT c.report, 1, c.crit_place, c.criteria_id, c.place, c.row_id, 1, 3,
          NULL, NULL, NULL, NULL, NULL, NULL,
          NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-         CASE WHEN l.resolution IN ('exact', 'case_normalised')
+         CASE WHEN l.resolution IN ('exact', 'case_normalised', 'alias')
               THEN coalesce((SELECT '"' || coalesce((SELECT t.name FROM presentation_tables t WHERE t.row_id = p.table_id), p.table_id) || '"."' || p.name || '"'
                              FROM presentation_columns p WHERE p.row_id = l.presentation_column_id),
                             '(a column of another subject area) ' || l.presentation_column_id) END,
-         CASE WHEN l.resolution IN ('exact', 'case_normalised') THEN l.resolution END,
-         CASE WHEN l.resolution IN ('exact', 'case_normalised') THEN coalesce(nullif(l.source_state, ''), 'not recorded') END,
+         CASE WHEN l.resolution IN ('exact', 'case_normalised', 'alias') THEN l.resolution END,
+         CASE WHEN l.resolution IN ('exact', 'case_normalised', 'alias') THEN coalesce(nullif(l.source_state, ''), 'not recorded') END,
          CASE l.resolution WHEN 'unresolved' THEN 'a column that matches no presentation column of this estate (resolution unresolved)'
                            WHEN 'outside_semantic_model' THEN 'an uploaded dataset, not the repository (resolution outside_semantic_model)' END,
          NULL, NULL, NULL, NULL, NULL, NULL,
@@ -105,7 +105,7 @@ FROM (
          NULL, NULL, NULL, NULL, NULL,
          l.row_id, NULL
   FROM cols c JOIN report_lineage l ON l.row_id = c.row_id || '#lineage'
-  WHERE l.resolution IN ('exact', 'case_normalised', 'unresolved', 'outside_semantic_model')
+  WHERE l.resolution IN ('exact', 'case_normalised', 'alias', 'unresolved', 'outside_semantic_model')
   UNION ALL
   SELECT f.owner_id, 2,
          CASE WHEN substr(f.tail, 1, 1) = 'f' AND instr(f.tail, '.') > 0 THEN CAST(substr(f.tail, 2) AS INTEGER) ELSE 0 END, '',

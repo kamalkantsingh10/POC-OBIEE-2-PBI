@@ -18,8 +18,11 @@ import obi2pbi.in.xml.XmlNode;
  *
  * <p>The keys of the table are rows of their own (deliberate difference 29).
  *
- * <p>Not read, and therefore reported in {@code unparsed.csv}: the sort-order link of a column, and the
- * references to the table's sources (they are counted, not followed).
+ * <p>A column's custom sort order is the column it names (Story 10.3); a link that does not resolve leaves
+ * the cell empty, with no error row, as for the descriptor column.
+ *
+ * <p>Not read, and therefore reported in {@code unparsed.csv}: the references to the table's sources (they
+ * are counted, not followed).
  */
 public final class LogicalTableReader implements ObjectReader {
 
@@ -124,7 +127,9 @@ public final class LogicalTableReader implements ObjectReader {
                     columnId, rpdId, tableId, column.attr("name"), column.attr("isWriteable"), measure != null,
                     TimeSeries.used(derived, mapping), sourceCount, 0, derived, mapping,
                     // Difference 37: the column that holds the identifier this column is the text of.
-                    context.index.resolve(column.attr("descriptorIDRef"))));
+                    context.index.resolve(column.attr("descriptorIDRef")),
+                    // Story 10.3: the column whose values give this one's sort order.
+                    context.index.resolve(column.attr("customSortOrderRef"))));
             context.parsed(COLUMN);
 
             if (measure == null) {

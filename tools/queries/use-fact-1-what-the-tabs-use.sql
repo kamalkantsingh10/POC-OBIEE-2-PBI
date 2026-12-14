@@ -9,7 +9,7 @@ WITH cols AS (
      linked AS (
        -- a report uses the subject area when one of its columns is linked to a presentation column of it
        SELECT DISTINCT l.analysis_id AS report FROM report_lineage l
-        WHERE l.resolution IN ('exact', 'case_normalised') AND l.presentation_column_id IN (SELECT row_id FROM cols)),
+        WHERE l.resolution IN ('exact', 'case_normalised', 'alias') AND l.presentation_column_id IN (SELECT row_id FROM cols)),
      built AS (
        SELECT DISTINCT l.analysis_id AS report FROM report_lineage l WHERE l.subject_area_id = :area),
      placed AS (

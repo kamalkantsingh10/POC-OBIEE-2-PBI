@@ -308,7 +308,7 @@ class StatusTest(Case):
         self.assertEqual(("", "design the tab", "Design a tab"), (t6["waits_for"], t6["next_step"], t6["menu_item"]))
         self.put("dashboards/d-2/t6/to-be-tab.md", REVIEWED + "\n## Unresolved fields\n\nNone.\n")
         t6 = self.by_folder(self.table(self.status(knowledge)[3])[1])["dashboards/d-2/t6"]
-        self.assertEqual(("0", "write the tab's test plan", "Sivagami", "Write a test plan"),
+        self.assertEqual(("0", "write the tab's test plan", "Sivagami", "Write a test plan for a subject area or a tab"),
                          (t6["unresolved_fields"], t6["next_step"], t6["agent"], t6["menu_item"]))
         self.put("dashboards/d-2/t6/test-plan.md", REVIEWED + "\n")
         t6 = self.by_folder(self.table(self.status(knowledge)[3])[1])["dashboards/d-2/t6"]
@@ -462,7 +462,7 @@ class PartsTest(unittest.TestCase):
 
     def test_every_next_step_names_an_item_of_the_menu_of_its_agent(self):
         menu = ["Take stock of the estate", "Describe a subject area", "Review a document", "Trace a tab",
-                "Record decisions on a tab's matches", "Design a subject area", "Design a tab", "Write a test plan",
+                "Record decisions on a tab's matches", "Design a subject area", "Design a tab", "Write a test plan for a subject area or a tab",
                 "Create dummy data for a subject area", "Write a MEPIC with its stories", "Show where everything stands",
                 "Take in answers to open questions, and closings of findings", "Build the semantic layer",
                 "Prepare the comparison with legacy (semantic layer)", "Compare the results (semantic layer)",

@@ -28,9 +28,20 @@ public final class Variable implements Row {
     public final boolean redacted;
     /** The default value in its three forms; empty when {@link #redacted}. */
     public final Expression expression;
+    /**
+     * The variable's description, exactly as written; empty when it has none (Story 10.3). Not withheld
+     * with the value: it says what the variable is for, not what it holds.
+     */
+    public final String description;
 
     public Variable(String rowId, String rpdId, String name, String isSession, String initBlockId,
             String securityMask, boolean redacted, Expression expression) {
+        this(rowId, rpdId, name, isSession, initBlockId, securityMask, redacted, expression, "");
+    }
+
+    public Variable(String rowId, String rpdId, String name, String isSession, String initBlockId,
+            String securityMask, boolean redacted, Expression expression, String description) {
+        this.description = description;
         this.rowId = rowId;
         this.rpdId = rpdId;
         this.name = name;

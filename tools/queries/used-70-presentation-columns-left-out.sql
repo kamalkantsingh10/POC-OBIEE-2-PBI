@@ -8,7 +8,7 @@
 -- empty: None: a tab uses every presentation column of the subject area.
 SELECT t.name AS "presentation table", c.name AS "presentation column",
        nullif((SELECT count(DISTINCT l.analysis_id) FROM report_lineage l
-                WHERE l.presentation_column_id = c.row_id AND l.resolution IN ('exact', 'case_normalised')), 0) AS "reports on no tab that use it",
+                WHERE l.presentation_column_id = c.row_id AND l.resolution IN ('exact', 'case_normalised', 'alias')), 0) AS "reports on no tab that use it",
        c.row_id AS cite
 FROM presentation_columns c
 JOIN presentation_tables t ON t.row_id = c.table_id

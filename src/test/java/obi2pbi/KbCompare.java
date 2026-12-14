@@ -54,7 +54,7 @@ import obi2pbi.in.kb.CsvTable;
  * Without table names, every table in the generated manifest is compared, and reference tables with rows
  * for the estate that were not generated are listed. Exit code 0 when no difference is left unexplained,
  * 1 otherwise. {@code --source} is the estate folder that was extracted (default {@code estates/<estate>});
- * it is read only to check differences 7, 8, 9, 10, 19, 21 and 26 to 37. Difference 22 is checked against the two
+ * it is read only to check differences 7, 8, 9, 10, 19, 21 and 26 to 43. Difference 22 is checked against the two
  * {@code lineage} tables.
  */
 public final class KbCompare {
@@ -502,10 +502,14 @@ public final class KbCompare {
                     number = 19;
                 } else if (table.equals("unparsed") && explainsUndecodedName(sides, shared, row)) {
                     number = 21;
+                } else if (table.equals("unparsed") && explainsOutOfScope(sides, shared, row, true)) {
+                    number = 44;
                 } else if (table.equals(FILTERS) && explainsSavedFilterRow(sides, shared, row)) {
                     number = 9;
                 } else if (table.equals("errors") && explainsSavedFilterError(sides, shared, row)) {
                     number = 9;
+                } else if (table.equals("errors") && explainsDuplicateInNewTable(sides, shared, row) != 0) {
+                    number = explainsDuplicateInNewTable(sides, shared, row);
                 } else if (table.equals("coverage") && explainsKeyCoverage(sides, shared, row) != 0) {
                     number = explainsKeyCoverage(sides, shared, row);
                 } else if (table.equals("coverage") && cell(shared, row, "object_type").equals(CatalogSource.EXPR)
@@ -537,7 +541,7 @@ public final class KbCompare {
             }
         } else if (table.equals("unparsed")) {
             for (String[] row : missingRows) {
-                int number = explainsNowRead(sides, shared, row, "0");
+                int number = explainsOutOfScope(sides, shared, row, false) ? 44 : explainsNowRead(sides, shared, row, "0");
                 if (number != 0) {
                     explainedRows.put(row, number);
                 }
@@ -621,6 +625,10 @@ public final class KbCompare {
         if (table.equals(REPORT_LINEAGE) && name.equals("reference_text")) {
             return explainsCopiedFormula(sides, columns, reference, generated, column) ? 8 : 0;
         }
+        if (table.equals(REPORT_LINEAGE) && ALIAS_LINK_COLUMNS.contains(name)
+                && explainsAliasLink(sides, columns, reference, generated)) {
+            return 41;
+        }
         if (table.equals(REPORT_LINEAGE) && (name.equals("logical_column_id") || name.equals("physical_column_id"))) {
             return explainsLineageChoice(sides, columns, reference, generated, column) ? 22 : 0;
         }
@@ -628,6 +636,9 @@ public final class KbCompare {
             return explainsWholeText(sides, table, columns, reference, generated, column) ? 8 : 0;
         }
         if (table.equals("unparsed") && name.equals("occurrences")) {
+            if (cell(columns, reference, "kind").equals("not_a_catalog_object")) {
+                return explainsOutOfScope(sides, columns, reference, false) ? 44 : 0;
+            }
             return explainsNowRead(sides, columns, reference, generated[column]);
         }
         if (table.equals("coverage") && name.equals("skipped") && columns.contains("object_type")
@@ -999,6 +1010,202 @@ public final class KbCompare {
             }
         }
         return false;
+    }
+
+    /** The cells of {@code report_lineage} a link made through an alias changes (difference 41). */
+    private static final Set<String> ALIAS_LINK_COLUMNS = Set.of("subject_area_id", "presentation_column_id", "resolution",
+            "logical_column_id", "physical_column_id", "source_state");
+    private static final java.util.regex.Pattern BARE_REFERENCE = java.util.regex.Pattern.compile("\"([^\"]+)\"\\.\"([^\"]+)\"");
+
+    /**
+     * <b>Difference 41</b> ({@code report_lineage}): a report column, or its subject area, that the reference
+     * could not link and the generated row links through an alias the repository keeps (Story 10.3).
+     *
+     * <p>Worked out again here from the generated presentation tables, each object's name and aliases
+     * (the aliases themselves are checked against the files under the same difference): the subject area
+     * the criteria block names (quotes taken off) must be found by name or, only failing that, be an alias
+     * of exactly one subject area; that must be the generated {@code subject_area_id}. The reference row
+     * must say {@code unresolved}. When the generated row says {@code alias}, the formula must be
+     * {@code "Table"."Column"} and exactly one presentation column must fit when names or aliases count,
+     * none by name alone, as written or, failing that, ignoring letter case; it must be the generated
+     * {@code presentation_column_id}, and the logical and physical column and source state must be those
+     * of its first {@code lineage} row (none: {@code computed_not_sourced}). When it says
+     * {@code ambiguous}, more than one must fit and none be named. When it says {@code unresolved}, only the
+     * subject area may differ.
+     */
+    static boolean explainsAliasLink(Sides sides, List<String> columns, String[] reference, String[] generated)
+            throws IOException {
+        if (!cell(columns, reference, "resolution").equals("unresolved")) {
+            return false;
+        }
+        AliasIndex index = aliasIndex(sides);
+        String area = stripQuotes(cell(columns, generated, "subject_area"));
+        Set<String> areaIds = index.areas(area);
+        String areaId = areaIds.size() == 1 ? areaIds.iterator().next() : "";
+        if (!areaId.equals(cell(columns, generated, "subject_area_id"))) {
+            return false;
+        }
+        String resolution = cell(columns, generated, "resolution");
+        String presentationId = cell(columns, generated, "presentation_column_id");
+        java.util.regex.Matcher bare = BARE_REFERENCE.matcher(cell(columns, generated, "reference_text").strip());
+        if (resolution.equals("unresolved")) {
+            return presentationId.isEmpty() && !cell(columns, reference, "subject_area_id").equals(areaId);
+        }
+        if (area.isEmpty() || !bare.matches() || !index.byName(area, bare.group(1), bare.group(2)).isEmpty()) {
+            return false;
+        }
+        Set<String> fit = index.byAlias(area, bare.group(1), bare.group(2));
+        if (resolution.equals("ambiguous")) {
+            return fit.size() > 1 && presentationId.isEmpty() && cell(columns, generated, "source_state").isEmpty();
+        }
+        if (!resolution.equals("alias") || fit.size() != 1 || !fit.contains(presentationId)) {
+            return false;
+        }
+        List<String[]> logical = lineageRows(generatedTable(sides, "lineage"), sides.estate, presentationId, "logical_column_id");
+        List<String[]> physical = lineageRows(generatedTable(sides, "lineage"), sides.estate, presentationId, "physical_column_id");
+        if (logical.isEmpty()) {
+            return cell(columns, generated, "source_state").equals("computed_not_sourced")
+                    && cell(columns, generated, "logical_column_id").isEmpty() && cell(columns, generated, "physical_column_id").isEmpty();
+        }
+        int first = 0;
+        for (int i = 1; i < logical.size(); i++) {
+            if (obi2pbi.core.Text.compareCodePoints(logical.get(i)[0], logical.get(first)[0]) < 0) {
+                first = i;
+            }
+        }
+        return cell(columns, generated, "source_state").equals("sourced")
+                && cell(columns, generated, "logical_column_id").equals(logical.get(first)[1])
+                && cell(columns, generated, "physical_column_id").equals(physical.get(first)[1]);
+    }
+
+    private static String stripQuotes(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && text.charAt(start) == '"') {
+            start++;
+        }
+        while (end > start && text.charAt(end - 1) == '"') {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    /** The generated presentation layer by name and by alias, for {@link #explainsAliasLink}. */
+    static final class AliasIndex {
+        /** Per presentation column: {row_id, area names, table names, column names}; the name first in each list. */
+        final List<Object[]> columns = new ArrayList<>();
+        /** Per subject area: {row_id, name, aliases}. */
+        final List<Object[]> areas = new ArrayList<>();
+
+        /** The subject areas of that name, exactly or ignoring case; failing both, those with that alias, the same way. */
+        Set<String> areas(String name) {
+            for (int pass = 0; pass < 4; pass++) {
+                Set<String> found = new java.util.LinkedHashSet<>();
+                for (Object[] area : areas) {
+                    @SuppressWarnings("unchecked")
+                    List<String> names = pass < 2 ? List.of((String) area[1]) : (List<String>) area[2];
+                    for (String candidate : names) {
+                        if (pass % 2 == 0 ? candidate.equals(name) : candidate.equalsIgnoreCase(name)) {
+                            found.add((String) area[0]);
+                        }
+                    }
+                }
+                if (!found.isEmpty()) {
+                    // By name, the last one read wins, as in the jar; by alias every one counts.
+                    return pass < 2 ? Set.of(new ArrayList<>(found).get(found.size() - 1)) : found;
+                }
+            }
+            return Set.of();
+        }
+
+        Set<String> byName(String area, String table, String column) {
+            return fits(area, table, column, false);
+        }
+
+        Set<String> byAlias(String area, String table, String column) {
+            return fits(area, table, column, true);
+        }
+
+        /**
+         * The columns that fit, as written or, failing that, ignoring case. By alias: at least one part an
+         * alias, and only those needing the fewest aliases (a part that fits by name counts as a name).
+         */
+        @SuppressWarnings("unchecked")
+        private Set<String> fits(String area, String table, String column, boolean aliases) {
+            for (boolean ignoreCase : new boolean[] {false, true}) {
+                Map<String, Integer> found = new LinkedHashMap<>();
+                for (Object[] c : columns) {
+                    int[] hit = {match((List<String>) c[1], area, ignoreCase, aliases), match((List<String>) c[2], table, ignoreCase, aliases),
+                            match((List<String>) c[3], column, ignoreCase, aliases)};
+                    int used = (hit[0] > 0 ? 1 : 0) + (hit[1] > 0 ? 1 : 0) + (hit[2] > 0 ? 1 : 0);
+                    if (hit[0] >= 0 && hit[1] >= 0 && hit[2] >= 0 && (aliases ? used > 0 : true)) {
+                        found.put((String) c[0], used);
+                    }
+                }
+                if (!found.isEmpty()) {
+                    int fewest = java.util.Collections.min(found.values());
+                    Set<String> best = new java.util.LinkedHashSet<>();
+                    found.forEach((id, used) -> {
+                        if (used == fewest) {
+                            best.add(id);
+                        }
+                    });
+                    return best;
+                }
+            }
+            return Set.of();
+        }
+
+        /** 0 when the name fits, n when the n-th alias does (and the name does not), -1 when nothing does. */
+        private static int match(List<String> names, String wanted, boolean ignoreCase, boolean aliases) {
+            for (int i = 0; i < (aliases ? names.size() : 1); i++) {
+                if (ignoreCase ? names.get(i).equalsIgnoreCase(wanted) : names.get(i).equals(wanted)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+    }
+
+    private static AliasIndex aliasIndex(Sides sides) throws IOException {
+        // Built afresh each time from the cached tables, so a rewritten table is always seen.
+        AliasIndex index = new AliasIndex();
+        Map<String, List<String>> areaNames = new java.util.HashMap<>();
+        CsvTable areas = generatedTable(sides, "presentation_subject_areas");
+        for (String[] row : estateRows(areas, sides.estate)) {
+            List<String> aliases = splitAliases(areas.value(row, "aliases"));
+            index.areas.add(new Object[] {areas.value(row, "row_id"), areas.value(row, "name"), aliases});
+            areaNames.put(areas.value(row, "row_id"), withName(areas.value(row, "name"), aliases));
+        }
+        Map<String, List<List<String>>> tableNames = new java.util.HashMap<>();
+        CsvTable tables = generatedTable(sides, "presentation_tables");
+        for (String[] row : estateRows(tables, sides.estate)) {
+            List<String> area = areaNames.get(tables.value(row, "subject_area_id"));
+            if (area != null) {
+                tableNames.put(tables.value(row, "row_id"),
+                        List.of(area, withName(tables.value(row, "name"), splitAliases(tables.value(row, "aliases")))));
+            }
+        }
+        CsvTable presentation = generatedTable(sides, "presentation_columns");
+        for (String[] row : estateRows(presentation, sides.estate)) {
+            List<List<String>> owner = tableNames.get(presentation.value(row, "table_id"));
+            if (owner != null) {
+                index.columns.add(new Object[] {presentation.value(row, "row_id"), owner.get(0), owner.get(1),
+                        withName(presentation.value(row, "name"), splitAliases(presentation.value(row, "aliases")))});
+            }
+        }
+        return index;
+    }
+
+    private static List<String> splitAliases(String cell) {
+        return cell.isEmpty() ? List.of() : Arrays.asList(cell.split(" \\| ", -1));
+    }
+
+    private static List<String> withName(String name, List<String> aliases) {
+        List<String> all = new ArrayList<>();
+        all.add(name);
+        all.addAll(aliases);
+        return all;
     }
 
     /** Row identifier and one column's value of every lineage row of a presentation column. */
@@ -1439,6 +1646,74 @@ public final class KbCompare {
             }
         }
         return malformed && Files.isRegularFile(file);
+    }
+
+    // ------------------------------------------------------------------ difference 44
+
+    /**
+     * True when an {@code unparsed} row that differs is explained by difference 44: BI Publisher reports and
+     * data models are one {@code out_of_scope} row per folder, and their files are no longer reported one
+     * by one.
+     *
+     * <p>An extra {@code out_of_scope} row is explained when the estate's catalog has a folder at that
+     * decoded path, of that type, holding exactly that many files (see {@link CatalogSource.Publisher}). A
+     * {@code not_a_catalog_object} row that went or whose count fell is explained when, over the estate,
+     * the reference's count of such files less the generated count is exactly the number of files under BI
+     * Publisher folders that are not XML. An {@code unmodelled_type} row of a type that went, or whose count
+     * and example changed (a missing or extra row), is explained when the reference's count of objects of
+     * that type less the generated count is exactly the number of files under BI Publisher folders whose
+     * root element is that type. Without the estate folder nothing is explained.
+     *
+     * @param extra true for a row only the generated table has, false for one only the reference has or
+     *              whose count differs
+     */
+    static boolean explainsOutOfScope(Sides sides, List<String> columns, String[] row, boolean extra)
+            throws IOException {
+        CatalogSource catalog = sides.source == null ? null : CatalogSource.of(sides.source);
+        if (catalog == null || !columns.contains("kind") || !columns.contains("object_type")
+                || !columns.contains("detail") || !columns.contains("occurrences")) {
+            return false;
+        }
+        CatalogSource.Publisher publisher = catalog.publisher();
+        String kind = cell(columns, row, "kind");
+        String type = cell(columns, row, "object_type");
+        if (kind.equals("out_of_scope")) {
+            String folder = cell(columns, row, "detail");
+            return extra && type.equals(publisher.types.get(folder))
+                    && cell(columns, row, "occurrences").equals(String.valueOf(publisher.files.get(folder)));
+        }
+        if (kind.equals("not_a_catalog_object")) {
+            return !extra && publisher.notXml > 0
+                    && fewer(sides, "not_a_catalog_object", null) == publisher.notXml;
+        }
+        if (kind.equals("unmodelled_type")) {
+            int expected = publisher.roots.getOrDefault(type, 0);
+            return expected > 0 && fewer(sides, "unmodelled_type", type) == expected;
+        }
+        return false;
+    }
+
+    /** The reference's occurrences of one kind (and object type, when given) less the generated ones, over the estate. */
+    private static int fewer(Sides sides, String kind, String type) throws IOException {
+        return occurrences(referenceTable(sides, "unparsed"), sides.estate, kind, type)
+                - occurrences(generatedTable(sides, "unparsed"), sides.estate, kind, type);
+    }
+
+    private static int occurrences(CsvTable table, String estate, String kind, String type) {
+        if (table.indexOf("kind") < 0 || table.indexOf("object_type") < 0 || table.indexOf("occurrences") < 0) {
+            return 0;
+        }
+        int total = 0;
+        for (String[] row : estateRows(table, estate)) {
+            if (table.value(row, "kind").equals(kind) && (type == null || table.value(row, "object_type").equals(type))) {
+                try {
+                    total += Integer.parseInt(table.value(row, "occurrences"));
+                } catch (NumberFormatException e) {
+                    return Integer.MIN_VALUE;
+                }
+            }
+        }
+        return total;
     }
 
     // ------------------------------------------------------------------ difference 7
@@ -1959,11 +2234,11 @@ public final class KbCompare {
         }
     }
 
-    // ------------------------------------------------------------------ differences 28 to 32
+    // ------------------------------------------------------------------ differences 28 to 43
 
     /** The tables differences 28, 29 and 30 add, each with its number. The reference has no such tables. */
     static final Map<String, Integer> NEW_TABLES = Map.of("physical_keys", 28, "logical_keys", 29, "logical_level_keys", 30,
-            "lts_tables", 34, "lts_joins", 34);
+            "lts_tables", 34, "lts_joins", 34, "init_block_queries", 38, "roles", 42);
     private static final Map<String, List<String>> NEW_TABLE_HEADERS = Map.of(
             "physical_keys", List.of("row_id", "rpd_id", "table_id", "name", "columns"),
             "logical_keys", List.of("row_id", "rpd_id", "logical_table_id", "name", "is_primary", "columns"),
@@ -1971,17 +2246,24 @@ public final class KbCompare {
                     "is_for_drill_down", "columns"),
             "lts_tables", List.of("row_id", "rpd_id", "source_id", "position", "physical_table_id"),
             "lts_joins", List.of("row_id", "rpd_id", "source_id", "source_table_id", "position", "join_type", "cardinality",
-                    "table1_id", "table2_id", "physical_join_id"));
+                    "table1_id", "table2_id", "physical_join_id"),
+            "init_block_queries", List.of("row_id", "rpd_id", "init_block_id", "database_type", "query_text"),
+            "roles", List.of("row_id", "rpd_id", "name", "display_name", "description", "child_role_ids"));
     /** The columns the jar adds at the end of a table the reference has, in order. */
-    static final Map<String, List<String>> ADDED_COLUMNS = Map.of(
-            "physical_tables", List.of("description", "member_key_column_id", "parent_key_column_id", "distance_column_id",
-                    "leaf_column_id"),
-            "physical_columns", List.of("scale", "position", "source_column_id"),
-            "logical_tables", List.of("is_lookup_table"),
-            "logical_columns", List.of("descriptor_id_column_id"),
-            "logical_table_sources", List.of("closure_table_id"),
-            "logical_levels", List.of("child_level_ids", "parent_level_ids"),
-            "logical_dimensions", List.of("is_time"));
+    static final Map<String, List<String>> ADDED_COLUMNS = Map.ofEntries(
+            Map.entry("physical_tables", List.of("description", "member_key_column_id", "parent_key_column_id",
+                    "distance_column_id", "leaf_column_id")),
+            Map.entry("physical_columns", List.of("scale", "position", "source_column_id")),
+            Map.entry("logical_tables", List.of("is_lookup_table")),
+            Map.entry("logical_columns", List.of("descriptor_id_column_id", "sort_column_id")),
+            Map.entry("logical_table_sources", List.of("closure_table_id")),
+            Map.entry("logical_levels", List.of("child_level_ids", "parent_level_ids", "column_ids", "preferred_drill_level_ids")),
+            Map.entry("logical_dimensions", List.of("is_time")),
+            // Story 10.3.
+            Map.entry("init_blocks", List.of("predecessor_ids", "description", "is_row_wise")),
+            Map.entry("presentation_columns", List.of("aliases")),
+            Map.entry("presentation_hierarchies", List.of("aliases")),
+            Map.entry("variables", List.of("description")));
     /** {@code <table>.<column>} to the difference that adds the column. */
     static final Map<String, Integer> ADDED_NUMBER = addedNumbers();
 
@@ -2000,16 +2282,26 @@ public final class KbCompare {
         numbers.put("logical_levels.child_level_ids", 35);
         numbers.put("logical_levels.parent_level_ids", 35);
         numbers.put("logical_dimensions.is_time", 32);
+        numbers.put("init_blocks.predecessor_ids", 38);
+        numbers.put("init_blocks.description", 38);
+        numbers.put("init_blocks.is_row_wise", 38);
+        numbers.put("logical_levels.column_ids", 39);
+        numbers.put("logical_levels.preferred_drill_level_ids", 39);
+        numbers.put("logical_columns.sort_column_id", 40);
+        numbers.put("presentation_columns.aliases", 41);
+        numbers.put("presentation_hierarchies.aliases", 41);
+        numbers.put("variables.description", 43);
         return numbers;
     }
 
     /**
-     * <b>Differences 28, 29, 30 and 34</b>, a table the reference does not have: returns the difference's number
+     * <b>Differences 28, 29, 30, 34, 38 and 42</b>, a table the reference does not have: returns the difference's number
      * when the generated table is right on <b>every</b> row, or 0.
      *
      * <p>The rows the table must hold are worked out by {@link KeySource} from the estate's own files, read
      * with the JDK's parser and not by the jar: one row per key of a physical table, of a logical table, or
-     * of a level of a dimension, with the Row identifier built from the names in the files, the key's name,
+     * of a level of a dimension (or per table and join of a source, per query of an init block, per named
+     * role), with the Row identifier built from the names in the files, the key's name,
      * its flags as written, and its columns one per line in source order. The generated table must have
      * exactly the expected header and exactly those rows, cell for cell, no more and no fewer. An estate
      * with no repository half must have an empty table. Without the estate folder nothing is explained.
@@ -2028,14 +2320,43 @@ public final class KbCompare {
         KeySource.Facts facts = KeySource.of(sides.source, sides.estate);
         Map<String, String[]> expected = facts == null ? Map.of() : table.equals("physical_keys") ? facts.physicalKeys
                 : table.equals("logical_keys") ? facts.logicalKeys : table.equals("logical_level_keys") ? facts.levelKeys
-                        : table.equals("lts_tables") ? facts.sourceTables : facts.sourceJoins;
+                        : table.equals("lts_tables") ? facts.sourceTables : table.equals("lts_joins") ? facts.sourceJoins
+                                : table.equals("init_block_queries") ? facts.initBlockQueries : facts.roles;
         List<String[]> rows = estateRows(generated, sides.estate);
-        if (rows.size() != generated.rows.size() || rows.size() != expected.size()) {
+        // Story 10.3: rows the files give one identifier (two roles of one name) are checked as a group.
+        boolean groups = table.equals("init_block_queries") || table.equals("roles");
+        int expectedRows = 0;
+        for (Map.Entry<String, String[]> entry : expected.entrySet()) {
+            expectedRows += groups && entry.getValue() == null && facts != null
+                    ? facts.allRows.getOrDefault(table + "|" + entry.getKey(), List.of()).size() : 1;
+        }
+        if (rows.size() != generated.rows.size() || rows.size() != expectedRows) {
             return 0;
         }
         Set<String> seen = new HashSet<>();
+        Map<String, List<String[]>> left = new java.util.HashMap<>();
         for (String[] row : rows) {
             String[] wanted = expected.get(row[0]);
+            if (wanted == null && groups && expected.containsKey(row[0])) {
+                List<String[]> group = left.computeIfAbsent(row[0],
+                        k -> new ArrayList<>(facts.allRows.getOrDefault(table + "|" + k, List.of())));
+                boolean matched = false;
+                for (int g = 0; g < group.size() && !matched; g++) {
+                    String[] candidate = group.get(g);
+                    boolean same = true;
+                    for (int i = 0; i < header.size(); i++) {
+                        same &= row[i].equals(i == 1 ? sides.estate : candidate[i]);
+                    }
+                    if (same) {
+                        group.remove(g);
+                        matched = true;
+                    }
+                }
+                if (!matched) {
+                    return 0;
+                }
+                continue;
+            }
             if (wanted == null || !seen.add(row[0])) {
                 return 0;
             }
@@ -2049,7 +2370,27 @@ public final class KbCompare {
     }
 
     /**
-     * <b>Differences 31, 32 and 35 to 37</b>, columns the jar adds to a table the reference has: true when
+     * <b>Differences 38 and 42</b>, in {@code errors}: an added {@code duplicate_identifier} row about a new
+     * table, where the estate's own files give two of its rows the one identifier (the sample has two roles
+     * named {@code BISystem}). Returns the difference's number, or 0. {@link KeySource} marks such an
+     * identifier; nothing else is taken on trust.
+     */
+    static int explainsDuplicateInNewTable(Sides sides, List<String> columns, String[] row) throws IOException {
+        String table = cell(columns, row, "object_type");
+        if (!cell(columns, row, "kind").equals("duplicate_identifier") || !List.of("roles", "init_block_queries").contains(table)) {
+            return 0;
+        }
+        KeySource.Facts facts = KeySource.of(sides.source, sides.estate);
+        if (facts == null) {
+            return 0;
+        }
+        Map<String, String[]> rows = table.equals("roles") ? facts.roles : facts.initBlockQueries;
+        String id = cell(columns, row, "source_id");
+        return rows.containsKey(id) && rows.get(id) == null ? NEW_TABLES.get(table) : 0;
+    }
+
+    /**
+     * <b>Differences 31, 32, 35 to 41 and 43</b>, columns the jar adds to a table the reference has: true when
      * every added column is right on <b>every</b> row compared. The values are worked out by
      * {@link KeySource} from the estate's own files: a column's scale and its place in its table, the
      * column an alias column stands for, a dimension's time flag, a level's children and parents, the four
@@ -2087,7 +2428,7 @@ public final class KbCompare {
     }
 
     /**
-     * <b>Differences 28 to 37</b>, in {@code unparsed}: says which of them explains a count of unread
+     * <b>Differences 28 to 43</b>, in {@code unparsed}: says which of them explains a count of unread
      * content that is lower in the generated table (or gone from it), or 0 when none does.
      *
      * <p>The reference read no key of a physical or logical table, of a level only the first column of the
@@ -2129,7 +2470,7 @@ public final class KbCompare {
      */
     static int explainsKeyCoverage(Sides sides, List<String> columns, String[] row) throws IOException {
         String type = cell(columns, row, "object_type");
-        if (sides.source == null || !List.of("PhysicalKey", "LogicalKey", "Link", "Join").contains(type)
+        if (sides.source == null || !List.of("PhysicalKey", "LogicalKey", "Link", "Join", "DBMapItem").contains(type)
                 || !cell(columns, row, "layer").equals("rpd") || !cell(columns, row, "skipped").equals("0")) {
             return 0;
         }
@@ -2138,10 +2479,12 @@ public final class KbCompare {
             return 0;
         }
         // Difference 34 counts each table and each join of a source the same way, as Link and Join.
+        // Difference 38 counts each query of an init block as DBMapItem.
         int expected = type.equals("PhysicalKey") ? facts.physicalKeyCount : type.equals("LogicalKey")
-                ? facts.logicalKeyCount + facts.levelKeyCount : type.equals("Link") ? facts.linkCount : facts.joinCount;
+                ? facts.logicalKeyCount + facts.levelKeyCount : type.equals("Link") ? facts.linkCount
+                        : type.equals("Join") ? facts.joinCount : facts.queryCount;
         return expected > 0 && cell(columns, row, "parsed").equals(Integer.toString(expected))
-                ? (type.equals("PhysicalKey") ? 28 : type.equals("LogicalKey") ? 29 : 34) : 0;
+                ? (type.equals("PhysicalKey") ? 28 : type.equals("LogicalKey") ? 29 : type.equals("DBMapItem") ? 38 : 34) : 0;
     }
 
     // ------------------------------------------------------------------ difference 19

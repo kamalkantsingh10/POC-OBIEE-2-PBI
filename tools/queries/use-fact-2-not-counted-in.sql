@@ -11,7 +11,7 @@ WITH cols AS (
          FROM dashboard_contents x JOIN dashboard_pages p ON p.row_id = x.container_id),
      linked AS (
        SELECT DISTINCT l.analysis_id AS report, l.presentation_column_id AS col FROM report_lineage l
-        WHERE l.resolution IN ('exact', 'case_normalised') AND l.presentation_column_id IN (SELECT row_id FROM cols)),
+        WHERE l.resolution IN ('exact', 'case_normalised', 'alias') AND l.presentation_column_id IN (SELECT row_id FROM cols)),
      mine AS (
        -- the reports on a tab that are built on the subject area
        SELECT DISTINCT l.analysis_id AS report FROM report_lineage l

@@ -37,7 +37,7 @@ public final class PresentationLayerTest {
 
         CsvTable columns = TestSupport.table(kb, "presentation_columns");
         Check.equal(List.of("row_id", "rpd_id", "table_id", "name", "logical_column_id", "override_logical_name",
-                "display_name"), columns.header, "columns");
+                "display_name", "aliases"), columns.header, "columns, with aliases at the end (difference 41)");
         Check.equal(List.of("testrpd::pres::Sample Sales SA.Facts.Margin", "testrpd::pres::Sample Sales SA.Facts.Total Revenue"),
                 TestSupport.column(columns, "row_id"), "identifiers: <estate>::pres::<subject area>.<table>.<column>");
         String[] total = TestSupport.row(columns, "name", "Total Revenue");
@@ -120,6 +120,8 @@ public final class PresentationLayerTest {
         Check.equal("", columns.value(broken, "logical_column_id"), "a link that does not resolve leaves the cell empty");
         Check.equal("true", columns.value(broken, "override_logical_name"), "the rest of the row is kept");
         Check.equal("", columns.value(TestSupport.row(columns, "name", "No Link"), "logical_column_id"), "no link at all");
+        Check.equal("A column's alias", columns.value(TestSupport.row(columns, "name", "Good"), "aliases"), "a column's alias (difference 41)");
+        Check.equal("", columns.value(broken, "aliases"), "no alias");
 
         CsvTable errors = TestSupport.table(kb, "errors");
         Check.equal(4, errors.rows.size(), "four errors: " + TestSupport.column(errors, "source_id"));
@@ -137,6 +139,7 @@ public final class PresentationLayerTest {
 
         Check.equal(0, TestSupport.table(kb, "lineage").rows.size(), "no source maps anything here, so no lineage");
         CsvTable unparsed = TestSupport.table(kb, "unparsed");
-        Check.equal(1, TestSupport.rows(unparsed, "detail", "Alias@name").size(), "the column's alias is not read, and says so");
+        Check.equal(0, TestSupport.rows(unparsed, "detail", "Alias@name").size(), "the column's alias is read now (Story 10.3)");
+        Check.equal(0, TestSupport.rows(unparsed, "detail", "Alias").size(), "and so is the element");
     }
 }

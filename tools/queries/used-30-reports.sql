@@ -10,7 +10,7 @@ WITH mine AS (
        SELECT DISTINCT l.analysis_id AS report, l.presentation_column_id AS col
        FROM report_lineage l
        JOIN kb_used_start s ON s."table" = 'presentation_columns' AND s.row_id = l.presentation_column_id
-       WHERE l.resolution IN ('exact', 'case_normalised')),
+       WHERE l.resolution IN ('exact', 'case_normalised', 'alias')),
      placed AS (
        SELECT DISTINCT c.container_id AS tab, c.target_id AS report
        FROM dashboard_contents c JOIN dashboard_pages p ON p.row_id = c.container_id

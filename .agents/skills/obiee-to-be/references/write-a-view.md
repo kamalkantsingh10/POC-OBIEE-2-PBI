@@ -1,6 +1,6 @@
 # Write one reporting view
 
-One reporting view per OBIEE business table (a logical table), written **before** any subject area is designed, by a helper of its own, in a fresh context (Story 8.12, AD-38). Every subject area that uses the business table then points to this one view. The coordinator ("Write the views", `../../obiee-migration/references/write-the-views.md`) gives you one view; you write it, check it, and report. You touch no other view's files.
+One reporting view per OBIEE business table (a logical table), written **before** any subject area is designed, by a helper of its own, in a fresh context (Story 8.12, AD-38). Every subject area that uses the business table then points to this one view. The coordinator ("Write the views of a subject area", `../../obiee-migration/references/write-the-views.md`) gives you one view; you write it, check it, and report. You touch no other view's files.
 
 ## What you are given
 
@@ -14,16 +14,16 @@ One reporting view per OBIEE business table (a logical table), written **before*
 - What `python tools/kb.py unit <unit-id> --area "<area>" --used` prints (the **printout**) is your only source of facts about OBIEE. Never open a file under `knowledge/`.
 - **Gold names come from Data Engineering**, in `artifacts/subject-areas/<area-folder>/gold-names.csv` (`<area-folder>`: the area's name in lower case, every run of other characters than letters and digits as one hyphen): the row of a database table (`obiee_column` empty) gives `gold_table`; the row of a column gives `gold_column`. Match `obiee_schema` and `obiee_table` to the printout's database table (an alias by its own name). For a source defined by an SQL query, the tables the query reads are the ones that need gold names.
 - **No gold name, no view.** If a gold table or a gold column the view needs is not filled in (or the file is missing), write nothing and report `blocked`, with the list of the database tables and columns whose gold names are missing. The view is written when Data Engineering has filled them in. Never write a placeholder or a guess.
-- **You write four files and nothing else**, all in `artifacts/shared-views/`: `<view>.md` (the description), `<view>.sql` (the CREATE VIEW), `<view>.test.sql` (its data test) and `open-questions/<view>.md`. If `<view>.md` exists already, stop and report it: it is not yours to write again.
+- **You write four files and nothing else**, all in the view's own folder, `artifacts/shared-views/<view>/` (create it): `<view>.md` (the description), `<view>.sql` (the CREATE VIEW), `<view>.test.sql` (its data test) and `open-questions.md`. Nothing of the view goes at the top of `artifacts/shared-views/`. If `<view>/<view>.md` exists already, stop and report it: it is not yours to write again.
 - **Like for like.** The view does what OBIEE's logical table source does: the same tables, the same joins of the same kind, the same filter. You decide nothing that changes a result. Where OBIEE leaves a choice open, write it as OBIEE does it and ask an open question.
 
 ## Steps
 
-1. **Read the team's rules:** `custom_instructions/naming-conventions.md` (every rule that is set; one that says `Not set yet` is not applied: its default holds), the section "Reporting views" of `custom_instructions/to-be-design.md`, and the build settings of `custom_instructions/semantic-layer.md` (the schema of the views, the schema of gold, the SQL dialect).
+1. **Read the team's rules:** `custom_instructions/create-logical-layer.md`, all of it, the team's own sections included (every rule that is set; one that says `Not set yet` is not applied: its default holds), the section "What goes to Data Engineering" of `custom_instructions/to-be-design.md`, and the build settings of `custom_instructions/semantic-layer.md` (the schema of the views, the schema of gold, the SQL dialect).
 2. **Find and print the unit.** Run `python tools/kb.py units --area "<area>"`; the business table's unit is the line of kind `logical_table` whose title names it. Print it whole: `python tools/kb.py unit <unit-id> --area "<area>" --used` (a unit in parts: each part with `--part <n>`). Read every line.
 3. **Gold names.** Look up every database table and column the view reads in `gold-names.csv`. One missing: stop, report `blocked` (rules above).
 4. **Write the four files**, in the forms below.
-5. **Check:** `python tools/kb.py check-doc artifacts/shared-views/<view>.md`. It checks the four files together and must print `findings:   0`. Correct them until it does; `malformed_view` says what is wrong.
+5. **Check:** `python tools/kb.py check-doc artifacts/shared-views/<view>/<view>.md`. It checks the four files together and must print `findings:   0`. Correct them until it does; `malformed_view` says what is wrong.
 6. **Report:** `written` or `blocked` (with the missing gold names); the view's name, its number of columns, the tables it reads and how they are joined, its open questions (number and title), the line `findings:` of `check-doc`, and anything in these instructions you found unclear.
 
 ## `<view>.md`, the description (no SQL)
@@ -58,7 +58,7 @@ Written by you, with the gold names, in the team's SQL dialect, and commented so
 -- =====================================================================================
 -- View:      reporting.vw_customer
 -- Replaces:  the OBIEE business table "Customer" (business model SALES)
--- Written from the description vw_customer.md. Open questions: Q1 (open-questions/vw_customer.md).
+-- Written from the description vw_customer.md. Open questions: Q1 (open-questions.md).
 -- =====================================================================================
 -- Joins, as OBIEE's source DIM_CUSTOMERS joins them:
 --   DIM_CUSTOMERS to DIM_GEO, LeftOuter in OBIEE, so LEFT JOIN: every customer is kept,
@@ -89,7 +89,7 @@ SELECT DISTINCT customer, country FROM reporting.vw_customer;
 
 The subject area is one that shows the business table (`shared-views.csv` lists them); the OBIEE query selects the presentation columns of the view's columns, as that subject area's printout names them; the view query the same columns in the same order, `SELECT DISTINCT`, from the view with its schema as the script creates it; `Keys:` the number of columns. A view column with no presentation column is left out of both queries, and said so in an open question.
 
-## `open-questions/<view>.md`
+## `open-questions.md`
 
 ````
 # Open questions of vw_customer

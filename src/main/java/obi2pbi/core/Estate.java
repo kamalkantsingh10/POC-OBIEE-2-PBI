@@ -46,8 +46,10 @@ public final class Estate {
 
     public final List<Variable> variables = new ArrayList<>();
     public final List<InitBlock> initBlocks = new ArrayList<>();
+    public final List<InitBlockQuery> initBlockQueries = new ArrayList<>();
     /** Privileges, and the row filters added by {@link SecurityRule#collectRowFilters}. */
     public final List<SecurityRule> securityRules = new ArrayList<>();
+    public final List<Role> roles = new ArrayList<>();
 
     /** Web Catalog: dashboards, their pages, and the references each holds. */
     public final List<Dashboard> dashboards = new ArrayList<>();
@@ -125,6 +127,8 @@ public final class Estate {
         lists.put("presentation_level_columns", presentationLevelColumns);
         lists.put("variables", variables);
         lists.put("init_blocks", initBlocks);
+        lists.put("init_block_queries", initBlockQueries);
+        lists.put("roles", roles);
         lists.put("security_rules", securityRules);
         lists.put("dashboards", dashboards);
         lists.put("dashboard_pages", dashboardPages);
@@ -169,6 +173,8 @@ public final class Estate {
         presentationLevelColumns.addAll(other.presentationLevelColumns);
         variables.addAll(other.variables);
         initBlocks.addAll(other.initBlocks);
+        initBlockQueries.addAll(other.initBlockQueries);
+        roles.addAll(other.roles);
         securityRules.addAll(other.securityRules);
         dashboards.addAll(other.dashboards);
         dashboardPages.addAll(other.dashboardPages);

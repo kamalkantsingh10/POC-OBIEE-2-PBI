@@ -47,15 +47,21 @@ public final class VariablesAndSecurityTest {
         Path work = TestSupport.work("var-plain");
         Path estate = work.resolve("vars");
         String sql = " select -1,\n  'x' from DUAL where \"A\" = 'VALUEOF(NQ_SESSION.USER)' ";
-        TestSupport.object(estate, "InitBlock", "ib.xml", "<InitBlock mdsid=\"mib\" name=\"Set Year (=2020)\" refreshPeriod=\"3600\" isSessionVar=\"true\" isEnabled=\"false\""
+        TestSupport.object(estate, "InitBlock", "ib.xml", "<InitBlock mdsid=\"mib\" name=\"Set Year (=2020)\" isRowWiseInit=\"true\" refreshPeriod=\"3600\" isSessionVar=\"true\" isEnabled=\"false\""
                 + NS + " connectionPoolRef=\"x\"><InitString><![CDATA[" + sql + "]]></InitString>"
-                + "<DBMapItem name=\"DefaultMulDB\"><Value><![CDATA[select 2 from dual]]></Value></DBMapItem></InitBlock>");
+                + "<DBMapItem name=\"DefaultMulDB\"><Value><![CDATA[select 2 from dual]]></Value></DBMapItem>"
+                + "<DBMapItem name=\"Oracle9i\"><Value><![CDATA[ select 3\n from dual ]]></Value></DBMapItem>"
+                + "<DBMapItem name=\" \"><Value>select 4</Value></DBMapItem>"
+                + "<RefPredecessors><RefInitBlock predecessorRef=\"" + BASE + "InitBlock/empty.xml#mie\"/>"
+                + "<RefInitBlock predecessorRef=\"" + BASE + "InitBlock/gone.xml#nothing\"/></RefPredecessors>"
+                + "<Description><![CDATA[ Sets the year.\nRuns first. ]]></Description></InitBlock>");
         TestSupport.object(estate, "InitBlock", "empty.xml", "<InitBlock mdsid=\"mie\" name=\"Empty\"" + NS + "/>");
         TestSupport.object(estate, "InitBlock", "unnamed.xml", "<InitBlock mdsid=\"miu\"" + NS + "/>");
         // The variable's file sorts after nothing it needs: its init block is found whatever the order.
         TestSupport.object(estate, "Variable", "a.xml", variable("mva", "CURRENT_YEAR", " isSessionVar=\"true\" securityMask=\"2\""
                 + " initBlockRef=\"" + BASE + "InitBlock/ib.xml#mib\"", " TIMESTAMP '2001-12-01 00:00:00'", " TIMESTAMP '2001-12-01 00:00:00'"));
-        TestSupport.object(estate, "Variable", "b.xml", variable("mvb", "REGION", " initBlockRef=\"" + BASE + "InitBlock/gone.xml#nothing\"", "=1+1", "=1+1"));
+        TestSupport.object(estate, "Variable", "b.xml", variable("mvb", "REGION", " initBlockRef=\"" + BASE + "InitBlock/gone.xml#nothing\"", "=1+1", "=1+1")
+                .replace("<Expr ", "<Description><![CDATA[The user's region. ]]></Description><Expr "));
         TestSupport.object(estate, "Variable", "c.xml", variable("mvc", "Passed", "", null, null));
         TestSupport.object(estate, "Variable", "d.xml", "<Variable mdsid=\"mvd\" name=\"Uses Another\"" + NS + "><Expr><ExprText>VALUEOF(%1) + %2</ExprText>"
                 + "<ObjectRefList><RefObject objectRef=\"" + BASE + "Variable/b.xml#mvb\"/><RefObject objectRef=\"" + BASE + "Variable/gone.xml#nothing\"/></ObjectRefList></Expr></Variable>");
@@ -65,8 +71,8 @@ public final class VariablesAndSecurityTest {
         Check.equal(3, TestSupport.extract(estate, kb).exit, "exit 3: the estate has errors on purpose");
 
         CsvTable blocks = TestSupport.table(kb, "init_blocks");
-        Check.equal(List.of("row_id", "rpd_id", "name", "refresh_period", "is_session", "is_enabled", "init_string"), blocks.header,
-                "columns as in the reference, without the guard columns");
+        Check.equal(List.of("row_id", "rpd_id", "name", "refresh_period", "is_session", "is_enabled", "init_string", "predecessor_ids",
+                "description", "is_row_wise"), blocks.header, "columns as in the reference, without the guard columns, and three at the end (difference 38)");
         Check.equal(List.of("vars::var::init.Empty", "vars::var::init.Set Year (=2020)"), TestSupport.column(blocks, "row_id"), "identifiers: <estate>::var::init.<name>");
         String[] block = TestSupport.row(blocks, "name", "Set Year (=2020)");
         Check.equal(sql, blocks.value(block, "init_string"), "the query exactly as written: leading space, line break, quotes, trailing space");
@@ -76,10 +82,34 @@ public final class VariablesAndSecurityTest {
         String[] empty = TestSupport.row(blocks, "name", "Empty");
         Check.equal("", blocks.value(empty, "init_string"), "a block with no query is still a row");
         Check.equal("", blocks.value(empty, "is_enabled"), "an absent flag is empty, not 'false'");
+        Check.equal("vars::var::init.Empty\n", blocks.value(block, "predecessor_ids"),
+                "the blocks that run first, in source order; one that is not found leaves an empty line");
+        Check.equal(" Sets the year.\nRuns first. ", blocks.value(block, "description"), "the description exactly as written");
+        Check.equal("", blocks.value(empty, "predecessor_ids") + blocks.value(empty, "description"), "none of either is empty");
+        Check.equal("true", blocks.value(block, "is_row_wise"), "a row-wise block, the flag as written");
+        Check.equal("", blocks.value(empty, "is_row_wise"), "an absent flag is empty, not 'false'");
+
+        // Difference 38: the query for each type of database, a row of its own.
+        CsvTable queries = TestSupport.table(kb, "init_block_queries");
+        Check.equal(List.of("row_id", "rpd_id", "init_block_id", "database_type", "query_text"), queries.header, "init_block_queries columns");
+        String ib = "vars::var::init.Set Year (=2020)";
+        Check.equal(List.of(ib + "#DefaultMulDB", ib + "#Oracle9i", ib + "#query2"), TestSupport.column(queries, "row_id"),
+                "<block>#<database type>; a type that is blank is numbered by its place instead");
+        String[] oracle = TestSupport.row(queries, "row_id", ib + "#Oracle9i");
+        Check.equal(ib, queries.value(oracle, "init_block_id"), "its block");
+        Check.equal("Oracle9i", queries.value(oracle, "database_type"), "the database type as written");
+        Check.equal(" select 3\n from dual ", queries.value(oracle, "query_text"), "the query exactly as written");
+        Check.equal(" ", queries.value(TestSupport.row(queries, "row_id", ib + "#query2"), "database_type"), "a blank type is kept as written");
+        CsvTable coverage = TestSupport.table(kb, "coverage");
+        Check.equal("3", coverage.value(TestSupport.row(coverage, "object_type", "DBMapItem"), "parsed"), "each query is counted");
 
         CsvTable variables = TestSupport.table(kb, "variables");
         Check.equal(List.of("row_id", "rpd_id", "name", "is_session", "init_block_id", "security_mask", "redacted", "expr_text",
-                "expr_text_desc", "expr_refs"), variables.header, "columns as in the reference, without the guard columns");
+                "expr_text_desc", "expr_refs", "description"), variables.header,
+                "columns as in the reference, without the guard columns, and the description at the end (difference 43)");
+        Check.equal("The user's region. ", variables.value(TestSupport.row(variables, "name", "REGION"), "description"),
+                "a variable's description exactly as written");
+        Check.equal("", variables.value(TestSupport.row(variables, "name", "CURRENT_YEAR"), "description"), "none is empty");
         Check.equal(List.of("vars::var::CURRENT_YEAR", "vars::var::Passed", "vars::var::REGION", "vars::var::Uses Another"),
                 TestSupport.column(variables, "row_id"), "identifiers: <estate>::var::<name>");
         String[] year = TestSupport.row(variables, "name", "CURRENT_YEAR");
@@ -104,7 +134,10 @@ public final class VariablesAndSecurityTest {
 
         CsvTable unparsed = TestSupport.table(kb, "unparsed");
         Check.equal(0, TestSupport.rows(unparsed, "kind", "redacted_value").size(), "nothing was withheld");
-        Check.equal(1, TestSupport.rows(unparsed, "detail", "Value#text").size(), "the per-database query is not read, and says so");
+        for (String detail : new String[] {"Value#text", "DBMapItem@name", "RefInitBlock@predecessorRef", "Description#text", "Description",
+                "InitBlock@isRowWiseInit"}) {
+            Check.equal(0, TestSupport.rows(unparsed, "detail", detail).size(), "read now (Story 10.3): " + detail);
+        }
         Check.equal(1, TestSupport.rows(unparsed, "detail", "InitBlock@connectionPoolRef").size(), "nor is the connection pool");
         Check.equal(List.of(), SchemaTest.valueProblems(kb), "every declared link holds");
     }
@@ -304,7 +337,9 @@ public final class VariablesAndSecurityTest {
         TestSupport.object(estate, "PresentationCatalog", "sa.xml", "<PresentationCatalog mdsid=\"msa\" name=\"Area\"" + NS + "/>");
 
         TestSupport.object(estate, "Group", "g.xml", "<Group mdsid=\"mg\" name=\"Role A\" displayName=\"Role A shown\" guid=\"RoleA\"" + NS + "/>");
-        TestSupport.object(estate, "Group", "idle.xml", "<Group mdsid=\"mgi\" name=\"Role Idle\" displayName=\"Idle shown\"" + NS + "/>");
+        TestSupport.object(estate, "Group", "idle.xml", "<Group mdsid=\"mgi\" name=\"Role Idle\" displayName=\"Idle shown\"" + NS + ">"
+                + "<Description><![CDATA[ Reads nothing yet.]]></Description><RefChildGroups><RefGroup groupRef=\"" + BASE + "Group/g.xml#mg\"/>"
+                + "<RefGroup groupRef=\"" + BASE + "Group/gone.xml#nothing\"/></RefChildGroups></Group>");
         TestSupport.object(estate, "Group", "unnamed.xml", "<Group mdsid=\"mgu\"" + NS + "/>");
         TestSupport.object(estate, "QueryPrivilege", "qp.xml", "<QueryPrivilege mdsid=\"mqp\" name=\"QueryPriv_1\"" + NS + "/>");
         // The object privilege's file is read before the package it names; reading order must not matter.
@@ -385,8 +420,23 @@ public final class VariablesAndSecurityTest {
         CsvTable unparsed = TestSupport.table(kb, "unparsed");
         Check.equal(1, TestSupport.rows(unparsed, "detail", "PrivilegePackage@userRef").size(), "a grant to a user is a known gap");
         Check.equal(1, TestSupport.rows(unparsed, "detail", "QueryPrivilegeMapping@databaseRef").size(), "so is the database of a query privilege");
-        Check.equal("1", unparsed.value(TestSupport.row(unparsed, "detail", "Group@displayName"), "occurrences"),
-                "and the display name of the role no privilege package points at; the other role's is read (difference 27)");
+        Check.equal(0, TestSupport.rows(unparsed, "detail", "Group@displayName").size(),
+                "every role's display name is read now, for roles (difference 42), not only the one a package points at (27)");
+        for (String detail : new String[] {"Description", "Description#text", "RefChildGroups", "RefGroup", "RefGroup@groupRef"}) {
+            Check.equal(0, TestSupport.rows(unparsed, "detail", detail).size(), "read now (Story 10.3): " + detail);
+        }
+
+        // Difference 42: one row per named role.
+        CsvTable roles = TestSupport.table(kb, "roles");
+        Check.equal(List.of("row_id", "rpd_id", "name", "display_name", "description", "child_role_ids"), roles.header, "roles columns");
+        Check.equal(List.of("sec::sec::Role A", "sec::sec::Role Idle"), TestSupport.column(roles, "row_id"),
+                "identifiers: <estate>::sec::<role name>; the unnamed role has no row");
+        String[] idle = TestSupport.row(roles, "name", "Role Idle");
+        Check.equal("Idle shown", roles.value(idle, "display_name"), "the display name of a role no package points at");
+        Check.equal(" Reads nothing yet.", roles.value(idle, "description"), "the description exactly as written");
+        Check.equal("sec::sec::Role A\n", roles.value(idle, "child_role_ids"), "the nested roles; one that is not found leaves an empty line");
+        String[] roleA = TestSupport.row(roles, "name", "Role A");
+        Check.equal("Role A shown|", roles.value(roleA, "display_name") + "|" + roles.value(roleA, "child_role_ids"), "a role with no nested role");
         Check.equal(0, TestSupport.rows(unparsed, "detail", "Group@guid").size(), "as is its guid");
         Check.equal(1, TestSupport.rows(unparsed, "detail", "qp.xml").size(), "the query privilege file is reported whole");
     }

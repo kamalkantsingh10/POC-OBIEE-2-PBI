@@ -18,13 +18,13 @@ to-be-model.spec.check.csv:
     decided         the spec gives a value where the item leaves it open ("none until Q<n>")
     open_unknown    the spec leaves a value open with a question the item does not name
     reference       a model table, column, home table or level names something the spec does not hold; a
-                    view the design points to has no file in artifacts/shared-views/
+                    view the design points to has no file in artifacts/shared-views/vw_<name>/
 
-A design's view item that says 'View: [view:vw_<name>]' is read together with that file of
-artifacts/shared-views/ (AD-36): the file's text is the item's text, and its column rows C01, C02 ... are the
-item's columns T<nn>.C01, T<nn>.C02 .... Such a view must be reviewed, its spec entry says "shared": true,
-and the spec's view_sha256 holds the file's checksum (otherwise not_reviewed, spec_form, stale). Its data must
-be confirmed: its file says 'Data confirmed: <date>' (AD-38; otherwise view_not_confirmed).
+A design's view item that says 'View: [view:vw_<name>]' is read together with that view's description,
+artifacts/shared-views/vw_<name>/vw_<name>.md (AD-36, Story 10.8): the file's text is the item's text, and its
+column rows C01, C02 ... are the item's columns T<nn>.C01, T<nn>.C02 .... Such a view must be reviewed, its
+spec entry says "shared": true, and the spec's view_sha256 holds the file's checksum (otherwise not_reviewed,
+spec_form, stale). Its data must be confirmed: its file says 'Data confirmed: <date>' (AD-38; otherwise view_not_confirmed).
 
 With --partial (a MEPIC's story builds the model a part at a time, Story 8.14), an item of the design with no
 entry in the spec is not item_missing but still to do: it is listed as "to_do" in the check file and does
@@ -41,6 +41,7 @@ import os
 import re
 
 import kb_store
+import kb_views
 from kb_store import Stop
 
 DESIGN = "to-be-model.md"
@@ -117,7 +118,7 @@ class DesignText:
             named = VIEW_POINTER.findall(self.items[ident])
             if not named:
                 continue
-            view_path = os.path.join(folder, named[0] + ".md")
+            view_path = kb_views.view_path(folder, named[0])
             if not os.path.isfile(view_path):
                 self.views[named[0]] = (ident, None, None)
                 continue
@@ -214,7 +215,7 @@ def check_spec(design, spec, partial=False):
     shas = spec.get("view_sha256") or {}
     for name, (ident, sha, status) in sorted(design.views.items()):
         if sha is None:
-            check.add("reference", ident, "%s points to %s, which has no file %s/%s.md" % (ident, name, SHARED_VIEWS, name))
+            check.add("reference", ident, "%s points to %s, which has no file %s" % (ident, name, kb_views.shown(name)))
             continue
         if not status.startswith("Status: reviewed"):
             check.add("not_reviewed", ident, "the view %s is not reviewed (its status line: '%s')" % (name, status))

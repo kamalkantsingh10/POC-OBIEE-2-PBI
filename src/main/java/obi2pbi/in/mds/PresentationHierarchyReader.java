@@ -14,7 +14,9 @@ import obi2pbi.in.xml.XmlNode;
  *
  * <p>A parent-child hierarchy has no levels; its one column sits on the hierarchy itself.
  *
- * <p>Not read, and therefore reported in {@code unparsed.csv}: aliases and the display-name flags.
+ * <p>The hierarchy's aliases are kept as a table's are (Story 10.3).
+ *
+ * <p>Not read, and therefore reported in {@code unparsed.csv}: the display-name flags.
  */
 public final class PresentationHierarchyReader implements ObjectReader {
 
@@ -97,7 +99,7 @@ public final class PresentationHierarchyReader implements ObjectReader {
         context.estate.presentationHierarchies.add(new PresentationHierarchy(
                 hierarchyId, rpdId, context.index.resolve(root.attr("containerRef")), root.attr("name"),
                 context.index.resolve(root.attr("logicalDimensionRef")), levels.size(),
-                ownDisplayColumn(root, context)));
+                ownDisplayColumn(root, context), Expressions.aliases(root)));
         context.parsed(HIERARCHY);
     }
 

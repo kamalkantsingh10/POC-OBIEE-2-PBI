@@ -13,8 +13,15 @@ final class CatalogObject {
     final XmlNode root;
     /** The object's Row identifier; set just before its reader runs. */
     String rowId;
+    /** True when the file is under a BI Publisher folder: counted, never reported as unmodelled. */
+    final boolean outOfScope;
 
     CatalogObject(String path, XmlNode root) {
+        this(path, root, false);
+    }
+
+    CatalogObject(String path, XmlNode root, boolean outOfScope) {
+        this.outOfScope = outOfScope;
         this.path = path;
         this.type = root.tag();
         this.root = root;

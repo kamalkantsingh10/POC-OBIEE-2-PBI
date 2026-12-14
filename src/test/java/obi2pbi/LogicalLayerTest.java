@@ -48,8 +48,9 @@ public final class LogicalLayerTest {
         CsvTable columns = TestSupport.table(kb, "logical_columns");
         Check.equal(List.of("row_id", "rpd_id", "table_id", "name", "is_writeable", "is_measure", "source_count",
                 "mapped_source_count", "time_series", "derived_expr_text", "derived_expr_text_desc",
-                "derived_expr_refs", "mapping_expr_text", "mapping_expr_text_desc", "mapping_expr_refs", "descriptor_id_column_id"),
-                columns.header, "columns as in the reference, without the guard columns, and descriptor_id_column_id at the end (difference 37)");
+                "derived_expr_refs", "mapping_expr_text", "mapping_expr_text_desc", "mapping_expr_refs", "descriptor_id_column_id",
+                "sort_column_id"), columns.header, "columns as in the reference, without the guard columns, then descriptor_id_column_id "
+                        + "(difference 37) and sort_column_id (difference 40) at the end");
         Check.equal(List.of(fact + ".Negative Margin", fact + ".Revenue"), TestSupport.column(columns, "row_id"), "columns");
         String[] revenue = TestSupport.row(columns, "name", "Revenue");
         Check.equal("true", columns.value(revenue, "is_measure"), "Revenue is a measure");

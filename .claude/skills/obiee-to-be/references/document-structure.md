@@ -47,7 +47,7 @@ Empty allowed: "yes, as recorded" where the printout says nullable true; otherwi
 | `0000-summary.md` | Status line, title, opening table, `## The design in one page` | last, from the notes |
 | `0<nnn>-overview.md` | `## What this design covers` | from the unit `overview` |
 | `1000-new-tables.md` | `## New tables and views` and its introduction | at the start |
-| `1<nnn>-table-….md` | One `### T<nn>. vw_<logical table>`: the pointer to the business table's view in `artifacts/shared-views/` | from each business table unit (with the `3<nnn>` part; the view itself is written before the design, `write-a-view.md`) |
+| `1<nnn>-table-….md` | One `### T<nn>. vw_<logical table>`: the pointer to the business table's view in `artifacts/shared-views/vw_<name>/` | from each business table unit (with the `3<nnn>` part; the view itself is written before the design, `write-a-view.md`) |
 | `2000-semantic-model.md` | `## Semantic model` and its introduction | at the start |
 | `2<nnn>-joins.md` | `### Relationships` | from the unit `joins` |
 | `3000-measures.md` | `### Measures` and its introduction | at the start |
@@ -113,12 +113,12 @@ The gold names come from `artifacts/subject-areas/<area-folder>/gold-names.csv` 
 
 Write the database tables before the business tables (the writing order does): their notes lines give the views the gold names and keys.
 
-### logical_table: the view (in `artifacts/shared-views/`), its pointer `### T<nn>. vw_<name>` (part `1<nnn>`), then `#### Model table <name>` and its measures (part `3<nnn>`)
+### logical_table: the view (in `artifacts/shared-views/vw_<name>/`), its pointer `### T<nn>. vw_<name>` (part `1<nnn>`), then `#### Model table <name>` and its measures (part `3<nnn>`)
 
-**The view is written first, not here.** Every reporting view is written, reviewed and proven by its data before any subject area is designed ("Write the views", AD-38), one file per business table in `artifacts/shared-views/`, by `write-a-view.md` (beside this file). Your design only points to it.
+**The view is written first, not here.** Every reporting view is written, reviewed and proven by its data before any subject area is designed ("Write the views of a subject area", AD-38), one folder per business table in `artifacts/shared-views/` (`vw_<name>/`), by `write-a-view.md` (beside this file). Your design only points to it.
 
-1. **Find it.** In `artifacts/shared-views/shared-views.csv`, the row whose `subject` is the business table's marker; its `view_file` names the view (`vw_<name>`). Read `artifacts/shared-views/vw_<name>.md` and its questions, `artifacts/shared-views/open-questions/vw_<name>.md`.
-2. **No view, or a view not reviewed: stop the design.** Record nothing for this unit and tell the user that the views must be written first ("Write the views"), naming the business table. A design is not built on a missing or draft view.
+1. **Find it.** In `artifacts/shared-views/shared-views.csv`, the row whose `subject` is the business table's marker; its `view_file` names the view (`vw_<name>`). Read `artifacts/shared-views/vw_<name>/vw_<name>.md` and its questions, `artifacts/shared-views/vw_<name>/open-questions.md`.
+2. **No view, or a view not reviewed: stop the design.** Record nothing for this unit and tell the user that the views must be written first ("Write the views of a subject area"), naming the business table. A design is not built on a missing or draft view.
 3. **Check it against your printout:** its columns (`C01`, `C02` …), source, joins and filter. A difference is an open question of **your** design ("The view vw_<name> differs from this subject area's printout: …"); nothing in the view's files changes. A question the view asks is not asked again: point to it ("asked in [view:vw_<name>], Q<n>").
 
 **The pointer, in your design** (part `1<nnn>-<unit-id>.md`): the view's item, with no columns of its own. `T<nn>.C<nn>` in your design means that column of the view (`T03.C04` is `C04` of vw_fact_target).

@@ -1,20 +1,23 @@
 package obi2pbi.in.mds;
 
+import java.util.ArrayList;
+import java.util.List;
 import obi2pbi.core.Identifiers;
+import obi2pbi.core.Role;
 import obi2pbi.in.xml.XmlNode;
 
 /**
- * Reads {@code Group} files (application roles). A role has no row of its own: it is given an identifier
- * so that references to it resolve, and it is counted. Its name reaches {@code security_rls.role} through
- * the privilege packages that point at it.
+ * Reads {@code Group} files (application roles). Since Story 10.3 each named role is a row of
+ * {@code roles}: its name, display name, description and the roles nested inside it. Its name also reaches
+ * {@code security_rls.role} through the privilege packages that point at it.
  *
  * <p>A role with no name is passed over without an error, as in the reference implementation.
  *
- * <p>The display name and guid of a role that holds a privilege package are read by
+ * <p>The display name and guid of a role that holds a privilege package are also read by
  * {@link PrivilegePackageReader}, which follows the package's link to the role (deliberate difference 27).
  *
- * <p>Not read, and therefore reported in {@code unparsed.csv}: the display name and guid of a role no
- * privilege package with a query privilege points at, the description and the roles nested inside a role.
+ * <p>Not read, and therefore reported in {@code unparsed.csv}: the guid of a role no privilege package
+ * with a query privilege points at.
  */
 public final class GroupReader implements ObjectReader {
 
@@ -39,8 +42,20 @@ public final class GroupReader implements ObjectReader {
 
     @Override
     public void read(XmlNode root, ReadContext context) {
-        if (context.index.identifierOf(root) != null) {
-            context.parsed(GROUP);
+        String rowId = context.index.identifierOf(root);
+        if (rowId == null) {
+            return;
         }
+        List<String> children = new ArrayList<>();
+        XmlNode list = root.firstChild("RefChildGroups");
+        if (list != null) {
+            for (XmlNode ref : list.children("RefGroup")) {
+                children.add(context.index.resolve(ref.attr("groupRef")));
+            }
+        }
+        XmlNode description = root.firstChild("Description");
+        context.estate.roles.add(new Role(rowId, context.rpdId, root.attr("name"), root.attr("displayName"),
+                description == null ? "" : description.text(), children));
+        context.parsed(GROUP);
     }
 }

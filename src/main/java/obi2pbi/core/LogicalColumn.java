@@ -32,6 +32,12 @@ public final class LogicalColumn implements Row {
      */
     public final String descriptorIdColumnId;
 
+    /**
+     * The logical column whose values give this column's sort order, when the source names one (Story
+     * 10.3). Empty otherwise, and when the link did not resolve.
+     */
+    public final String sortColumnId;
+
     public LogicalColumn(String rowId, String rpdId, String tableId, String name, String isWriteable,
             boolean isMeasure, List<String> timeSeries, int sourceCount, int mappedSourceCount,
             Expression derived, Expression mapping) {
@@ -42,7 +48,15 @@ public final class LogicalColumn implements Row {
     public LogicalColumn(String rowId, String rpdId, String tableId, String name, String isWriteable,
             boolean isMeasure, List<String> timeSeries, int sourceCount, int mappedSourceCount,
             Expression derived, Expression mapping, String descriptorIdColumnId) {
+        this(rowId, rpdId, tableId, name, isWriteable, isMeasure, timeSeries, sourceCount, mappedSourceCount,
+                derived, mapping, descriptorIdColumnId, "");
+    }
+
+    public LogicalColumn(String rowId, String rpdId, String tableId, String name, String isWriteable,
+            boolean isMeasure, List<String> timeSeries, int sourceCount, int mappedSourceCount,
+            Expression derived, Expression mapping, String descriptorIdColumnId, String sortColumnId) {
         this.descriptorIdColumnId = descriptorIdColumnId;
+        this.sortColumnId = sortColumnId;
         this.rowId = rowId;
         this.rpdId = rpdId;
         this.tableId = tableId;
@@ -59,7 +73,7 @@ public final class LogicalColumn implements Row {
     /** The same column with another count of sources that map it. */
     public LogicalColumn withMappedSourceCount(int count) {
         return new LogicalColumn(rowId, rpdId, tableId, name, isWriteable, isMeasure, timeSeries, sourceCount,
-                count, derived, mapping, descriptorIdColumnId);
+                count, derived, mapping, descriptorIdColumnId, sortColumnId);
     }
 
     @Override

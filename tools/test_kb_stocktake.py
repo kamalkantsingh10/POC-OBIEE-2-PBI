@@ -137,6 +137,24 @@ def write_estate(knowledge, tables):
     return knowledge
 
 
+def add_unparsed(knowledge, rows):
+    """Appends rows (kind, object_type, detail, occurrences) to the estate's unparsed.csv."""
+    with open(os.path.join(knowledge, "full", "csv", "unparsed.csv"), "a", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, quoting=csv.QUOTE_ALL, lineterminator="\n")
+        for row in rows:
+            writer.writerow(("linked-estate",) + tuple(row))
+    return knowledge
+
+
+# BI Publisher: two reports and a data model under one top-level folder, a data model at the top, and a report
+# that holds a data model of its own (counted as its own data model).
+PUBLISHER = [("out_of_scope", "BI Publisher report", "05. published/a.xdo", "5"),
+             ("out_of_scope", "BI Publisher report", "05. published/b/c.xdo", "3"),
+             ("out_of_scope", "BI Publisher data model", "05. published/b/c.xdo/inner.xdm", "1"),
+             ("out_of_scope", "BI Publisher data model", "top.xdm", "2"),
+             ("not_a_catalog_object", "File", "PNG image \u2014 present in the tree, never a catalog object", "4")]
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.mkdtemp(prefix="kb-stocktake-")
@@ -279,19 +297,28 @@ class QueriesTest(Case):
     def test_the_reports_no_dashboard_places(self):
         self.assertEqual([("r5", "r/r5", "Alpha", "e::cat::r/r5")], kb_queries.run(self.db, "stocktake-80-reports-on-no-tab")[1])
 
+    def test_bi_publisher_is_counted_by_top_level_folder_with_a_total(self):
+        self.assertEqual([], kb_queries.run(self.db, "stocktake-90-bi-publisher")[1], "the hand-made estate has none")
+        db = self.database(add_unparsed(self.estate(name="publisher"), PUBLISHER))
+        names, rows = kb_queries.run(db, "stocktake-90-bi-publisher")
+        self.assertEqual(["top-level catalog folder", "reports", "data models"], names)
+        self.assertEqual([("(top of the catalog)", 0, 1), ("05. published", 2, 1), ("total", 2, 2)], rows)
+
 
 class DocumentTest(Case):
     def test_the_document_holds_every_section_and_exit_code_is_0(self):
         code, out, err, text = self.stocktake(self.estate())
         self.assertEqual((0, ""), (code, err))
-        self.assertIn("wrote %s (13 sections" % self.file, out)
+        self.assertIn("wrote %s (14 sections" % self.file, out)
         self.assertTrue(text.startswith("# Stocktake of the estate\n\n- Estate: linked-estate\n- Knowledge Base extracted at: 2026-12-11T00:00:00Z\n"))
         self.assertNotIn("cannot be proposed", text)
         self.assertEqual(["Counts", "Subject areas, and what depends on each", "Queried by reports, and not a subject area of this repository",
                           "Dashboards and tabs", "Reports placed on each tab", "Tabs that draw on more than one subject area",
                           "Proposed order of work", "Tabs each step frees", "Tabs no step frees", "Subject areas no report uses",
-                          "Presentation tables no report uses", "Presentation columns no report uses", "Reports no dashboard places"],
+                          "Presentation tables no report uses", "Presentation columns no report uses", "Reports no dashboard places",
+                          "Out of scope: BI Publisher"],
                          re.findall(r"^## (.*)$", text, re.MULTILINE))
+        self.assertIn("The catalog holds no BI Publisher report and no BI Publisher data model.", section(text, "Out of scope: BI Publisher"))
         order = section(text, "Proposed order of work")
         self.assertIn("How the order is worked out:", "\n".join(order))
         self.assertIn("Query: `stocktake-60-order`.", order)
@@ -362,6 +389,17 @@ class DocumentTest(Case):
             self.assertFalse([l for l in lines if l.startswith("|")], title)
         self.assertIn("No dashboard and no tab was extracted.", section(text, "Dashboards and tabs"))
         self.assertIn("| dashboards | 0 |", section(text, "Counts"))
+
+    def test_bi_publisher_is_counted_also_when_the_order_of_work_cannot_be_proposed(self):
+        tables = dict(ESTATE)
+        tables["report_lineage"] = [dict(row, resolution="unresolved", presentation_column_id="") for row in ESTATE["report_lineage"]]
+        code, out, err, text = self.stocktake(add_unparsed(self.estate(tables), PUBLISHER))
+        self.assertEqual(3, code)
+        lines = section(text, "Out of scope: BI Publisher")
+        self.assertIn("they move to Power BI paginated reports as a separate piece of work", "\n".join(lines))
+        self.assertIn("| 05. published | 2 | 1 |", lines)
+        self.assertIn("| total | 2 | 2 |", lines)
+        self.assertNotIn("Not worked out: see the top of this document.", lines)
 
     def test_with_a_catalog_and_no_report_column_linked_it_says_so_and_proposes_no_order(self):
         tables = dict(ESTATE)

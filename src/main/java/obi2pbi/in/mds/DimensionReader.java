@@ -20,8 +20,11 @@ import obi2pbi.in.xml.XmlNode;
  *
  * <p>Each level carries the levels it lists as its children and the levels that list it (difference 35).
  *
- * <p>Not read, and therefore reported in {@code unparsed.csv}: the preferred drill path, the columns a
- * level lists outside its keys, and a level's constant.
+ * <p>Since Story 10.3 each level also carries every logical column it lists outside its keys and the
+ * levels of its preferred drill path.
+ *
+ * <p>Not read, and therefore reported in {@code unparsed.csv}: a level's constant and its {@code isFDUC}
+ * flag (deliberately; see the port guide).
  */
 public final class DimensionReader implements ObjectReader {
 
@@ -110,7 +113,9 @@ public final class DimensionReader implements ObjectReader {
             context.estate.logicalLevels.add(new LogicalLevel(
                     levelId, rpdId, dimensionId, position, level.attr("name"), level.attr("memberCount"),
                     level.attr("isGTA").equals("true"), drillKeyColumn(level, context),
-                    children.getOrDefault(level, List.of()), parents.getOrDefault(levelId, List.of())));
+                    children.getOrDefault(level, List.of()), parents.getOrDefault(levelId, List.of()),
+                    references(level, "RefLogicalColumns", "RefLogicalColumn", "logicalColumnRef", context),
+                    references(level, "RefPreferredDrillDown", "RefLogicalLevel", "logicalLevelRef", context)));
             context.parsed(LEVEL);
 
             // Difference 30: every key of the level, with the flags as the source writes them.
@@ -141,6 +146,22 @@ public final class DimensionReader implements ObjectReader {
                 root.attr("isSkipped").equals("true"),
                 context.index.resolve(root.attr("defaultRootLevelRef")), levels.size(), root.attr("isTimeDim")));
         context.parsed(DIMENSION);
+    }
+
+    /**
+     * The Row identifiers a level's own list names, in source order: the {@code item} elements of its first
+     * direct {@code wrapper} child. An entry that does not resolve is empty; no error row is written.
+     */
+    private static List<String> references(XmlNode level, String wrapper, String item, String attribute,
+            ReadContext context) {
+        List<String> found = new ArrayList<>();
+        XmlNode list = level.firstChild(wrapper);
+        if (list != null) {
+            for (XmlNode ref : list.children(item)) {
+                found.add(context.index.resolve(ref.attr(attribute)));
+            }
+        }
+        return found;
     }
 
     /**

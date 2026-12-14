@@ -52,6 +52,16 @@ final class KeySource {
         /** The rows of lts_tables and lts_joins (difference 34), in the same form. */
         final Map<String, String[]> sourceTables = new TreeMap<>();
         final Map<String, String[]> sourceJoins = new TreeMap<>();
+        /** The rows of init_block_queries (difference 38) and roles (difference 42), in the same form. */
+        final Map<String, String[]> initBlockQueries = new TreeMap<>();
+        final Map<String, String[]> roles = new TreeMap<>();
+        /** How many init block queries the jar must count as read (difference 38). */
+        int queryCount;
+        /**
+         * For those two tables: every row the files give, by identifier, duplicates included (two roles of one
+         * name), so that rows sharing an identifier can still be checked one by one.
+         */
+        final Map<String, List<String[]>> allRows = new HashMap<>();
         /**
          * Table name, then Row identifier, to the cells of the columns the jar adds to that table, in
          * {@link KbCompare#ADDED_COLUMNS} order; null where two rows share an identifier.
@@ -112,6 +122,11 @@ final class KeySource {
         final List<Open> levels = new ArrayList<>();
         /** For a source table (Link): its row identifier. */
         int joins;
+        /** For a level (Story 10.3): the columns it lists and its preferred drill path, and whether each list was met. */
+        final List<String> levelColumns = new ArrayList<>();
+        final List<String> preferred = new ArrayList<>();
+        boolean sawColumns;
+        boolean sawPreferred;
 
         Open(String tag) {
             this.tag = tag;
@@ -167,6 +182,28 @@ final class KeySource {
         facts.difference.put(PHYSICAL_TABLE + "|unread_attribute|PhysicalColumn@sourceColumnRef", 37);
         facts.difference.put(LOGICAL_TABLE + "|unread_attribute|LogicalTable@isLookupTable", 37);
         facts.difference.put(LOGICAL_TABLE + "|unread_attribute|LogicalColumn@descriptorIDRef", 37);
+        // Story 10.3. RefLogicalLevel and RefLogicalColumn under a dimension keep the numbers above (35, 30):
+        // the one key cannot carry two, and what is left of them is counted here all the same.
+        for (String detail : List.of("unread_element|DBMapItem", "unread_attribute|DBMapItem@name", "unread_element|Value",
+                "unread_text|Value#text", "unread_element|RefPredecessors", "unread_element|RefInitBlock",
+                "unread_attribute|RefInitBlock@predecessorRef", "unread_element|Description", "unread_text|Description#text")) {
+            facts.difference.put(INIT_BLOCK + "|" + detail, 38);
+        }
+        facts.difference.put(INIT_BLOCK + "|unread_attribute|InitBlock@isRowWiseInit", 38);
+        facts.difference.put(DIMENSION + "|unread_element|RefLogicalColumns", 39);
+        facts.difference.put(DIMENSION + "|unread_element|RefPreferredDrillDown", 39);
+        facts.difference.put(LOGICAL_TABLE + "|unread_attribute|LogicalColumn@customSortOrderRef", 40);
+        for (String type : List.of(PRESENTATION_TABLE, HIERARCHY)) {
+            facts.difference.put(type + "|unread_element|Alias", 41);
+            facts.difference.put(type + "|unread_attribute|Alias@name", 41);
+        }
+        for (String detail : List.of("unread_attribute|Group@displayName", "unread_element|Description",
+                "unread_text|Description#text", "unread_element|RefChildGroups", "unread_element|RefGroup",
+                "unread_attribute|RefGroup@groupRef")) {
+            facts.difference.put(GROUP + "|" + detail, 42);
+        }
+        facts.difference.put(VARIABLE + "|unread_element|Description", 43);
+        facts.difference.put(VARIABLE + "|unread_text|Description#text", 43);
         for (String key : facts.difference.keySet()) {
             facts.remaining.put(key, 0);
         }
@@ -225,8 +262,238 @@ final class KeySource {
                 }
             }
         }
+        for (String type : List.of(INIT_BLOCK, GROUP, VARIABLE, PRESENTATION_TABLE, HIERARCHY)) {
+            Path folder = base.resolve(type);
+            if (!Files.isDirectory(folder)) {
+                continue;
+            }
+            List<Path> files;
+            try (Stream<Path> list = Files.list(folder)) {
+                files = list.filter(p -> p.toString().endsWith(".xml") && Files.isRegularFile(p)).sorted()
+                        .collect(Collectors.toList());
+            }
+            for (Path file : files) {
+                try (InputStream in = Files.newInputStream(file)) {
+                    readStory103(factory.createXMLStreamReader(in), type, estate, source, facts, resolver);
+                } catch (XMLStreamException e) {
+                    // A file that cannot be parsed gives no facts; what needs it stays unexplained.
+                }
+            }
+        }
         CACHE.put(cacheKey, facts);
         return facts;
+    }
+
+    static final String INIT_BLOCK = "InitBlock";
+    static final String GROUP = "Group";
+    static final String VARIABLE = "Variable";
+    static final String PRESENTATION_TABLE = "PresentationTable";
+    static final String HIERARCHY = "PresentationHierarchy";
+
+    /** One open element of a file read for Story 10.3. */
+    private static final class Frame {
+        final String tag;
+        /** The Row identifier of the object or part, or null when the jar makes no row of it. */
+        String id;
+        /** True when the jar reads this element (a list, a description, a query, an alias). */
+        boolean read;
+        /** Its text before the first child element, and whether that is still being collected. */
+        final StringBuilder text = new StringBuilder();
+        boolean collecting = true;
+        boolean sawDescription;
+        boolean sawList;
+        boolean sawValue;
+        int items;
+        String name = "";
+        String displayName = "";
+        String description = "";
+        String value = "";
+        final List<String> entries = new ArrayList<>();
+
+        Frame(String tag) {
+            this.tag = tag;
+        }
+    }
+
+    /**
+     * The facts behind differences 38 and 41 to 43 (Story 10.3), from the files of init blocks, roles,
+     * variables, presentation tables and presentation hierarchies: the rows and added cells the jar must
+     * write, and what it must still list as not read. Only the first description, list or query text of an
+     * element is read, as by the jar's {@code firstChild}.
+     */
+    private static void readStory103(XMLStreamReader xml, String type, String estate, Map<String, SourceElement> source,
+            Facts facts, Resolver resolver) throws XMLStreamException {
+        List<Frame> open = new ArrayList<>();
+        while (xml.hasNext()) {
+            int event = xml.next();
+            if (event == XMLStreamConstants.CHARACTERS || event == XMLStreamConstants.CDATA
+                    || event == XMLStreamConstants.SPACE) {
+                Frame top = open.isEmpty() ? null : open.get(open.size() - 1);
+                if (top != null && top.collecting) {
+                    top.text.append(xml.getText());
+                }
+                continue;
+            }
+            if (event == XMLStreamConstants.END_ELEMENT) {
+                Frame closed = open.remove(open.size() - 1);
+                closeStory103(closed, open.isEmpty() ? null : open.get(open.size() - 1), open.size(), type, facts);
+                continue;
+            }
+            if (event != XMLStreamConstants.START_ELEMENT) {
+                continue;
+            }
+            Frame parent = open.isEmpty() ? null : open.get(open.size() - 1);
+            if (parent != null) {
+                parent.collecting = false;
+            }
+            String tag = xml.getLocalName();
+            String name = attribute(xml, "name");
+            Frame here = new Frame(tag);
+            here.name = name;
+            int depth = open.size();
+            if (parent == null) {
+                here.id = rootIdentifier(type, estate, attribute(xml, "mdsid"), name, source);
+                if (type.equals(INIT_BLOCK)) {
+                    here.value = attribute(xml, "isRowWiseInit");
+                    if (here.id == null) {
+                        unread(facts, xml, "isRowWiseInit", INIT_BLOCK + "|unread_attribute|InitBlock@isRowWiseInit");
+                    }
+                }
+                if (type.equals(GROUP)) {
+                    here.displayName = attribute(xml, "displayName");
+                    if (here.id == null) {
+                        unread(facts, xml, "displayName", GROUP + "|unread_attribute|Group@displayName");
+                    }
+                }
+            } else if (tag.equals("Description") && !type.equals(PRESENTATION_TABLE) && !type.equals(HIERARCHY)) {
+                here.read = depth == 1 && parent.id != null && !parent.sawDescription;
+                if (depth == 1) {
+                    parent.sawDescription = true;
+                }
+                if (!here.read) {
+                    count(facts, type + "|unread_element|Description");
+                }
+            } else if (type.equals(INIT_BLOCK) && depth == 1 && tag.equals("DBMapItem")) {
+                here.read = parent.id != null;
+                if (here.read) {
+                    here.id = parent.id + "#" + (usable(name) ? name : "query" + parent.items);
+                    parent.items++;
+                } else {
+                    count(facts, INIT_BLOCK + "|unread_element|DBMapItem");
+                    unread(facts, xml, "name", INIT_BLOCK + "|unread_attribute|DBMapItem@name");
+                }
+            } else if (type.equals(INIT_BLOCK) && depth == 2 && tag.equals("Value") && parent.tag.equals("DBMapItem")) {
+                here.read = parent.read && !parent.sawValue;
+                parent.sawValue = true;
+                if (!here.read) {
+                    count(facts, INIT_BLOCK + "|unread_element|Value");
+                }
+            } else if ((type.equals(INIT_BLOCK) && tag.equals("RefPredecessors")) || (type.equals(GROUP) && tag.equals("RefChildGroups"))) {
+                here.read = depth == 1 && parent.id != null && !parent.sawList;
+                if (depth == 1) {
+                    parent.sawList = true;
+                }
+                if (!here.read) {
+                    count(facts, type + "|unread_element|" + tag);
+                }
+            } else if ((type.equals(INIT_BLOCK) && tag.equals("RefInitBlock")) || (type.equals(GROUP) && tag.equals("RefGroup"))) {
+                String attributeName = type.equals(INIT_BLOCK) ? "predecessorRef" : "groupRef";
+                if (parent.read && depth == 2) {
+                    SourceElement target = source.get(idOf(attribute(xml, attributeName)));
+                    String id = target == null || !target.tag.equals(type) ? null
+                            : rootIdentifier(type, estate, idOf(attribute(xml, attributeName)), target.name, source);
+                    open.get(0).entries.add(id == null ? "" : id);
+                } else {
+                    count(facts, type + "|unread_element|" + tag);
+                    unread(facts, xml, attributeName, type + "|unread_attribute|" + tag + "@" + attributeName);
+                }
+            } else if (type.equals(PRESENTATION_TABLE) && depth == 1 && tag.equals("PresentationColumn")) {
+                here.id = parent.id != null && usable(name) ? parent.id + "." + name : null;
+            } else if (tag.equals("Alias")) {
+                // The jar reads the aliases of a table, a hierarchy and a column it makes a row of.
+                boolean read = (depth == 1 && parent.id != null)
+                        || (type.equals(PRESENTATION_TABLE) && depth == 2 && parent.tag.equals("PresentationColumn") && parent.id != null);
+                if (read) {
+                    parent.entries.add(name);
+                } else {
+                    count(facts, type + "|unread_element|Alias");
+                    unread(facts, xml, "name", type + "|unread_attribute|Alias@name");
+                }
+            }
+            open.add(here);
+        }
+        xml.close();
+    }
+
+    private static void closeStory103(Frame closed, Frame parent, int depth, String type, Facts facts) {
+        String text = closed.text.toString();
+        if (closed.tag.equals("Description") && parent != null && !type.equals(PRESENTATION_TABLE)
+                && !type.equals(HIERARCHY)) {
+            if (closed.read) {
+                parent.description = text;
+            } else if (!text.isBlank()) {
+                count(facts, type + "|unread_text|Description#text");
+            }
+        } else if (closed.tag.equals("Value") && type.equals(INIT_BLOCK) && parent != null && parent.tag.equals("DBMapItem")) {
+            if (closed.read) {
+                parent.value = text;
+            } else if (!text.isBlank()) {
+                count(facts, INIT_BLOCK + "|unread_text|Value#text");
+            }
+        } else if (closed.tag.equals("DBMapItem") && closed.read && parent != null) {
+            facts.queryCount++;
+            String[] cells = {closed.id, "", parent.id, closed.name, closed.value};
+            putCells(facts.initBlockQueries, closed.id, cells);
+            facts.allRows.computeIfAbsent("init_block_queries|" + closed.id, k -> new ArrayList<>()).add(cells);
+        } else if (closed.tag.equals("PresentationColumn") && closed.id != null) {
+            putCells(facts.added("presentation_columns"), closed.id, new String[] {String.join(" | ", closed.entries)});
+        } else if (parent == null && closed.id != null) {
+            String list = String.join("\n", closed.entries);
+            if (type.equals(INIT_BLOCK)) {
+                putCells(facts.added("init_blocks"), closed.id, new String[] {list, closed.description, closed.value});
+            } else if (type.equals(GROUP)) {
+                String[] cells = {closed.id, "", closed.name, closed.displayName, closed.description, list};
+                putCells(facts.roles, closed.id, cells);
+                facts.allRows.computeIfAbsent("roles|" + closed.id, k -> new ArrayList<>()).add(cells);
+            } else if (type.equals(VARIABLE)) {
+                putCells(facts.added("variables"), closed.id, new String[] {closed.description});
+            } else if (type.equals(HIERARCHY)) {
+                putCells(facts.added("presentation_hierarchies"), closed.id, new String[] {String.join(" | ", closed.entries)});
+            }
+        }
+    }
+
+    /** The Row identifier the jar gives the root object of a file of this type, from names alone; null when none. */
+    private static String rootIdentifier(String type, String estate, String mdsid, String name, Map<String, SourceElement> source) {
+        if (!usable(name)) {
+            return null;
+        }
+        switch (type) {
+            case INIT_BLOCK:
+                return estate + "::var::init." + name;
+            case VARIABLE:
+                return estate + "::var::" + name;
+            case GROUP:
+                return estate + "::sec::" + name;
+            case PRESENTATION_TABLE:
+                return presentationTable(estate, source.get(mdsid), source);
+            case HIERARCHY:
+                SourceElement hierarchy = source.get(mdsid);
+                String table = hierarchy == null ? null : presentationTable(estate, source.get(hierarchy.container), source);
+                return table == null ? null : table + "." + name;
+            default:
+                return null;
+        }
+    }
+
+    /** {@code <estate>::pres::<subject area>.<table>} for a presentation table whose subject area has a usable name. */
+    private static String presentationTable(String estate, SourceElement table, Map<String, SourceElement> source) {
+        if (table == null || !table.tag.equals(PRESENTATION_TABLE) || !usable(table.name)) {
+            return null;
+        }
+        SourceElement area = source.get(table.container);
+        return area == null || !area.tag.equals("PresentationCatalog") || !usable(area.name) ? null
+                : estate + "::pres::" + area.name + "." + table.name;
     }
 
     /** Turns a reference of the files into the Row identifier its target must have, from names alone. */
@@ -387,9 +654,11 @@ final class KeySource {
             } else if (type.equals(LOGICAL_TABLE) && open.size() == 1 && tag.equals("LogicalColumn")) {
                 if (parent.id != null && usable(name)) {
                     putCells(facts.added("logical_columns"), parent.id + "." + name,
-                            new String[] {logicalColumns.getOrDefault(idOf(attribute(xml, "descriptorIDRef")), "")});
+                            new String[] {logicalColumns.getOrDefault(idOf(attribute(xml, "descriptorIDRef")), ""),
+                                    logicalColumns.getOrDefault(idOf(attribute(xml, "customSortOrderRef")), "")});
                 } else {
                     unread(facts, xml, "descriptorIDRef", LOGICAL_TABLE + "|unread_attribute|LogicalColumn@descriptorIDRef");
+                    unread(facts, xml, "customSortOrderRef", LOGICAL_TABLE + "|unread_attribute|LogicalColumn@customSortOrderRef");
                 }
             } else if (type.equals(DIMENSION) && tag.equals("RefChildLevels")) {
                 here.readList = open.size() == 2 && parent.tag.equals("LogicalLevel") && parent.id != null && !parent.sawList;
@@ -399,9 +668,31 @@ final class KeySource {
                 if (!here.readList) {
                     count(facts, DIMENSION + "|unread_element|RefChildLevels");
                 }
+            } else if (type.equals(DIMENSION) && (tag.equals("RefLogicalColumns") || tag.equals("RefPreferredDrillDown"))) {
+                // Story 10.3: the first of each list directly under a level the jar reads.
+                boolean underLevel = open.size() == 2 && parent.tag.equals("LogicalLevel");
+                boolean columns = tag.equals("RefLogicalColumns");
+                here.readList = underLevel && parent.id != null && !(columns ? parent.sawColumns : parent.sawPreferred);
+                if (underLevel && columns) {
+                    parent.sawColumns = true;
+                } else if (underLevel) {
+                    parent.sawPreferred = true;
+                }
+                if (!here.readList) {
+                    count(facts, DIMENSION + "|unread_element|" + tag);
+                }
+            } else if (type.equals(DIMENSION) && tag.equals("RefLogicalColumn") && parent.tag.equals("RefLogicalColumns")) {
+                if (parent.readList) {
+                    grand.levelColumns.add(logicalColumns.getOrDefault(idOf(attribute(xml, "logicalColumnRef")), ""));
+                } else {
+                    count(facts, DIMENSION + "|unread_element|RefLogicalColumn");
+                    unread(facts, xml, "logicalColumnRef", DIMENSION + "|unread_attribute|RefLogicalColumn@logicalColumnRef");
+                }
             } else if (type.equals(DIMENSION) && tag.equals("RefLogicalLevel")) {
                 if (parent.tag.equals("RefChildLevels") && parent.readList) {
                     grand.children.add(resolver.levels.getOrDefault(idOf(attribute(xml, "logicalLevelRef")), ""));
+                } else if (parent.tag.equals("RefPreferredDrillDown") && parent.readList) {
+                    grand.preferred.add(resolver.levels.getOrDefault(idOf(attribute(xml, "logicalLevelRef")), ""));
                 } else {
                     count(facts, DIMENSION + "|unread_element|RefLogicalLevel");
                     unread(facts, xml, "logicalLevelRef", DIMENSION + "|unread_attribute|RefLogicalLevel@logicalLevelRef");
@@ -558,7 +849,8 @@ final class KeySource {
             }
             for (Open level : closed.levels) {
                 putCells(facts.added("logical_levels"), level.id, new String[] {String.join("\n", level.children),
-                        String.join("\n", parents.getOrDefault(level.id, List.of()))});
+                        String.join("\n", parents.getOrDefault(level.id, List.of())), String.join("\n", level.levelColumns),
+                        String.join("\n", level.preferred)});
             }
         }
         if (!type.equals(PHYSICAL_TABLE) && closed.tag.equals("RefColumns") && !closed.hasColumnBelow) {

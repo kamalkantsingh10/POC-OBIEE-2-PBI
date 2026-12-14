@@ -91,6 +91,32 @@ final class CatalogSource {
     private final Map<String, Path> files = new HashMap<>();
     private final Map<String, Facts> facts = new HashMap<>();
     private final DocumentBuilder parser;
+    private final Path root;
+    private Publisher publisher;
+
+    /**
+     * The BI Publisher folders of a catalog and what the files under them are (deliberate difference 44),
+     * worked out here from the files and not by the jar. A folder is one whose decoded name ends in
+     * {@code .xdo} or {@code .xdm}, letter case ignored; a file belongs to the nearest such folder above it.
+     */
+    static final class Publisher {
+        static final String REPORT = "BI Publisher report";
+        static final String DATA_MODEL = "BI Publisher data model";
+
+        /** Decoded folder path to its type. */
+        final Map<String, String> types = new HashMap<>();
+        /** Decoded folder path to the number of its files. */
+        final Map<String, Integer> files = new HashMap<>();
+        /** Files under such a folder that are not XML. */
+        int notXml;
+        /** Root element ({@code {namespace}local}) to the number of files under such a folder that are XML with it. */
+        final Map<String, Integer> roots = new HashMap<>();
+
+        static String typeOf(String decodedName) {
+            String lower = decodedName.toLowerCase(java.util.Locale.ROOT);
+            return lower.endsWith(".xdo") ? REPORT : lower.endsWith(".xdm") ? DATA_MODEL : null;
+        }
+    }
 
     /** The catalog of an estate folder, or null when the folder has none. */
     static CatalogSource of(Path estateFolder) throws IOException {
@@ -107,6 +133,7 @@ final class CatalogSource {
     }
 
     private CatalogSource(Path root) throws IOException {
+        this.root = root;
         List<Path> found;
         try (Stream<Path> walk = Files.walk(root)) {
             found = walk.filter(Files::isRegularFile).collect(Collectors.toList());
@@ -158,6 +185,58 @@ final class CatalogSource {
             }
         }
         return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    /** The BI Publisher folders of this catalog, worked out once. */
+    Publisher publisher() throws IOException {
+        if (publisher != null) {
+            return publisher;
+        }
+        Publisher found = new Publisher();
+        List<Path> paths;
+        try (Stream<Path> walk = Files.walk(root)) {
+            paths = walk.filter(p -> !p.equals(root)).sorted().collect(Collectors.toList());
+        }
+        for (Path path : paths) {
+            List<String> decoded = new ArrayList<>();
+            boolean usable = true;
+            for (Path segment : root.relativize(path)) {
+                usable = usable && !segment.toString().equals(".git");
+                decoded.add(decode(segment.toString()));
+            }
+            if (!usable || path.getFileName().toString().equals("PUT-THE-EXPORT-HERE.md")) {
+                continue;
+            }
+            if (Files.isDirectory(path)) {
+                String type = Publisher.typeOf(decoded.get(decoded.size() - 1));
+                if (type != null) {
+                    String folder = String.join("/", decoded);
+                    found.types.put(folder, type);
+                    found.files.putIfAbsent(folder, 0);
+                }
+                continue;
+            }
+            if (!Files.isRegularFile(path)) {
+                continue;
+            }
+            int nearest = -1;
+            for (int i = 0; i < decoded.size() - 1; i++) {
+                if (Publisher.typeOf(decoded.get(i)) != null) {
+                    nearest = i;
+                }
+            }
+            if (nearest < 0) {
+                continue;
+            }
+            found.files.merge(String.join("/", decoded.subList(0, nearest + 1)), 1, Integer::sum);
+            try (InputStream in = Files.newInputStream(path)) {
+                found.roots.merge(tag(parser.parse(in).getDocumentElement()), 1, Integer::sum);
+            } catch (org.xml.sax.SAXException | RuntimeException e) {
+                found.notXml++;
+            }
+        }
+        publisher = found;
+        return found;
     }
 
     /** What the object at this decoded path says; null when there is no such file or it cannot be parsed. */

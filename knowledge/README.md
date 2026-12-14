@@ -14,7 +14,7 @@ Everything the tools know about the OBIEE estate. One project holds one estate.
 Only `input/` is yours to fill. Either half may be left empty. Then:
 
 ```
-java -jar build/obi2pbi.jar extract knowledge/input --estate <estate name> --out knowledge/full/csv
+java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv
 python tools/kb.py load
 ```
 

@@ -37,12 +37,12 @@ One project holds one estate. The work goes in **stages**; stages 1 to 3 are don
 |---|---|---|---|---|---|
 | **1. Knowledge Base** (once) | Read the OBIEE estate | Kattappa (analyst) | *agent* "Create the Knowledge Base" (*jar* `extract`, *tool* `load`), then "Prepare the subject areas" (*tool* `slice --all`, `gold-names --all`) and "Take stock of the estate" (*tool* `stocktake`) | `knowledge/`; `artifacts/stocktake.md` (what depends on what, what nothing uses, an order of work); per subject area `gold-names.csv` | `errors.csv` and `unparsed.csv` read; stocktake shared |
 | **2. Gold** (once, Data Engineering) | Gold tables loaded like for like through lakehouse shortcuts, and their names given | Data Engineering | Fill in `gold_table` and `gold_column` in `artifacts/subject-areas/<area>/gold-names.csv` (a name given in one subject area's file is copied to the others by the next `gold-names` run) | Gold loaded; gold names filled in | The names the views need are filled in (stage 3 says which are missing) |
-| **3. Views** (once, before any design) | One reporting view per OBIEE business table | Sivagami (architect); Data Engineering for blocked views | *agent* "Write the views" (menu 21): one helper per view, three at once, then one reviewer per view. Each view is four files in `artifacts/shared-views/`: `vw_<name>.md` (description and mapping of view columns to logical columns), `vw_<name>.sql` (CREATE VIEW over gold, commented), `vw_<name>.test.sql` (OBIEE's query and the view's), `open-questions/vw_<name>.md`. A view whose gold names are missing is **blocked**, not written. Then deploy each view and run its test: the two queries exported as CSV and compared with *tool* `compare <obiee.csv> <view.csv> --keys <n>` | The reporting views, their questions, `shared-views.csv` (which subject areas read each view) | Every view in scope reviewed, its questions answered, and its data **exactly equal** to OBIEE's: the description says `Data confirmed: <date>`. Nobody signs a view's design: its data is the gate |
+| **3. Views** (once, before any design) | One reporting view per OBIEE business table | Sivagami (architect); Data Engineering for blocked views | *agent* "Write the views of a subject area" (menu 21): one helper per view, three at once, then one reviewer per view. Each view is a folder of its own, `artifacts/shared-views/vw_<name>/`, with four files: `vw_<name>.md` (description and mapping of view columns to logical columns), `vw_<name>.sql` (CREATE VIEW over gold, commented), `vw_<name>.test.sql` (OBIEE's query and the view's), `open-questions.md`; the review log and the check file are there too. A view whose gold names are missing is **blocked**, not written. Then deploy each view and run its test: the two queries exported as CSV and compared with *tool* `compare <obiee.csv> <view.csv> --keys <n>` | The reporting views, their questions, `shared-views.csv` (which subject areas read each view) | Every view in scope reviewed, its questions answered, and its data **exactly equal** to OBIEE's: the description says `Data confirmed: <date>`. Nobody signs a view's design: its data is the gate |
 | **4. As-is** (per subject area) | Describe the subject area as OBIEE has it | Kattappa (analyst) | *agent* "Write a MEPIC with its stories" (the subject area and its tabs as a MEPIC), then "Describe a subject area"; answers with "Take in answers ..." | `artifacts/subject-areas/<area>/as-is.md`: every table, field, measure, join, drill path, variable and security rule, cited; numbered findings and open questions | Reviewed; findings closed or accepted; questions answered |
 | **5. To-be** (per subject area) | Design the semantic model on the views | Sivagami (architect) | *agent* "Design a subject area": points to the area's views (stops if one is missing or not reviewed) and designs the model tables, relationships (from OBIEE's joins between business tables), measures with their DAX, hierarchies and security, by `custom_instructions/` and the Power BI practices | `to-be-model.md` beside the as-is | Reviewed; questions answered; signed |
-| **6. Test plan** (per subject area) | How each measure, relationship and rule is proven against OBIEE | Sivagami (architect) | *agent* "Write a test plan" (and, if wanted, "Create dummy data for a subject area" to try the model before real data) | `test-plan.md` | Reviewed |
+| **6. Test plan** (per subject area) | How each measure, relationship and rule is proven against OBIEE | Sivagami (architect) | *agent* "Write a test plan for a subject area or a tab" (and, if wanted, "Create dummy data for a subject area" to try the model before real data) | `test-plan.md` | Reviewed |
 | **7. Build, compare, sign off** (per subject area) | Generate, deploy and prove the semantic layer | Baahubali (developer) | *agent* Baahubali, "Do a MEPIC story", one story of the subject area's MEPIC at a time (the model grows with `--partial`); or "Build the semantic layer" (the agent writes a build spec from the design; *tool* `check-spec` checks it; *tool* `build-model` generates the Power BI model, a PBIP project with TMDL files, and `DEPLOY.md`); deploy by "Show the deployment checklist"; "Prepare the comparison with legacy" (*tool* `build-compare`) and "Compare the results" (*tool* `compare`) | `build/model/<Area>.pbip`, `DEPLOY.md`, the comparison kit | Every test exactly equal; the model endorsed for self-service; the subject area signed off |
-| **8. Dashboard design** (per dashboard) | What each screen shows | Bhallaladeva (product manager) and business | One FSD per screen (`artifacts/dashboards/<dashboard>/<tab>/fsd.docx`; without one, the screen moves as it is from its reports). *agent* "Trace a tab", then decide the matches ("Record decisions on a tab's matches"), "Design a tab", "Write a test plan". One user story per screen, one acceptance criterion per visual | `matches.csv`, `decisions.csv`, `to-be-tab.md`, its test plan | Reviewed; matches decided |
+| **8. Dashboard design** (per dashboard) | What each screen shows | Bhallaladeva (product manager) and business | One FSD per screen (`artifacts/dashboards/<dashboard>/<tab>/fsd.docx`; without one, the screen moves as it is from its reports). *agent* "Trace a tab", then decide the matches ("Record decisions on a tab's matches"), "Design a tab", "Write a test plan for a subject area or a tab". One user story per screen, one acceptance criterion per visual | `matches.csv`, `decisions.csv`, `to-be-tab.md`, its test plan | Reviewed; matches decided |
 | **9. Dashboard build** (per screen) | Build the report pages, one visual at a time, on the signed-off model | Report developers | By hand in Power BI, from the screen's design; each visual compared with OBIEE by its test | The Power BI report | Every visual's test equal; the story accepted |
 
 **Development in chunks (MEPICs).** A MEPIC is development only, split into stories so a big build is done in smaller chunks: one MEPIC per subject area (building its semantic layer) and one per dashboard (building its screens). Views, documents, deploying and sign-off are not MEPICs or stories. Bhallaladeva writes a MEPIC ("Write a MEPIC with its stories") with the skill `obiee-mepic`, this project's copy of BMad's create-epics-and-stories: BMad's method, reading the reviewed design and test plan where BMad reads the PRD and architecture; the stories are decided with you, not fixed in advance. The MEPIC sits with what it builds: `artifacts/subject-areas/<area>/mepic.md` (beside the design, the test plan and `build/`, the code), or `artifacts/dashboards/<dashboard>/mepic.md`; its story files go in `mepic/` beside it, and `status` shows each one's "stories done". **Baahubali does each story** ("Do a MEPIC story", for example `VY-Actual S3`): as BMad's developer does, he writes the story's own file when he starts it, builds, ticks what the checks show, fills in the file and sets it to review. A person marks it done.
@@ -51,13 +51,13 @@ At any stage, *agent* "Ask a question about the estate" researches a question fr
 
 ### The rules your team owns
 
-`custom_instructions/`: `to-be-design.md` (scope, the views, what goes to Data Engineering, types, platform), `naming-conventions.md` (every new name: views, columns, model tables, measures, keys, roles) and `semantic-layer.md` (build settings: SQL dialect, schemas, storage mode, roles to groups). A rule that says `Not set yet` is not applied and its default holds. A question that keeps coming back is best answered once here, as a rule.
+`custom_instructions/`: `to-be-design.md` (scope, the views, what goes to Data Engineering, types, platform), `create-logical-layer.md` (every rule for the reporting views: what a view is, where it is created, the names of views and columns, and sections the team adds) and `semantic-layer.md` (build settings: SQL dialect, schemas, storage mode, roles to groups; the names in the semantic model). A rule that says `Not set yet` is not applied and its default holds. A question that keeps coming back is best answered once here, as a rule.
 
 ### Open decisions for the architects
 
 - Direct Lake reads a SQL view in DirectQuery: keep the views as views, or have Data Engineering materialise them?
 - One semantic model per subject area (today), or one per business model with subject areas as perspectives?
-- Two business tables of one name in two business models (copied models): one view, or two (`naming-conventions.md`)?
+- Two business tables of one name in two business models (copied models): one view, or two (`create-logical-layer.md`)?
 
 Where the system can start helpers (sub-agents), a skill hands single units of the work to them; the result must be the same without. The rule is in `docs/skill-conventions.md`, section 13.
 
@@ -114,7 +114,7 @@ java -jar build/obi2pbi.jar extract estates/<estate> --estate <estate> --out sam
 
 ## Lay out an estate folder
 
-An estate is one OBIEE system: its repository, its Web Catalog, or both. A project holds one estate, and its input goes in `knowledge/input/`, laid out as below (`knowledge/input/rpd/`, `knowledge/input/catalog/`). That folder is not named for the estate, so the name is given to `extract` with `--estate`.
+An estate is one OBIEE system: its repository, its Web Catalog, or both. A project holds one estate, and its input goes in `knowledge/input/`, laid out as below (`knowledge/input/rpd/`, `knowledge/input/catalog/`). That folder is not named for the estate, and a project holds one estate, so `extract` names it `estate` unless `--estate` gives another name.
 
 The sample estates are kept one folder per estate under `estates/`, and there the folder's name is the estate name. An estate name is lower-case letters and digits, with single hyphens between groups (`finance-prod`). It becomes the first part of every Row identifier, so choose it once and keep it.
 
@@ -152,13 +152,13 @@ Every file under `catalog/` is tried, because catalog objects have no file exten
 Then, in a project:
 
 ```
-java -jar build/obi2pbi.jar extract knowledge/input --estate <estate name> --out knowledge/full/csv
+java -jar build/obi2pbi.jar extract knowledge/input --out knowledge/full/csv
 ```
 
-Or with the two halves read where they are, nothing copied (the agent's "Create the Knowledge Base" does this). The repository may be named by the folder holding `oracle/bi/server/base/` or by that `base` folder; either half may be left out, not both; `--estate` is then needed:
+Or with the two halves read where they are, nothing copied (the agent's "Create the Knowledge Base" does this). The repository may be named by the folder holding `oracle/bi/server/base/` or by that `base` folder; either half may be left out, not both; without `--estate` the estate is named `estate`:
 
 ```
-java -jar build/obi2pbi.jar extract --rpd "<repository folder>" --catalog "<catalog folder>" --estate <estate name> --out knowledge/full/csv
+java -jar build/obi2pbi.jar extract --rpd "<repository folder>" --catalog "<catalog folder>" --out knowledge/full/csv
 ```
 
 For an estate folder named for its estate, the name may be left out, and without `--out` the Knowledge Base goes to `knowledge/full/csv` under the current folder (the project's own place for it):
@@ -167,12 +167,12 @@ For an estate folder named for its estate, the name may be left out, and without
 java -jar build/obi2pbi.jar extract estates/<estate>
 ```
 
-The extractor is also a jar of its own, `build/kb-extract.jar`, with the same arguments, output and exit codes, for handing over without the other commands: `java -jar build/kb-extract.jar knowledge/input --estate <estate name> --out knowledge/full/csv`.
+The extractor is also a jar of its own, `build/kb-extract.jar`, with the same arguments, output and exit codes, for handing over without the other commands: `java -jar build/kb-extract.jar knowledge/input --out knowledge/full/csv`.
 
 | Argument | Meaning |
 |---|---|
-| `<estate-folder>` | The folder to read. Its name is the estate name unless `--estate` is given |
-| `--estate <name>` | The estate name, when the folder is not named for it (`knowledge/input`), and always with `--rpd` or `--catalog` |
+| `<estate-folder>` | The folder to read. Its name is the estate name unless `--estate` is given; `knowledge/input` is named `estate` |
+| `--estate <name>` | Optional: another estate name. Default: `estate` for `knowledge/input` and for `--rpd`/`--catalog`; the folder's name for an estate folder |
 | `--rpd <folder>`, `--catalog <folder>` | Instead of an estate folder: each half where it is. A binary `.rpd` file is refused: it must first be saved as MDS XML |
 | `--out <folder>` | Where to write. Default: `knowledge/full/csv` under the current folder |
 | `--timestamp <text>` | The time stamp for `manifest.csv`, for repeatable output. Default: the current time |
@@ -221,11 +221,12 @@ These two files say how far the Knowledge Base can be trusted. They are kept apa
 | `unmodelled_type` | A whole object type has no reader. One row per file. In the samples: `QueryPrivilege`, `Project`, `LogicalSourceFolder`, `User` |
 | `unread_attribute`, `unread_element`, `unread_text` | A part of an object that was read, which no table carries. `detail` is `Tag@attribute`, `Tag` or `Tag#text`; `occurrences` is how many times it occurs. Example: `PhysicalKey@name` is the name of a physical key; no table carries it. For keys and roles the count is of the ones nothing points at: a key a foreign key points at, and a role that holds a privilege package, are read through that link |
 | `undiscovered_file` | A file under the repository folder that is not where repository files are expected |
-| `unmodelled_type` (catalog) | One row per object type, not per file: `detail` gives the number of objects and the path of one. In the sample: standalone views (which hold the dashboard prompts), scorecards, KPIs, actions, agents and BI Publisher objects |
+| `unmodelled_type` (catalog) | One row per object type, not per file: `detail` gives the number of objects and the path of one. In the sample: standalone views (which hold the dashboard prompts), scorecards, KPIs, actions, agents and Mobile App Designer objects; BI Publisher reports and data models are `out_of_scope` rows instead |
 | `not_a_catalog_object` | Files in the catalog that are not XML, one row per kind of file (PNG image, RTF template, ...), with a count |
 | `excluded_by_scope` | Styling attributes of catalog objects (colour, width, font, ...). Left out on purpose and still counted |
 | `undecoded_name` | A catalog file whose name on disk holds an escape that cannot be decoded. The name is kept as far as it decodes |
 | `redacted_value` | A variable's value was withheld as a credential (see below). `detail` names the variable and the reason |
+| `out_of_scope` | A BI Publisher report (`.xdo` folder) or data model (`.xdm` folder) of the catalog: one row per folder, `object_type` `BI Publisher report` or `BI Publisher data model`, `detail` its catalog path, `occurrences` its files. Nothing in it is read and its files make no other row; it moves to Power BI paginated reports as a separate piece of work (deliberate difference 44) |
 
 These rows are found by observation, not from a list: every read of the source is recorded, and whatever was present and never read is reported. If a question needs something that is listed here, the Knowledge Base cannot answer it; go to the source.
 
@@ -245,7 +246,7 @@ These rows are found by observation, not from a list: every read of the source i
 | Internal ids (`mdsid`, `refId`, `objectTypeId`) of parts that nothing refers to | 371 / 411 / 233 | 4,859 / 4,398 / 2,973 |
 | `MeasureDefn@isCommutative`, `LogicalColumn@isDerived` | 13 / 2 | 22 / 13 |
 
-Also still unread, and not yet judged: the preferred drill path and the columns a level lists outside its keys, a column's custom sort order (6 in `bi-analytics-2013`), the descriptions of variables, init blocks and roles, an init block's per-database texts, connection pool and predecessors, and presentation aliases.
+Since Story 10.3 (deliberate differences 38 to 43) these are read too: the columns a level lists and its preferred drill path, a column's custom sort order, the descriptions of variables, init blocks and roles, an init block's per-database queries and predecessors, roles and the roles nested in them, and the aliases of presentation columns and hierarchies. Still unread: an init block's connection pool, row-wise cache flag and base time, and the guid of a role no privilege package points at.
 
 ## Reading a Knowledge Base
 
@@ -259,7 +260,7 @@ Also still unread, and not yet judged: the preferred drill path and the columns 
 
 To join two tables, find the column in `schema.csv` and use its `references_table` and `references_column`. An empty value in a referring column means the source had no link, or the link did not resolve (then `errors.csv` has a row).
 
-The tables, all 48, in the order of `schema_tables.csv`. Every one is written on every run; a table the estate has nothing for has a header and no rows.
+The tables, all 50, in the order of `schema_tables.csv`. Every one is written on every run; a table the estate has nothing for has a header and no rows.
 
 | Table | Holds |
 |---|---|
@@ -269,7 +270,7 @@ The tables, all 48, in the order of `schema_tables.csv`. Every one is written on
 | `physical_joins` | Foreign keys and complex joins between physical tables. Read `kind` first |
 | `physical_keys` | The keys declared on physical tables: each key's table, name and columns in order. The repository has no flag that says which key is the primary key |
 | `logical_tables` | The tables of the business models |
-| `logical_columns` | Their columns, with each formula exactly as written. This is where a measure is defined |
+| `logical_columns` | Their columns, with each formula exactly as written, and `sort_column_id` (the column a custom sort order uses). This is where a measure is defined |
 | `logical_keys` | The keys declared on logical tables: each key's table, name, primary flag as written, and columns in order |
 | `aggregation_rules` | How each measure is aggregated: the default rule and any rule that replaces it |
 | `logical_table_sources` | The ways each logical table is answered from physical tables, with filter, fragment and grain |
@@ -278,19 +279,21 @@ The tables, all 48, in the order of `schema_tables.csv`. Every one is written on
 | `lts_joins` | The joins a table source makes between its tables: join type (`Inner`, `LeftOuter`, ...) and cardinality as written, and the physical join that gives the condition. One join is normally two rows, one under each table |
 | `bmm_joins` | The joins between logical tables: inner or outer, and how many rows each side may have |
 | `logical_dimensions` | The drill structure behind each hierarchy, with flags for ragged, skip-level and parent-child, and `is_time` for a time dimension |
-| `logical_levels` | The levels of each logical dimension, with the column a drill follows, the levels directly below (`child_level_ids`) and directly above (`parent_level_ids`) |
+| `logical_levels` | The levels of each logical dimension, with the column a drill follows, the levels directly below (`child_level_ids`) and directly above (`parent_level_ids`), every column the level holds (`column_ids`) and its preferred drill path (`preferred_drill_level_ids`) |
 | `logical_level_keys` | Every key of every level: its name, whether it is the level's primary key, a chronological key, the key shown on drill-down (each as written), and its columns in order |
 | `presentation_subject_areas` | The subject areas report authors choose from |
 | `presentation_tables` | Their tables |
-| `presentation_columns` | Their columns, each tied to its logical column |
+| `presentation_columns` | Their columns, each tied to its logical column, with the `aliases` an old report may still use |
 | `presentation_hierarchies` | The hierarchies a report author sees, each tied to its logical dimension |
 | `presentation_levels` | Their levels, in drill order |
 | `presentation_level_columns` | The columns shown at each level |
 | `lineage` | One row per path: presentation column, logical column, table source, physical table and column |
-| `variables` | Repository and session variables with their default values. Read `redacted` first |
-| `init_blocks` | The queries that fill variables |
+| `variables` | Repository and session variables with their default values and `description`. Read `redacted` first |
+| `init_blocks` | The queries that fill variables, with the blocks that must run first (`predecessor_ids`), `description`, and `is_row_wise` (a block that sets variables named in its query's rows, which have no row in `variables`) |
+| `init_block_queries` | The query an init block keeps for each type of database, exactly as written; often not the same as `init_blocks.init_string` |
 | `variable_uses` | One row per place a variable is named inside `VALUEOF(...)` in a formula, a filter or an SQL text: the table and row that hold the text, the column, the name as written, and the variable's row, or empty when the name is used and not defined |
 | `security_rls` | Which role holds which query privilege, which permission applies to which object, and the row filters. Read `kind` first |
+| `roles` | The application roles: name, display name, description, and the roles nested in each (`child_role_ids`) |
 | `dashboards` | The dashboards in the Web Catalog. The name is the folder's name |
 | `dashboard_pages` | Their pages, each with its dashboard and its place in it |
 | `dashboard_contents` | What each dashboard and page holds: page references, reports, dashboard prompts, scorecard views, folders, each with how the reference resolved. Read `resolution` first |
@@ -336,7 +339,7 @@ Things to know:
 - `analysis_columns.is_computation` says only that the source types the column as something other than a regular column. `false` does not mean the formula is a bare column reference: read the formula.
 - A filter is a tree. `analysis_filters` has one row per expression, parent first, then its children in order; `parent_id` and `depth` rebuild the tree (`A and (B or C)` and `A and (B) and C` have the same rows in the same order and differ only there). The row of an and/or group or a comparison holds no condition itself (its `expr_text` is usually white space or empty); the columns, formulas and values are in the leaf rows below it. An operator `prompted` means the value comes from a dashboard prompt at run time and is not in the report.
 - `analysis_filters.scope` decides what `owner_id` is: a report (`analysis`), a saved filter (`saved_filter`) or a dashboard page (`dashboard`: a dashboard prompt placed on the page, with a reference and no expression). A filter expression of type `sawx:savedFilter` names a saved filter by path; `resolution` and `target_id` say how it resolved, and the saved filter's own conditions are the `saved_filter` rows whose `owner_id` is that target.
-- **From a report column to the database** is `report_lineage`. Read `resolution` first. `exact` and `case_normalised` mean the formula is nothing but `"Table"."Column"` and that presentation column exists in the estate's repository (matched by subject area, table and column name; `case_normalised` when only after ignoring letter case). `unresolved` means it is such a reference and nothing in the estate has those names. `not_a_column_reference` means the formula is empty or a calculation: the columns inside a calculation are **not** looked for, so read `reference_text`. `outside_semantic_model` means the formula starts with `XSA(`, an uploaded dataset that was never in the repository.
+- **From a report column to the database** is `report_lineage`. Read `resolution` first. `exact` and `case_normalised` mean the formula is nothing but `"Table"."Column"` and that presentation column exists in the estate's repository (matched by subject area, table and column name; `case_normalised` when only after ignoring letter case). `alias` means no name matches and exactly one presentation column fits when the aliases the repository keeps for the subject area, table and column count (an old report naming a renamed object); `ambiguous` means several fit that way and none is named. `unresolved` means it is such a reference and nothing in the estate has those names. `not_a_column_reference` means the formula is empty or a calculation: the columns inside a calculation are **not** looked for, so read `reference_text`. `outside_semantic_model` means the formula starts with `XSA(`, an uploaded dataset that was never in the repository.
 - `report_lineage.source_state` says whether the presentation column reaches a database column: `sourced` (repository lineage has a row for it), `computed_not_sourced` (found, and calculated in the business model, so there is no physical column: read `logical_columns.derived_expr_refs`), or empty (no presentation column was found).
 - **`report_lineage` names one physical column where there may be several.** When `lineage` has more than one row for the presentation column (one for each table source that maps it), `report_lineage` uses the first of them in `lineage.csv` order: the row with the smallest `row_id`. This is a fixed rule, not the source the BI Server would choose for a query. For every path, read `lineage` where `presentation_column_id` is the same. (The first attempt took whichever row it had read last; this is deliberate difference 22.)
 - **Linking has only ever succeeded on hand-made data.** The public sample repositories and the sample catalog come from different systems, so on them not one of 11,143 report columns links. The link is tested on two small estates written by hand so that the halves match (`src/test/fixtures/constructed-cases/` and `src/test/fixtures/linked-estate/`). It stays unproven on real data until an estate with both halves from one OBIEE system is available.
@@ -716,16 +719,18 @@ Each is `python tools/kb.py <command> --help` for the details; all take `--knowl
 
 | Command | What it does |
 |---|---|
-| `stocktake` | Writes `artifacts/stocktake.md`: the counts of the estate, which tabs need which subject areas, what no report uses, reports on no tab, and a proposed order of work (each step one subject area and the tabs it frees). Exit 3 when there is no catalog or no report column is linked to the repository: then no order can be proposed, and the document says why |
+| `stocktake` | Writes `artifacts/stocktake.md`: the counts of the estate, which tabs need which subject areas, what no report uses, reports on no tab, the BI Publisher reports and data models left out of scope, and a proposed order of work (each step one subject area and the tabs it frees). Exit 3 when there is no catalog or no report column is linked to the repository: then no order can be proposed, and the document says why |
 | `tab-matches --tab <dashboard>/<tab>` | For a tab without an FSD: writes `fsd_items.csv`, `matches.csv` and `source.md` from the reports placed on the page. A report column linked to the repository is proposed with confidence 100; one that is not (a calculation, an unresolved name) is unmatched with the reason. `--list` lists every tab with its folder and what has been done |
 | `decide` | Records one of the Operator's verdicts in `decisions.csv` (see "Record the decisions") |
 | `used --area "<name>"`, `units --used`, `unit --used` | What the tabs use of a subject area: walking out from the presentation columns that reports placed on dashboard pages use, whether as a report column or named inside a formula, a filter or a prompt. With `--used`, every row stays `REQUIRED` (the shared design covers the whole subject area) and a row no tab uses is marked `REQUIRED, not used by any tab` |
 | `dummy-data --area "<name>"` | Makes invented rows for the new tables from `code/dummy-data/spec.csv`, and checks keys, references and hierarchies. Same file, same bytes. The format is `docs/dummy-data-spec.md` |
+| `reset [--yes] [--artifacts]` | A clean slate for a new export: deletes the export in `knowledge/input/rpd/` and `catalog/` (keeping the notes), `knowledge/full/` and `knowledge/areas/`. Without `--yes` it only lists what it would delete. `artifacts/` (people's work) only with `--artifacts`. Keeps `knowledge/schema.md` and `custom_instructions/` |
+| `table-lineage --all` or `--area "<name>"` | Writes the table-lineage sheet, one row per chain from a presentation table to the database: `knowledge/full/derived/table-lineage.csv` for the estate and `knowledge/areas/derived/<area-folder>.table-lineage.csv` for each subject area, apart from the Knowledge Base's own CSV files. One predefined query (`tools/queries/table-lineage.sql`); the same bytes as `table-lineage.jar`. Derived, so written again each run and never loaded into the database |
 | `gold-names --area "<name>"` or `--all` | Writes `artifacts/subject-areas/<area-folder>/gold-names.csv`: every database table and column of the subject area, whether a tab uses it, and the gold table and column Data Engineering fills in. A rerun keeps every name filled in, adds new rows and keeps a row no longer there as `gone`; a name given in another subject area's file is copied, two different names are a conflict (exit 3) |
 | `check-spec --area "<name>" [--partial]` | With `--partial` (one story of a MEPIC at a time), the design's items not in the spec yet are listed as still to do, not findings. Checks the build spec the agent wrote (`to-be-model.spec.json`) against the reviewed design: every item has its entry, every value stands word for word in its item, what the design leaves open stays open, the spec is not older than the design. Findings in `to-be-model.spec.check.csv`. Exit 0 passes, 3 findings |
 | `build-model --area "<name>" [--partial]` | With `--partial`, builds the part of the model the spec holds so far and lists the rest in `build/to-do.csv` (`status` shows "partly built"). From the build spec that `check-spec` passes (written from the reviewed shared design), `gold-names.csv` and `custom_instructions/semantic-layer.md`: the view scripts, the semantic model as a PBIP project (TMDL), the deployment checklist, under `build/`. Same inputs, same bytes. Exit 3 when a placeholder is left or the model check finds a break of the practices; 2 when the design is not reviewed |
 | `build-compare --area "<name>"`, `compare <obiee.csv> <model.csv> --keys <n>` | The comparison kit (`build/compare/`), layer by layer: profiles of each gold table against OBIEE's database (`gold/<TABLE>/`, from the build spec and `gold-names.csv`), the view tests and the measure tests of the reviewed test plan; and the exact comparison of two exported results (exit 3 on any difference, written to `result.csv`) |
-| `shared-views` | Every reporting view of the estate (one per OBIEE business table), the subject areas that read it, and whether its file in `artifacts/shared-views/` is written and reviewed (`artifacts/shared-views/shared-views.csv`); the subject areas in the suggested order, one at a time |
+| `shared-views` | Every reporting view of the estate (one per OBIEE business table), the subject areas that read it, and whether it is written and reviewed (its folder `artifacts/shared-views/vw_<name>/`; the list in `artifacts/shared-views/shared-views.csv`); the subject areas in the suggested order, one at a time. Views written in the older flat layout are moved into their folders first, content unchanged |
 | `status` | Writes `artifacts/status.csv`: every subject area and tab of the Knowledge Base, the state of each document (none, draft, reviewed, changed since review), open questions and findings, decisions, unresolved fields, the MEPIC, and the next step with the BMad agent and menu item to ask. Exit 3 when a status line cannot be read, a folder matches nothing in the Knowledge Base, or a name in `mepics.md` matches nothing |
 
 `check-doc`, `assemble-doc` and `answer` work on the shared design, the tab's design and the test plan as on the as-is document; the kind of document is its file name. What each holds and what the check reports is in `docs/skill-conventions.md`, section 14.
@@ -762,6 +767,8 @@ Differences that are intended are listed, with numbers, in `docs/port-guide/00-r
 | 31, a column's scale and place; 32, a dimension's time flag | The added columns `physical_columns.scale` and `position`, and `logical_dimensions.is_time`, when every value is what the estate's own files say. Also the `unparsed` rows for the two attributes, when they are gone |
 | 27, a role's display name and guid | The two columns `security_rls` adds, when on every query privilege row they are what the file of the role says that the row's privilege package points at, and empty on every other row. Also the `unparsed` counts of those two attributes, when they fall by exactly the number of roles so pointed at |
 | 22, which lineage row a report column is linked through | In `report_lineage.logical_column_id` and `physical_column_id`: both sides name the same presentation column, the generated value is that of the `lineage` row with the smallest Row identifier, and the reference value is that of another `lineage` row of the same presentation column |
+| 38 to 43, what Story 10.3 reads | The new tables `init_block_queries` and `roles` and every added column (`init_blocks`, `logical_levels`, `logical_columns`, `presentation_columns`, `presentation_hierarchies`, `variables`), when every row and value is what the estate's own files say (`KeySource`); rows of one identifier are checked as a group. A `report_lineage` row linked through an alias (`alias`, `ambiguous`) where the reference says `unresolved`, when the link worked out again from the generated names and aliases agrees. Also the `unparsed` rows that are gone, the `coverage` row `DBMapItem`, and a `duplicate_identifier` error the files cause |
+| 44, BI Publisher out of scope | An extra `out_of_scope` row, when the estate's catalog has a `.xdo` or `.xdm` folder at that path holding exactly that many files; a `not_a_catalog_object` or `unmodelled_type` count that fell or went, when over the estate it fell by exactly the files under such folders that are not XML, or whose root element is that type (each parsed again with the JDK's parser) |
 
 Difference 8 is also recognised in `report_lineage.reference_text`, which is a copy of the report column's formula: the cell must equal `analysis_columns.formula` on each side, and that difference must itself pass the check for 8.
 

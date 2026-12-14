@@ -24,7 +24,7 @@ import obi2pbi.in.xml.XmlNode;
  * written. A credential under an innocent name whose value occurs nowhere under a telling name is not
  * recognised and is written out; so is a credential inside an init block's query.
  *
- * <p>Not read, and therefore reported in {@code unparsed.csv}: the description.
+ * <p>The description is kept exactly as written (Story 10.3); it is never withheld.
  */
 public final class VariableReader implements ObjectReader {
 
@@ -81,10 +81,11 @@ public final class VariableReader implements ObjectReader {
             context.estate.recordGap(context.rpdId, Unparsed.REDACTED_VALUE, VARIABLE,
                     named ? Variable.redactionDetail(name) : Variable.sameValueDetail(name), 1);
         }
+        XmlNode description = root.firstChild("Description");
         context.estate.variables.add(new Variable(
                 rowId, context.rpdId, name, root.attr("isSessionVar"),
                 context.index.resolve(root.attr("initBlockRef")), root.attr("securityMask"), redacted,
-                expression));
+                expression, description == null ? "" : description.text()));
         context.parsed(VARIABLE);
     }
 }

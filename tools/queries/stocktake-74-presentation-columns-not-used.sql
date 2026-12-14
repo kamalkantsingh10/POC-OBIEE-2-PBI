@@ -13,6 +13,6 @@ FROM presentation_columns c
 JOIN presentation_tables t ON t.row_id = c.table_id
 JOIN presentation_subject_areas s ON s.row_id = t.subject_area_id
 WHERE EXISTS (SELECT 1 FROM report_lineage l JOIN presentation_columns o ON o.row_id = l.presentation_column_id
-              WHERE o.table_id = t.row_id AND l.resolution IN ('exact', 'case_normalised'))
-  AND NOT EXISTS (SELECT 1 FROM report_lineage l WHERE l.presentation_column_id = c.row_id AND l.resolution IN ('exact', 'case_normalised'))
+              WHERE o.table_id = t.row_id AND l.resolution IN ('exact', 'case_normalised', 'alias'))
+  AND NOT EXISTS (SELECT 1 FROM report_lineage l WHERE l.presentation_column_id = c.row_id AND l.resolution IN ('exact', 'case_normalised', 'alias'))
 ORDER BY s.name, s.row_id, t.name, t.row_id, c.name, c.row_id

@@ -32,8 +32,9 @@ import java.util.Map;
  * criteria block of the text (a column's own block; for a filter, the block it is written in; for a prompt,
  * the report's first block); nothing, for a saved filter, whose own subject area attribute is not read
  * (see {@code SavedFilterReader}). A reference is then matched as {@link ReportLineage} matches a plain one
- * ({@link PresentationIndex}): names exactly as written, failing that without regard to letter case; when
- * more than one presentation column fits, the row says {@code ambiguous} and names none.
+ * ({@link PresentationIndex}): names exactly as written, failing that without regard to letter case,
+ * failing both by alias ({@code alias}); when more than one presentation column fits, the row says
+ * {@code ambiguous} and names none.
  *
  * <p>A text whose quoted name, string literal or comment is never closed keeps the rows of the references
  * before the break, and gives one row in {@code errors} (kind {@code unreadable}): the references after it
@@ -48,6 +49,8 @@ public final class ReportColumnUses {
     public static final String EXACT = ReportLineageRow.EXACT;
     /** A presentation column has these names once letter case is ignored. */
     public static final String CASE_NORMALISED = ReportLineageRow.CASE_NORMALISED;
+    /** A presentation column has these names when the repository's aliases count (Story 10.3). */
+    public static final String ALIAS = ReportLineageRow.ALIAS;
     /** No presentation column has these names, or no subject area is known, or the reference has four parts or more. */
     public static final String UNRESOLVED = ReportLineageRow.UNRESOLVED;
     /** The reference names a column of an uploaded dataset, which was never in the repository. */
@@ -197,6 +200,15 @@ public final class ReportColumnUses {
                     resolution = CASE_NORMALISED;
                     if (index.severalFolded(rpdId, areaName, table, name)) {
                         presentationId = "";
+                        resolution = ReportColumnUse.AMBIGUOUS;
+                    }
+                } else {
+                    // Story 10.3: by alias, only when no name fits.
+                    java.util.Set<String> byAlias = index.byAlias(rpdId, areaName, table, name);
+                    if (byAlias.size() == 1) {
+                        presentationId = byAlias.iterator().next();
+                        resolution = ALIAS;
+                    } else if (byAlias.size() > 1) {
                         resolution = ReportColumnUse.AMBIGUOUS;
                     }
                 }

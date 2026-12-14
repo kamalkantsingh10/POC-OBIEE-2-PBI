@@ -436,7 +436,7 @@ class DesignsTest(unittest.TestCase):
         self.assertFinds(self.model, ["reads_more_than_one"])
 
     def write_view(self, name="vw_sales_detail", rows=None, extra="", questions=True):
-        # AD-36, AD-38: a reporting view is one file of artifacts/shared-views/, its questions one of open-questions/.
+        # AD-36, AD-38, Story 10.8: a reporting view is a folder of artifacts/shared-views/, its questions in it.
         if rows is None:
             rows = []
             for line in MODEL_PARTS["010-new-tables.md"].split("\n"):
@@ -446,7 +446,7 @@ class DesignsTest(unittest.TestCase):
                         cell[0][4:], cell[1].lower(), cell[1].title(), cell[2], cell[3], cell[1], cell[4]))
             rows = "\n".join(rows)
         count = len([r for r in rows.split("\n") if r.startswith("| C")])
-        path = os.path.join(self.artifacts, "shared-views", name + ".md")
+        path = os.path.join(self.artifacts, "shared-views", name, name + ".md")
         write(path, "Status: draft, not reviewed\n\n# %s\n\nReplaces: the business table \"Fact\" [kb:%sFact]\n"
                     "Business model: Sales\nOBIEE schema: DB.S\nFrom table: F_DETAIL\n%s\n"
                     "| Item | Column | Logical column | Type | Empty allowed | Comes from |\n|---|---|---|---|---|---|\n%s\n\n"
@@ -459,7 +459,7 @@ class DesignsTest(unittest.TestCase):
         write(path[:-3] + ".test.sql", "-- Subject area: Sales\n-- OBIEE query\nSELECT \"Fact\".\"Amount\" FROM \"Sales\";\n"
               "-- View query\nSELECT DISTINCT amount FROM reporting.%s;\n" % name)
         if questions:
-            write(os.path.join(self.artifacts, "shared-views", "open-questions", name + ".md"),
+            write(os.path.join(self.artifacts, "shared-views", name, "open-questions.md"),
                   "# Open questions of %s\n\n## Open questions\n\n## Answered questions\n" % name)
         return path
 
@@ -490,11 +490,29 @@ class DesignsTest(unittest.TestCase):
         self.assertEqual(["malformed_view"], sorted(set(self.kinds(bad))))
 
         # The questions file is checked with the view; without it the view is malformed (AD-38).
-        os.remove(os.path.join(self.artifacts, "shared-views", "open-questions", "vw_sales_detail.md"))
+        os.remove(os.path.join(self.artifacts, "shared-views", "vw_sales_detail", "open-questions.md"))
         self.write_view(extra="\n" + intro + "\n", questions=False)
         self.assertIn("malformed_view", self.kinds(view) if self.check(view)[0] == 3 else [])
         details = " | ".join(row[5] for row in self.findings(view))
-        self.assertIn("open-questions/vw_sales_detail.md", details)
+        self.assertIn("shared-views/vw_sales_detail/open-questions.md", details)
+
+    def test_a_view_is_checked_from_its_folder_and_its_questions_file_with_it(self):
+        # Story 10.8: everything of a view is in artifacts/shared-views/vw_<name>/.
+        intro = [line for line in MODEL_PARTS["010-new-tables.md"].split("\n") if line.startswith("One table for")][0]
+        view = self.write_view(extra="\n" + intro + "\n")
+        out = self.assertPasses(view)
+        self.assertIn("reporting view (shared-views/vw_sales_detail/)", out)
+        self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(view), "vw_sales_detail.md.check.csv")))
+        questions = os.path.join(os.path.dirname(view), "open-questions.md")
+        code, out, err = self.check(questions)
+        self.assertEqual((0, ""), (code, err), out)
+        self.assertIn("questions:  %s" % questions, out)
+        # A view still in the old, flat layout is not checked: shared-views moves it first.
+        flat = os.path.join(self.artifacts, "shared-views", "vw_sales_detail.md")
+        write(flat, read(view))
+        code, out, err = self.check(flat)
+        self.assertEqual(2, code)
+        self.assertIn("python tools/kb.py shared-views", err)
 
     def test_items_of_a_wrong_form_are_malformed(self):
         wrong = ("| T01.C5 | X | text | missing | computed |\n| T02.C01 | Y | text | missing | computed |\n\n"

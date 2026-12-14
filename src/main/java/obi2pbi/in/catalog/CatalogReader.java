@@ -39,6 +39,13 @@ import obi2pbi.in.xml.XmlTreeReader;
  * depends on another object having been read first, pages get their dashboards afterwards from the rows,
  * and every table is sorted when written. Dashboards are still met in file order, which decides the owner
  * of a page that two dashboards list.
+ *
+ * <p>BI Publisher reports and data models are out of scope (deliberate difference 44): each folder whose
+ * decoded name ends in {@code .xdo} or {@code .xdm} is one {@code out_of_scope} row of {@code unparsed.csv},
+ * its catalog path as the detail and its files as the occurrences. The files under it are found, indexed,
+ * classified and counted in the census, {@code coverage} and {@code catalog_versions} as before; they are
+ * only not reported again in {@code unparsed.csv} as unmodelled types, files that are not catalog objects
+ * or names that cannot be decoded.
  */
 public final class CatalogReader {
 
@@ -119,6 +126,9 @@ public final class CatalogReader {
             estate.recordGap(rpdId, Unparsed.NOT_A_CATALOG_OBJECT, "File",
                     entry.getKey() + " — present in the tree, never a catalog object", entry.getValue());
         }
+        for (CatalogFiles.PublisherFolder folder : found.publisher) {
+            estate.recordGap(rpdId, Unparsed.OUT_OF_SCOPE, folder.type, folder.decoded, folder.files);
+        }
 
         DashboardContent.linkPagesToDashboards(estate, CatalogXml.DASHBOARD_PAGE_REF);
         reportUnmodelled(unmodelled, rpdId, estate);
@@ -134,7 +144,7 @@ public final class CatalogReader {
     private static CatalogObject parse(CatalogFile file, Set<String> handled, Map<String, Integer> notCatalog,
             String rpdId, Estate estate) {
         estate.census(rpdId, Estate.FILES_SEEN, 1);
-        if (!file.nameClean) {
+        if (!file.nameClean && !file.outOfScope) {
             // Deliberate difference 21: the name is kept as far as it decodes, and said to be so.
             estate.recordGap(rpdId, Unparsed.UNDECODED_NAME, "File", file.onDisk
                     + " — the name holds an escape that cannot be decoded; read as " + file.decoded, 1);
@@ -153,12 +163,14 @@ public final class CatalogReader {
         } catch (XMLStreamException | RuntimeException e) {
             // Not XML, so not a catalog object. Never an error: images, templates and documents are
             // rightful content of the tree. A damaged object cannot be told from one of them.
-            notCatalog.merge(ByteClass.classify(content), 1, Integer::sum);
+            if (!file.outOfScope) {
+                notCatalog.merge(ByteClass.classify(content), 1, Integer::sum);
+            }
             estate.census(rpdId, Estate.NOT_A_CATALOG_OBJECT, 1);
             return null;
         }
         estate.census(rpdId, Estate.PARSED_AS_XML, 1);
-        return new CatalogObject(file.decoded, root);
+        return new CatalogObject(file.decoded, root, file.outOfScope);
     }
 
     /**
@@ -180,20 +192,29 @@ public final class CatalogReader {
     /**
      * One row per object type that no reader handles (the objects given), found by looking at what was
      * parsed and never from a list, with the number of objects and the path of the first one in file order.
+     * An object under a BI Publisher folder is counted as skipped and its version kept, but it makes no
+     * {@code unparsed} row: its folder's {@code out_of_scope} row stands for it.
      */
     private static void reportUnmodelled(List<CatalogObject> objects, String rpdId, Estate estate) {
         Map<String, Integer> counts = new TreeMap<>(Text.CODE_POINT_ORDER);
+        Map<String, Integer> reported = new TreeMap<>(Text.CODE_POINT_ORDER);
         Map<String, String> example = new LinkedHashMap<>();
         for (CatalogObject object : objects) {
             counts.merge(object.type, 1, Integer::sum);
-            example.putIfAbsent(object.type, object.path);
+            if (!object.outOfScope) {
+                reported.merge(object.type, 1, Integer::sum);
+                example.putIfAbsent(object.type, object.path);
+            }
             // Not a recorded read: an unmodelled object is reported whole and is not audited.
             estate.recordVersion(rpdId, object.type, object.root.rawAttr(CatalogXml.XML_VERSION));
         }
         for (Map.Entry<String, Integer> entry : counts.entrySet()) {
             int count = entry.getValue();
-            estate.recordGap(rpdId, Unparsed.UNMODELLED_TYPE, entry.getKey(),
-                    count + " object(s), e.g. " + example.get(entry.getKey()), count);
+            Integer shown = reported.get(entry.getKey());
+            if (shown != null) {
+                estate.recordGap(rpdId, Unparsed.UNMODELLED_TYPE, entry.getKey(),
+                        shown + " object(s), e.g. " + example.get(entry.getKey()), shown);
+            }
             estate.countSkipped(rpdId, Coverage.CATALOG, entry.getKey(), count);
             estate.census(rpdId, Estate.UNMODELLED_OBJECT, count);
         }
