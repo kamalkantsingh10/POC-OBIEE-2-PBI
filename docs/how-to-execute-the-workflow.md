@@ -172,6 +172,13 @@ Copy each part of step 0 into its own subfolder, **as it is**: do not rearrange 
            users\...
    ```
 
+**No export yet?** A release holds a sample of both parts in `sample-export\` (its `README.md` says what it is):
+
+```
+xcopy /E /I sample-export\rpd knowledge\input\rpd
+xcopy /E /I sample-export\catalog knowledge\input\catalog
+```
+
 For the dry run on the sample estate `bi-analytics-2013` (a repository, no catalog), only step 1.1 applies, from the project's own copy:
 
 ```
