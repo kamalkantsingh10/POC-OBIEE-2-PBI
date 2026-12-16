@@ -1,0 +1,2 @@
+"unit","line","kind","detail","action"
+"P01","6","unclear","Equal when: 'equal exact' is not a rule of equality; the rule is exact equality on the rows","corrected: the rows of the revenue table must be equal exactly in any case"

@@ -1,0 +1,30 @@
+/// Reads the view vw_w_region_d (T03).
+table 'Dim Region'
+
+	/// T03.C01, from W_REGION_D.REGION_KEY
+	column region_key
+		dataType: int64
+		sourceColumn: region_key
+		summarizeBy: none
+		isHidden
+
+	/// T03.C02, from W_REGION_D.REGION_NAME
+	column Region
+		dataType: string
+		sourceColumn: region_name
+		summarizeBy: none
+
+	/// T03.C03, from W_REGION_D.COUNTRY_NAME
+	column Country
+		dataType: string
+		sourceColumn: country_name
+		summarizeBy: none
+
+	partition 'Dim Region' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Data = Source{[Schema="reporting", Item="vw_w_region_d"]}[Data]
+				in
+				    Data

@@ -1,0 +1,365 @@
+{
+  "spec_version": 1,
+  "subject_area": "Pilot Sales",
+  "design_status": "Status: reviewed 2026-12-12 (18 findings corrected, 0 turned into questions, 8 questions open)",
+  "design_sha256": "e7b086b5ece8a55a3c66e803a0e11613ff5f541be23d6b4cb80ba51937558a9e",
+  "storage_mode": null,
+  "storage_mode_open": "Q8",
+  "views": [
+    {
+      "item": "T01",
+      "name": "vw_w_date_d",
+      "obiee_schema": "Pilot Warehouse.PILOT_DW",
+      "obiee_table": "W_DATE_D",
+      "used_by_tab": "yes",
+      "filter": null,
+      "query": null,
+      "columns": [
+        {
+          "item": "T01.C01",
+          "name": "date_key",
+          "type": "whole number",
+          "obiee_column": "DATE_KEY"
+        },
+        {
+          "item": "T01.C02",
+          "name": "cal_year",
+          "type": "whole number",
+          "obiee_column": "CAL_YEAR"
+        },
+        {
+          "item": "T01.C03",
+          "name": "cal_quarter",
+          "type": "text, length: missing",
+          "obiee_column": "CAL_QUARTER"
+        },
+        {
+          "item": "T01.C04",
+          "name": "cal_month",
+          "type": "text, length: missing",
+          "obiee_column": "CAL_MONTH"
+        }
+      ]
+    },
+    {
+      "item": "T02",
+      "name": "vw_w_product_d",
+      "obiee_schema": "Pilot Warehouse.PILOT_DW",
+      "obiee_table": "W_PRODUCT_D",
+      "used_by_tab": "yes",
+      "filter": null,
+      "query": null,
+      "columns": [
+        {
+          "item": "T02.C01",
+          "name": "product_key",
+          "type": "whole number",
+          "obiee_column": "PRODUCT_KEY"
+        },
+        {
+          "item": "T02.C02",
+          "name": "product_line",
+          "type": "text, length: missing",
+          "obiee_column": "PRODUCT_LINE"
+        },
+        {
+          "item": "T02.C03",
+          "name": "brand_name",
+          "type": "text, length: missing",
+          "obiee_column": "BRAND_NAME"
+        },
+        {
+          "item": "T02.C04",
+          "name": "product_name",
+          "type": "text, length: missing",
+          "obiee_column": "PRODUCT_NAME"
+        },
+        {
+          "item": "T02.C05",
+          "name": "pack_size",
+          "type": "text, length: missing",
+          "obiee_column": "PACK_SIZE"
+        }
+      ]
+    },
+    {
+      "item": "T03",
+      "name": "vw_w_region_d",
+      "obiee_schema": "Pilot Warehouse.PILOT_DW",
+      "obiee_table": "W_REGION_D",
+      "used_by_tab": "yes",
+      "filter": null,
+      "query": null,
+      "columns": [
+        {
+          "item": "T03.C01",
+          "name": "region_key",
+          "type": "whole number",
+          "obiee_column": "REGION_KEY"
+        },
+        {
+          "item": "T03.C02",
+          "name": "region_name",
+          "type": "text, length: missing",
+          "obiee_column": "REGION_NAME"
+        },
+        {
+          "item": "T03.C03",
+          "name": "country_name",
+          "type": "text, length: missing",
+          "obiee_column": "COUNTRY_NAME"
+        }
+      ]
+    },
+    {
+      "item": "T04",
+      "name": "vw_w_sales_f",
+      "obiee_schema": "Pilot Warehouse.PILOT_DW",
+      "obiee_table": "W_SALES_F",
+      "used_by_tab": "yes",
+      "filter": null,
+      "query": null,
+      "columns": [
+        {
+          "item": "T04.C01",
+          "name": "date_key",
+          "type": "whole number",
+          "obiee_column": "DATE_KEY"
+        },
+        {
+          "item": "T04.C02",
+          "name": "product_key",
+          "type": "whole number",
+          "obiee_column": "PRODUCT_KEY"
+        },
+        {
+          "item": "T04.C03",
+          "name": "region_key",
+          "type": "whole number",
+          "obiee_column": "REGION_KEY"
+        },
+        {
+          "item": "T04.C04",
+          "name": "sales_amt",
+          "type": "number, precision: not recorded, decimal places: missing",
+          "obiee_column": "SALES_AMT"
+        },
+        {
+          "item": "T04.C05",
+          "name": "units_sold",
+          "type": "number, precision: not recorded, decimal places: missing",
+          "obiee_column": "UNITS_SOLD"
+        },
+        {
+          "item": "T04.C06",
+          "name": "cost_amt",
+          "type": "number, precision: not recorded, decimal places: missing",
+          "obiee_column": "COST_AMT"
+        }
+      ]
+    }
+  ],
+  "model_tables": [
+    {
+      "name": "Fact Sales",
+      "reads": "T04",
+      "open": null,
+      "date_table": false,
+      "fields": []
+    },
+    {
+      "name": "Dim Date",
+      "reads": "T01",
+      "open": null,
+      "date_table": true,
+      "fields": [
+        {
+          "column": "T01.C02",
+          "display_name": "Year",
+          "shown": true
+        },
+        {
+          "column": "T01.C03",
+          "display_name": "Quarter",
+          "shown": true
+        },
+        {
+          "column": "T01.C04",
+          "display_name": "Month",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "name": "Dim Product",
+      "reads": "T02",
+      "open": null,
+      "date_table": false,
+      "fields": [
+        {
+          "column": "T02.C03",
+          "display_name": "Brand",
+          "shown": true
+        },
+        {
+          "column": "T02.C05",
+          "display_name": "Pack Size",
+          "shown": true
+        },
+        {
+          "column": "T02.C04",
+          "display_name": "Product",
+          "shown": true
+        },
+        {
+          "column": "T02.C02",
+          "display_name": "Product Line",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "name": "Dim Region",
+      "reads": "T03",
+      "open": null,
+      "date_table": false,
+      "fields": [
+        {
+          "column": "T03.C03",
+          "display_name": "Country",
+          "shown": true
+        },
+        {
+          "column": "T03.C02",
+          "display_name": "Region",
+          "shown": true
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "item": "R01",
+      "from": "T04.C01",
+      "to": "T01.C01",
+      "cardinality": null,
+      "direction": null,
+      "reason": null
+    },
+    {
+      "item": "R02",
+      "from": "T04.C02",
+      "to": "T02.C01",
+      "cardinality": null,
+      "direction": null,
+      "reason": null
+    },
+    {
+      "item": "R03",
+      "from": "T04.C03",
+      "to": "T03.C01",
+      "cardinality": null,
+      "direction": null,
+      "reason": null
+    }
+  ],
+  "measures": [
+    {
+      "item": "M01",
+      "name": "Cost",
+      "used_by_tab": "yes",
+      "home_table": "Fact Sales",
+      "format": "#,0.00",
+      "display_folder": "Sales Facts",
+      "description": "The cost of the sales; replaces OBIEE's measure Cost of Fact Sales.",
+      "dax": "Cost = SUM ( 'Fact Sales'[cost_amt] )",
+      "open": null
+    },
+    {
+      "item": "M02",
+      "name": "Gross Margin",
+      "used_by_tab": "yes",
+      "home_table": "Fact Sales",
+      "format": "#,0.00",
+      "display_folder": "Sales Facts",
+      "description": "The revenue less the cost of the sales; replaces OBIEE's Gross Margin of Fact Sales.",
+      "dax": "Gross Margin = [Revenue] - [Cost]",
+      "open": null
+    },
+    {
+      "item": "M03",
+      "name": "Revenue",
+      "used_by_tab": "yes",
+      "home_table": "Fact Sales",
+      "format": "#,0.00",
+      "display_folder": "Sales Facts",
+      "description": "The revenue of the sales; replaces OBIEE's measure Revenue of Fact Sales.",
+      "dax": "Revenue = SUM ( 'Fact Sales'[sales_amt] )",
+      "open": null
+    },
+    {
+      "item": "M04",
+      "name": "Units Sold",
+      "used_by_tab": "yes",
+      "home_table": "Fact Sales",
+      "format": "#,0",
+      "display_folder": "Sales Facts",
+      "description": "The number of units sold; replaces OBIEE's measure Units Sold of Fact Sales.",
+      "dax": "Units Sold = SUM ( 'Fact Sales'[units_sold] )",
+      "open": null
+    },
+    {
+      "item": "M05",
+      "name": "Margin %",
+      "used_by_tab": "yes",
+      "home_table": "Fact Sales",
+      "format": "#,0.0",
+      "display_folder": "Sales Facts",
+      "description": "The margin as a percentage of revenue, as the report \"margin by month\" shows it; replaces the report column \"Margin %\".",
+      "dax": "Margin % = DIVIDE ( [Gross Margin], [Revenue] ) * 100",
+      "open": null
+    }
+  ],
+  "hierarchies": [
+    {
+      "item": "H01",
+      "name": "Date Hierarchy",
+      "used_by_tab": "yes",
+      "levels": [
+        {
+          "name": "Year",
+          "column": "T01.C02"
+        },
+        {
+          "name": "Quarter",
+          "column": "T01.C03"
+        },
+        {
+          "name": "Month",
+          "column": "T01.C04"
+        }
+      ],
+      "open": "Q4"
+    }
+  ],
+  "roles": [
+    {
+      "item": "S01",
+      "name": "Pilot Regional Viewer",
+      "obiee_role": "Pilot Regional Viewer",
+      "used_by_tab": "yes",
+      "table": "Fact Sales",
+      "filter": null,
+      "open": "Q2"
+    },
+    {
+      "item": "S02",
+      "name": "Pilot Regional Viewer",
+      "obiee_role": "Pilot Regional Viewer",
+      "used_by_tab": "yes",
+      "table": null,
+      "filter": null,
+      "open": "Q6"
+    }
+  ]
+}

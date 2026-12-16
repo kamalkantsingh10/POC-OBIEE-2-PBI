@@ -1,0 +1,38 @@
+unit_id,status,last_question,note
+_run,start,0,2026-12-11T22:26:40Z
+overview,written,0,items: T00 M00 R00 H00 S00
+dbtable-01-w-date-d,written,0,items: T01 M00 R00 H00 S00
+dbtable-02-w-product-d,written,0,items: T02 M00 R00 H00 S00
+dbtable-03-w-region-d,written,0,items: T03 M00 R00 H00 S00
+dbtable-04-w-sales-f,written,1,items: T04 M00 R00 H00 S00
+table-01-fact-sales,written,3,items: T04 M04 R00 H00 S00
+table-02-dim-date,written,4,items: T04 M04 R00 H00 S00
+table-03-dim-product,written,4,items: T04 M04 R00 H00 S00
+table-04-dim-region,written,4,items: T04 M04 R00 H00 S00
+joins,written,5,items: T04 M04 R03 H00 S00
+hierarchies,written,5,items: T04 M04 R03 H01 S00
+security,written,6,items: T04 M04 R03 H01 S02
+variables,written,6,items: T04 M04 R03 H01 S02
+reports-01-sales-overview,written,6,items: T04 M05 R03 H01 S02
+reports-02-reports,written,6,items: T04 M05 R03 H01 S02
+gaps,written,6,items: T04 M05 R03 H01 S02
+_document,assembled,8,
+overview,reviewed,8,0 findings; items: T00 M00 R00 H00 S00
+table-01-fact-sales,reviewed,8,2 findings; items: T04 M04 R00 H00 S00
+table-02-dim-date,reviewed,8,1 findings; items: T00 M00 R00 H00 S00
+table-03-dim-product,reviewed,8,1 findings; items: T00 M00 R00 H00 S00
+table-04-dim-region,reviewed,8,1 findings; items: T00 M00 R00 H00 S00
+dbtable-01-w-date-d,reviewed,8,0 findings; items: T01 M00 R00 H00 S00
+dbtable-02-w-product-d,reviewed,8,0 findings; items: T02 M00 R00 H00 S00
+dbtable-03-w-region-d,reviewed,8,0 findings; items: T03 M00 R00 H00 S00
+dbtable-04-w-sales-f,reviewed,8,0 findings; items: T04 M00 R00 H00 S00
+joins,reviewed,8,1 findings; items: T04 M04 R03 H00 S00
+hierarchies,reviewed,8,1 findings; items: T04 M04 R03 H01 S00
+security,reviewed,8,1 findings; items: T04 M04 R03 H01 S02
+variables,reviewed,8,0 findings; items: T04 M04 R03 H01 S02
+reports-01-sales-overview,reviewed,8,1 findings; items: T04 M05 R03 H01 S02
+reports-02-reports,reviewed,8,1 findings; items: T04 M05 R03 H01 S02
+gaps,reviewed,8,0 findings; items: T04 M05 R03 H01 S02
+_questions,reviewed,8,4 findings (Q2 unsupported; Q6 unsupported; Q7 wrong; Q8 misquoted)
+_summary,reviewed,8,2 findings (as-is status quoted short; R01 to R03 called proposals)
+_document,reviewed,8,2026-12-12

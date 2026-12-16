@@ -1,0 +1,3 @@
+expression Server = "<<server: not set>>" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression Database = "<<database: not set>>" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

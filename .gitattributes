@@ -1,0 +1,7 @@
+# Windows runs build.cmd: a batch file with Unix line ends can lose its labels. Keep each kind as its system needs it,
+# also in the zip that GitHub makes.
+*.cmd text eol=crlf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.sql text eol=lf
+*.csv -text

@@ -1,0 +1,4 @@
+## Observations across sections
+
+- The source "W_SALES_F" of Fact Sales reads the database table W_REGION_D and maps no column from it [kb:pilot-estate::bmm::Pilot Sales BM.Fact Sales.src.W_SALES_F#table1]; the database table W_REGION_D holds the column REGION_KEY, which no field maps [kb:pilot-estate::phys::Pilot Warehouse.PILOT_DW.W_REGION_D.REGION_KEY] (to set beside the section Business table Dim Region).
+- The business-model field Gross Margin of Fact Sales is mapped in 0 of 1 sources [kb:pilot-estate::bmm::Pilot Sales BM.Fact Sales.Gross Margin]; the report "margin by month" uses "Sales Facts"."Gross Margin" as a computed column that is not sourced [kb:pilot-estate::cat::pilot sales/reports/margin by month#c0.3] (to set beside the section Business table Fact Sales and the section Reports on dashboard "sales overview").

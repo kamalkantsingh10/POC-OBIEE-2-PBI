@@ -1,0 +1,27 @@
+item_id,status,last_question,note
+_run,start,0,
+_area:pilot-sales,found,0,"Status: reviewed 2026-12-11 (19 findings corrected, 0 turned into questions, 10 questions open; reviewed in the same session as the writing)"
+revenue-by-month-c0-0,written,0,T01.C02
+revenue-by-month-c0-1,written,0,T01.C04
+revenue-by-month-c0-2,written,0,M03
+revenue-by-month-c0-3,written,0,M04
+margin-by-month-c0-0,written,0,T01.C02
+margin-by-month-c0-1,written,0,T01.C04
+margin-by-month-c0-2,written,0,M03
+margin-by-month-c0-3,written,0,M02
+margin-by-month-c0-4,written,2,M01 M03 M05
+_document,assembled,2,
+revenue-by-month-c0-0,reviewed,2,0 findings
+revenue-by-month-c0-1,reviewed,2,0 findings
+revenue-by-month-c0-2,reviewed,2,0 findings
+revenue-by-month-c0-3,reviewed,2,0 findings
+margin-by-month-c0-0,reviewed,2,0 findings
+margin-by-month-c0-1,reviewed,2,0 findings
+margin-by-month-c0-2,reviewed,2,0 findings
+margin-by-month-c0-3,reviewed,2,0 findings
+margin-by-month-c0-4,reviewed,2,0 findings
+_fields,reviewed,2,0 findings
+_filters,reviewed,2,0 findings
+_questions,reviewed,2,2 findings
+_summary,reviewed,2,0 findings
+_document,reviewed,2,2026-12-11

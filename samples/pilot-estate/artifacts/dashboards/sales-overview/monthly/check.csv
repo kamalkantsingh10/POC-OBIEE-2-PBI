@@ -1,0 +1,2 @@
+"finding","severity","file","row","item_id","row_id","detail"
+"derived_column","warning","matches.csv","8","margin-by-month-c0-3","pilot-estate::pres::Pilot Sales.Sales Facts.Gross Margin","a derived column: the logical column pilot-estate::bmm::Pilot Sales BM.Fact Sales.Gross Margin is computed by its formula and no table source maps it; the formula refers to pilot-estate::bmm::Pilot Sales BM.Fact Sales.Revenue (reaches a database column), pilot-estate::bmm::Pilot Sales BM.Fact Sales.Cost (reaches a database column)."
