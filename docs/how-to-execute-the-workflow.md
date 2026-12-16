@@ -172,12 +172,14 @@ Copy each part of step 0 into its own subfolder, **as it is**: do not rearrange 
            users\...
    ```
 
-**No export yet?** A release holds a sample of both parts in `sample-export\` (its `README.md` says what it is):
+**No export yet?** A release holds a tiny hand-made one, both parts, in `samples\example-export\` (its `README.md` says what it is):
 
 ```
-xcopy /E /I sample-export\rpd knowledge\input\rpd
-xcopy /E /I sample-export\catalog knowledge\input\catalog
+xcopy /E /I samples\example-export\rpd knowledge\input\rpd
+xcopy /E /I samples\example-export\catalog knowledge\input\catalog
 ```
+
+If your release also has a `sample-export\` folder, that is a full-size sample: copy its `rpd` and `catalog` the same way instead.
 
 For the dry run on the sample estate `bi-analytics-2013` (a repository, no catalog), only step 1.1 applies, from the project's own copy:
 

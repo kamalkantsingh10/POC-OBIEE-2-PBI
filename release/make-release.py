@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Make the release zip: everything a team needs to run the workflow, nothing to build it.
 
-    python3 release/make-release.py [--out <folder>] [--name <name>]
+    python3 release/make-release.py [--out <folder>] [--name <name>] [--oracle-sample]
 
 Run ./build.sh first: the jars come from build/. The zip holds the files git tracks under the
-folders below (never a Knowledge Base, never artifacts/), the three jars, the hand-made linked
-estate as an example export, and Oracle's SampleApp as a full-size one (sample-export/: repository
-and Web Catalog, read from estates/, which git does not track). It never holds the source, the
-planning documents, the tests or a client's export. Passwords in the sample are blanked.
+folders below (never a Knowledge Base, never artifacts/), the three jars, and the hand-made linked
+estate as an example export. It never holds the source, the planning documents, the tests or a
+client's export.
 
-Oracle's SampleApp has no licence to pass it on: a release that holds it is for a private
-repository only. --no-oracle-sample leaves it out.
+--oracle-sample adds Oracle's SampleApp as a full-size export (sample-export/: repository and Web
+Catalog, read from estates/, which git does not track), with its passwords blanked. It has no
+licence to pass it on: never publish a release made with it in a public repository.
 """
 import argparse, datetime, os, re, subprocess, sys, zipfile
 
@@ -140,15 +140,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "release"))
     ap.add_argument("--name")
-    ap.add_argument("--no-oracle-sample", action="store_true", help="leave sample-export/ out")
+    ap.add_argument("--oracle-sample", action="store_true",
+                    help="add Oracle's SampleApp as sample-export/: not for a public release")
     a = ap.parse_args()
     for jar in JARS:
         if not os.path.isfile(os.path.join(ROOT, jar)):
             print("error: %s is missing: run ./build.sh first" % jar, file=sys.stderr)
             return 2
     for _, source in SAMPLE:
-        if not a.no_oracle_sample and not os.path.isdir(os.path.join(ROOT, source)):
-            print("error: %s is missing: fetch the samples (README.md), or use --no-oracle-sample" % source,
+        if a.oracle_sample and not os.path.isdir(os.path.join(ROOT, source)):
+            print("error: %s is missing: fetch the samples (README.md), or leave out --oracle-sample" % source,
                   file=sys.stderr)
             return 2
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, check=True,
@@ -178,13 +179,13 @@ def main():
                 z.write(full, "%s/%s/%s" % (name, EXAMPLE_AS, rel)); n += 1
         z.writestr("%s/%s/README.md" % (name, EXAMPLE_AS), EXAMPLE_README)
         sample = ""
-        if not a.no_oracle_sample:
+        if a.oracle_sample:
             (rpd, catalog), blanked = add_sample(z, name)
             sample = "   - sample-export: Oracle's SampleApp, a repository (MDS XML) and a Web Catalog.\n"
         z.writestr(name + "/START-HERE.md", START_HERE.format(name=name, date=today, commit=commit, sample=sample))
     print("release:  %s" % target)
     print("files:    %d tracked, %d jars, %d of the example export" % (len(files), len(JARS), n))
-    if not a.no_oracle_sample:
+    if a.oracle_sample:
         print("sample:   %d of the repository, %d of the catalog, passwords blanked in %d" % (rpd, catalog, blanked))
     print("size:     %d bytes" % os.path.getsize(target))
     if dirty:
