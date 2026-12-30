@@ -97,16 +97,46 @@ biserverxmlgen -R <repository>.rpd -D C:\obiee-export\rpd -M -8
 
 ### 0b. The Web Catalog
 
-The catalog needs no conversion. Use either of these two ways:
+The catalog needs no conversion. Use any of these three ways:
 
 - **Copy the catalog folder from the server as it is.** It is under the BI domain, in the catalog's root folder, which holds `shared\` and `users\`.
 - **Archive it with `runcat`** (`runcat.cmd` on Windows, `runcat.sh` on Linux, under `DOMAIN_HOME\bitools\bin`), copy the archive across and **unpack it**.
+- **Download it with `tools\get_catalog.py`**, when you have a BI login but no access to the server's files. See below.
 
 Copy everything: catalog objects are files with no extension, mixed in with images and templates, and the jar sorts out which files are catalog objects.
 
 **Check the result:** the folder holds `shared\` (and `users\`), with subfolders of reports and dashboards.
 
 **The folder names look odd, and that is right.** OBIEE encodes names on disk: `%2e` is a dot, `+` is a space, and other characters are written as `%` with their code (`co%6dponents` is "components"). So `01%2e+quickstart` is the folder "01. quickstart". Do not rename anything: the jar decodes the names, and the Knowledge Base holds the real ones.
+
+### If you have no access to the server: download the catalog
+
+`tools\get_catalog.py` downloads the catalog through OBIEE's own web service. It needs a BI login that can read the reports and dashboards, Python 3.8 or later, and nothing else. It only reads: nothing in OBIEE is changed.
+
+```
+python tools\get_catalog.py --url http://host:port --user NAME --out knowledge\input\catalog
+```
+
+- `--url` is the address you open OBIEE with, up to the port (`https://bi.company.com:9502`). Use `https` if the server has it: with `http` the password travels unencrypted.
+- `--user` is your BI user name. The password is asked for when the script runs, and is not shown or stored.
+- `--out` is a new or empty folder. Give `knowledge\input\catalog` and step 1.2 is already done; or give `C:\obiee-export\catalog` and copy it in step 1.
+
+It prints its progress every 25 folders and ends with a line such as `212 folders read, 1840 objects saved in ...`.
+
+| Option | When to use it |
+|---|---|
+| `--path "/shared/Sales"` | To download one folder only. It keeps its place in the tree |
+| `--wsdl v6` | When the script cannot start on an older OBIEE (the default is `v7`) |
+| `--ca-file company.pem` | When `https` uses your company's own certificate authority |
+| `--timeout 300` | When a slow server does not answer within 120 seconds |
+
+Things to know:
+
+- **It reads `/shared` only**, not `users\`: the personal folders are not downloaded.
+- **The output holds what is inside `shared`, without a `shared` folder.** The jar reads either form.
+- **What could not be read is listed in `<out>-problems.csv`**, next to the output folder (`knowledge\input\catalog-problems.csv`). Images and other binary files are always in it ("no text came back"), and so is anything your login has no permission to read. Look through it once: an object missing here is missing from the Knowledge Base.
+- **Single sign-on:** if OBIEE sends the script to a sign-on page, it stops and says so. Ask the administrator for the address that goes to OBIEE directly.
+- **The names are encoded the same way as on the server** (see above).
 
 ### If all you can get is a BAR file
 
@@ -158,7 +188,7 @@ Copy each part of step 0 into its own subfolder, **as it is**: do not rearrange 
    ```
    xcopy /E /I C:\obiee-export\rpd\oracle knowledge\input\rpd\oracle
    ```
-2. **Web Catalog:** copy everything in `C:\obiee-export\catalog\` (`shared`, `users` …) into `knowledge\input\catalog\`.
+2. **Web Catalog:** copy everything in `C:\obiee-export\catalog\` (`shared`, `users` …) into `knowledge\input\catalog\`. Skip this if `get_catalog.py` already downloaded it there (step 0b).
    ```
    xcopy /E /I C:\obiee-export\catalog knowledge\input\catalog
    ```
